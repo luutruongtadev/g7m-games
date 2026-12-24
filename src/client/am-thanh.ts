@@ -206,7 +206,7 @@ function mo() {
   if (giu) quaNutIm(true);
   if (ctx && soBo < 5 && biKet(ctx)) { soBo++; hetCoGiay(); void ctx.close().catch(() => {}); ctx = null; daSan = false; }
   if (!ctx) {
-    try { const c = new K({ latencyHint: "interactive" }); ra = duongRa(c); ctx = c; xin = 0; gioMay = -1; c.addEventListener("statechange", () => { if (c === ctx && c.state === "running") { daMo = true; xin = 0; gioMay = -1; } }); } catch { ctx = null; return; }
+    try { const c = new K({ latencyHint: "interactive" }); ra = duongRa(c); ctx = c; xin = 0; gioMay = -1; c.addEventListener("statechange", () => { if (c === ctx && c.state === "running") { xin = 0; gioMay = -1; if (!daMo) { daMo = true; nghe.forEach((f) => f()); } } }); } catch { ctx = null; return; }
   }
   day(); henNgu(); dungSan();
 }
@@ -248,6 +248,8 @@ export function datTieng(b: boolean) {
   if (b) { mo(); keu((c, r, t) => dan(c, r, t, 0)); } else { hetCoGiay(); quaNutIm(false); void ctx?.suspend().catch(() => {}); }
 }
 const dangKy = (f: () => void) => { nghe.add(f); return () => { nghe.delete(f); }; };
+/** Đã có ai chạm vô cho máy ra tiếng chưa. TV chưa ai bấm gì thì phải nhắc. */
+export const useDaMo = () => useSyncExternalStore(dangKy, () => daMo, () => true);
 export const useTieng = () => useSyncExternalStore(dangKy, coBat, () => true);
 /** Đang ngồi ở chiếu nào đó: giữ máy thức suốt, vì cảm xúc hay lá bài kêu lúc nào không biết trước. */
 export function useGiuTieng() {

@@ -11,6 +11,7 @@ export type HinhBay = { so: number; ai: string; hinh: HinhCam; tu: number };
 const BAY_LAU = 2_400;
 type PhongCtx = {
   x: XemPhong; toi: NguoiXem; goc: string | null; matMang: boolean; cucBo: boolean; laChu: boolean;
+  /** Bàn đang hiện trên TV: điện thoại chỉ còn bài và nút của mình. */ tv: boolean;
   ai: (id: string) => NguoiXem; ten: (id: string) => string;
   gui: (h: Hanh) => Promise<boolean>; dangGui: boolean; bayGio: () => number;
   nhin: Nhin; setNhin: (n: Nhin) => void; bang: ReactNode; setBang: (b: ReactNode) => void; nhac: string | null; nhacNho: (chu: string) => void; roi: () => void;
@@ -35,7 +36,8 @@ export function PhongProvider({ kenh, cucBo, roi, children, cho, hong }: { kenh:
   useEffect(() => {
     if (!x) return;
     const moi = x.tin[x.tin.length - 1];
-    if (moi && tinCuoi.current !== null && moi.id > tinCuoi.current) setNhac(moi.chu);
+    // Chuyện chung của ván thì TV hô rồi, điện thoại khỏi hiện lại.
+    if (moi && tinCuoi.current !== null && moi.id > tinCuoi.current && !(x.toi && x.ban && x.tv === "co")) setNhac(moi.chu);
     tinCuoi.current = moi?.id ?? 0;
   }, [x]);
   // Giữ màn hình sáng trong lúc chơi, trình duyệt nào không có thì thôi.
@@ -66,6 +68,7 @@ export function PhongProvider({ kenh, cucBo, roi, children, cho, hong }: { kenh:
     if (!x) return;
     const gio = Date.now() + lech.current, moi = x.cam.filter((c) => c.id > camCuoi.current && c.ai !== x.toi && gio - c.luc < 6_000);
     camCuoi.current = Math.max(camCuoi.current, ...x.cam.map((c) => c.id));
+    if (x.toi && x.ban && x.tv === "co") return;
     moi.forEach((c) => sau(Math.max(0, moi[0].luc - gio) + Math.max(0, c.luc - moi[0].luc), () => hien(c.ai, c.hinh)));
   }, [x, hien, sau]);
   const toiId = x?.toi;
@@ -78,7 +81,7 @@ export function PhongProvider({ kenh, cucBo, roi, children, cho, hong }: { kenh:
   const c = useMemo<PhongCtx | null>(() => {
     if (!x) return null;
     const ai = (id: string) => x.nguoi.find((n) => n.id === id) ?? x.nguoi[0];
-    return { x, toi: ai(x.toi), goc: t.goc, matMang: t.matMang, cucBo, laChu: x.chu === x.toi, ai, ten: (id) => (id === x.toi ? "Bạn" : ai(id).ten), gui, dangGui: soGui > 0, bayGio: () => Date.now() + lech.current, nhin, setNhin, bang, setBang, nhac, nhacNho, roi, bay, tha };
+    return { x, toi: ai(x.toi), goc: t.goc, matMang: t.matMang, cucBo, laChu: x.chu === x.toi, tv: !!x.toi && x.tv === "co", ai, ten: (id) => (id === x.toi ? "Bạn" : ai(id).ten), gui, dangGui: soGui > 0, bayGio: () => Date.now() + lech.current, nhin, setNhin, bang, setBang, nhac, nhacNho, roi, bay, tha };
   }, [x, t.goc, t.matMang, cucBo, gui, soGui, nhin, bang, nhac, nhacNho, roi, bay, tha]);
   if (t.hong) return <>{hong(t.hong)}</>;
   return c ? <Ctx.Provider value={c}>{children}</Ctx.Provider> : <>{cho}</>;

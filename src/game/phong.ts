@@ -5,7 +5,7 @@ import { chiaXiDach, danXiDach, datXiDach, diem, GIAY, loai, moXiDach, nanXong, 
 import { choLoTo, doiVe, keuLoTo, kinhLoTo, moLoTo, nhipLoTo, traVe } from "./lo-to";
 import { datBauCua, GIAY_DAT, gomBauCua, moBauCua, nhipBauCua, xocBauCua, xongBauCua } from "./bau-cua";
 import { bao, conChoi, maNgau, ngau, nhuongCai, tim, vang } from "./chung";
-import { DS_CAM, LoiLuat, sai, TEN_TRO, TOI_DA, type BanBauCua, type BanCatTe, type BanLoTo, type BanTienLen, type BanXiDach, type Cam, type ChieuMo, type Cua, type Hanh, type HinhCam, type HoSo, type KetXD, type LuotCatTe, type NguoiChoi, type Phong, type ThongKe, type TreoLiXi, type Tro } from "./kieu";
+import { DS_CAM, LoiLuat, sai, TEN_TRO, TOI_DA, type BanBauCua, type BanCatTe, type BanLoTo, type BanTienLen, type BanXiDach, type Cam, type ChieuMo, type Cua, type Hanh, type HinhCam, type HoSo, type KetXD, type LuotCatTe, type NguoiChoi, type Phong, type ThongKe, type TreoLiXi, type Tro, type TV } from "./kieu";
 
 export const HAT_DAU = 300;
 export const DS_MAT: Mat[] = ["ong", "ba", "bo", "me", "chi", "anh", "ti", "na"];
@@ -116,6 +116,7 @@ export function xuLy(p: Phong, ai: string, h: Hanh, now: number) {
     case "tro": chu(); if (!DS_TRO.includes(h.tro)) sai("Không có trò này."); if (p.ban) sai("Đang chơi dở ván."); bopCho(p, h.tro, now); p.tro = h.tro; return;
     case "cuoc": chu(); if (!Number.isInteger(h.cuoc) || h.cuoc < 5 || h.cuoc > 50) sai("Mỗi ván từ 5 tới 50 hạt."); if (p.ban) sai("Đang chơi dở ván."); p.cuoc = h.cuoc; return;
     case "cua": chu(); if (!["khoa", "ma", "moi"].includes(h.cua)) sai("Không hiểu thao tác này."); p.khoa = h.cua === "khoa"; p.mo = h.cua === "moi"; return;
+    case "tv": chu(); if (!h.bat) delete p.tv; else p.tv ??= { luc: 0, song: false }; return;
     // Trang mở từ trước khi có "cua" vẫn gửi kiểu này.
     case "khoa": chu(); p.khoa = !!h.bat; if (p.khoa) p.mo = false; return;
     case "them-may": {
@@ -178,6 +179,8 @@ export function nhip(p: Phong, now: number): boolean {
   if (p.dong) return false;
   const chu = p.nguoi.find((n) => n.id === p.chu);
   if (!chu || chu.roi || (now - chu.luc > 90_000 && !chu.may)) { const cu = p.chu; doiChu(p, now); if (p.chu !== cu) return true; }
+  // TV tắt hay rớt mạng thì báo cho mấy điện thoại hiện lại cái bàn.
+  if (p.tv?.song && now - p.tv.luc > MAT_TV) { p.tv.song = false; return true; }
   const b = p.ban;
   if (!b) return false;
   // Người cuối cùng còn chờ mà tắt máy hay bỏ về thì chia luôn, khỏi ai phải bấm lại.
@@ -188,6 +191,12 @@ export function nhip(p: Phong, now: number): boolean {
   return b.tro === "tien-len" ? nhipTienLen(p, b, now) : b.tro === "cat-te" ? nhipCatTe(p, b, now) : b.tro === "xi-dach" ? nhipXiDach(p, b, now) : b.tro === "lo-to" ? nhipLoTo(p, b, now) : nhipBauCua(p, b, now);
 }
 
+const MAT_TV = 20_000;
+/** TV hỏi thăm. Cũng chỉ ghi khi vừa nối hay cách lần trước trên 7 giây. */
+export function diemDanhTV(p: Phong, now: number): boolean {
+  if (!p.tv || (p.tv.song && now - p.tv.luc < 7_000)) return false;
+  p.tv = { luc: now, song: true }; return true;
+}
 /** Điểm danh. Chỉ ghi khi cách lần trước trên 10 giây để đỡ ghi kho. */
 export function diemDanh(p: Phong, id: string, now: number, mang?: string): boolean {
   const n = tim(p, id);
@@ -206,7 +215,7 @@ export type XemLT = Omit<BanLoTo, "tui" | "ve" | "luc" | "mau"> & { ve: number[]
 export type XemBC = Omit<BanBauCua, "tu"> & { han: number };
 export type XemBan = XemTL | XemCT | XemXD | XemLT | XemBC;
 export type XemPhong = {
-  v: number; luc: number; ma: string; ten: string; chu: string; toi: string; nguoi: NguoiXem[]; tro: Tro; cuoc: number; khoa: boolean; cua: Cua; dong: boolean; soVan: number;
+  v: number; luc: number; ma: string; ten: string; chu: string; toi: string; nguoi: NguoiXem[]; tro: Tro; cuoc: number; khoa: boolean; cua: Cua; tv: TV; dong: boolean; soVan: number;
   cai: string | null; ban: XemBan | null; liXi: TreoLiXi[]; tin: Phong["tin"]; sanSang: string[]; cam: Cam[];
 };
 
@@ -220,10 +229,11 @@ export function theChieu(p: Phong, now: number, { gan, ghe }: { gan: boolean; gh
   return { ma: p.ma, ten: p.ten, tro: p.tro, mat: (dang.length ? dang : con).slice(0, 4).map((n) => n.mat), so: con.length, cho: TOI_DA[p.tro], choi: !!p.ban && !xongVan(p), day: !toi && hetCho(p, now), gan, toi: !!toi };
 }
 
+/** `toi` để rỗng là màn hình TV: không phải tay chơi nào, nên chỉ thấy những gì ai cũng thấy. */
 export function xem(p: Phong, toi: string, now: number): XemPhong {
   const mangChu = p.nguoi.find((n) => n.id === p.chu)?.mang;
   return {
-    v: p.v, luc: now, ma: p.ma, ten: p.ten, chu: p.chu, toi, tro: p.tro, cuoc: p.cuoc, khoa: p.khoa, cua: p.khoa ? "khoa" : p.mo ? "moi" : "ma", dong: p.dong, soVan: p.soVan, cai: p.nho.cai ?? null, tin: p.tin, sanSang: p.sanSang ?? [], cam: camCon(p, now),
+    v: p.v, luc: now, ma: p.ma, ten: p.ten, chu: p.chu, toi, tro: p.tro, cuoc: p.cuoc, khoa: p.khoa, cua: p.khoa ? "khoa" : p.mo ? "moi" : "ma", tv: !p.tv ? "tat" : p.tv.song ? "co" : "cho", dong: p.dong, soVan: p.soVan, cai: p.nho.cai ?? null, tin: p.tin, sanSang: p.sanSang ?? [], cam: camCon(p, now),
     nguoi: p.nguoi.map((n) => ({ id: n.id, ten: n.ten, mat: n.mat, dep: n.dep, mau: n.mau, hat: n.hat, lai: n.lai, may: !!n.may, vang: vang(n, now), roi: !!n.roi, xa: !!mangChu && !!n.mang && n.mang !== mangChu, dem: n.dem })),
     liXi: p.liXi ?? [],
     ban: p.ban && xemBan(p, toi, now),

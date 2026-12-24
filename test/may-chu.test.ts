@@ -3,7 +3,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { connect } from "node:net";
 import { after, before, describe, test } from "node:test";
-import { apiGanDay, apiHanh, apiHanhLiXi, apiTao, apiTaoLiXi, apiVao, apiXem, apiXemLiXi, chay } from "@/server/api";
+import { apiGanDay, apiHanh, apiHanhLiXi, apiTao, apiTaoLiXi, apiVao, apiXem, apiXemLiXi, apiXemTV, chay } from "@/server/api";
 import { ChuaCoKho, dauMang, layKho } from "@/server/kho";
 import { maNgau } from "@/game/chung";
 import type { ChieuMo, Hanh } from "@/game/kieu";
@@ -55,6 +55,26 @@ function bo(ten: string) {
     for (const l of ta[ut.id]!) assert.ok(!chu.includes(`"${l}"`), `lộ lá ${l}`);
     assert.ok(!chu.includes(ut.khoa) && !chu.includes(me.khoa));
     assert.ok(!JSON.stringify(a).includes(me.khoa));
+  });
+
+  test(`${ten}: màn hình TV phải bật mới xem được, và không thấy bài ai`, async () => {
+    const tv = (ma: string, v = -1) => goi<{ xem?: XemPhong; v?: number; loi?: string }>(() => apiXemTV(yc(undefined, {}, `http://x/api?v=${v}`), ma));
+    for (const tro of ["tien-len", "cat-te", "xi-dach", "lo-to"]) {
+      const ut = await tao(tro), me = (await vao(ut.ma, "Mẹ")).d;
+      assert.equal((await tv(ut.ma)).s, 404); assert.deepEqual(await tv(ut.ma), await tv("0000"), "không dò được mã phòng");
+      assert.equal((await lam(me, { t: "tv", bat: true })).s, 400, "chỉ chủ bật được");
+      assert.equal((await lam(ut, { t: "tv", bat: true })).d.xem.tv, "cho");
+      assert.equal((await tv(ut.ma)).d.xem!.tv, "co"); assert.equal((await xem(me)).d.xem!.tv, "co");
+      let a: XemPhong; do { await lam(ut, { t: "ve-phong" }); a = (await lam(ut, { t: "bat-dau" })).d.xem; } while (a.ban!.giaiDoan === "het");
+      if (tro === "xi-dach") { await lam(me, { t: "xd-dat", so: 5 }); await lam(ut, { t: "xd-chia" }); a = (await xem(ut)).d.xem!; assert.notEqual(a.ban!.giaiDoan, "dat"); }
+      if ((a.ban!.giaiDoan as string) === "het") continue;
+      const x = (await tv(ut.ma)).d.xem!, b = (await xem(me)).d.xem!, chu = JSON.stringify({ ...x, ban: { ...x.ban, phaiCo: null } });
+      assert.equal(x.toi, ""); assert.ok(!chu.includes(ut.khoa) && !chu.includes(me.khoa));
+      if (tro === "lo-to") assert.equal((x.ban as unknown as { ve: unknown }).ve, null);
+      else for (const [y, g] of [[a, ut], [b, me]] as const) { const tay = (y.ban as unknown as { tay: Record<string, string[]> }).tay[g.id]; assert.ok(tay.length >= 2); for (const l of tay) assert.ok(!chu.includes(`"${l}"`), `${tro}: TV lộ lá ${l}`); }
+      assert.deepEqual(Object.keys((await tv(ut.ma, x.v)).d).sort(), ["luc", "v"]);
+      await lam(ut, { t: "tv", bat: false }); assert.equal((await tv(ut.ma)).s, 404); assert.equal((await xem(me)).d.xem!.tv, "tat");
+    }
   });
 
   test(`${ten}: cả nhà bấm sẵn sàng cùng lúc thì chỉ chia một ván`, async () => {

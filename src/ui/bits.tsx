@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { BaoLiXi, HatDua, LaBai } from "@/art/do";
 import { MatNguoi, type Mat } from "@/art/nguoi";
 import type { NguoiXem, XemPhong } from "@/game/phong";
+import { dap, keu } from "@/client/am-thanh";
 import { docDauDot } from "@/client/li-xi";
 import { useConLai, usePhong, usePhongNeu } from "@/client/phong-ctx";
+import { rungMay } from "@/client/rung";
 import { LopCam, NutCam } from "./cam-xuc";
 import { Menu } from "./menu";
 
@@ -12,7 +14,7 @@ import { Menu } from "./menu";
 export function ManHinh({ ten, className = "", children }: { ten: string; className?: string; children: ReactNode }) {
   const p = usePhongNeu();
   return (
-    <section className={`man ${className}`} aria-label={ten}>
+    <section className={`man ${className} ${p?.tv && p.x.ban && p.nhin === "ban" && !p.x.dong ? "tc" : ""}`} aria-label={ten}>
       {children}
       {p && p.nhin === "ban" && !p.x.dong && <LopCam />}
       {p?.bang}
@@ -91,12 +93,12 @@ export const lxCho = (x: XemPhong) => x.liXi.filter((l) => !docDauDot(l.ma)).len
 
 /** Thanh trên của mọi bàn chơi: bảng chọn, mặt mình (bấm để thả cảm xúc) với túi hạt, và bao lì xì luôn nằm trong tầm tay. */
 export function Thanh({ tro, giu = 0 }: { tro: string; /** Hạt đang đặt trên chiếu, chưa trừ ở máy chủ. */ giu?: number }) {
-  const { x, toi, setNhin, cucBo } = usePhong();
+  const { x, toi, setNhin, cucBo, tv } = usePhong();
   const cho = lxCho(x);
   return (
     <header className="thanh">
       <NutMenu />
-      <div className="thanh-ten"><h1>{tro}</h1><span>{cucBo ? "Chơi với máy" : `Chiếu ${x.ma}`}</span></div>
+      <div className="thanh-ten"><h1>{tro}</h1><span>{cucBo ? "Chơi với máy" : tv ? "Đang chiếu TV" : `Chiếu ${x.ma}`}</span></div>
       <div className="tui tui-toi"><NutCam /><span role="img" aria-label={`Túi còn ${toi.hat - giu} hạt`}><SoHat so={toi.hat - giu} /></span></div>
       {!cucBo && <button type="button" className="mo-bao" onClick={() => setNhin("hai")} aria-label={cho ? `Lì xì, ${cho} đợt chờ bạn hái` : "Lì xì"}><BaoLiXi mau="hen" />{cho > 0 && <em>{cho}</em>}</button>}
     </header>
@@ -116,9 +118,20 @@ export function MatGio({ mat, gio, ghe }: { mat: Mat; gio?: Gio | null | false; 
 
 /** Vừa tới lượt mình thì dải chữ chạy ngang màn hình 2 giây. Không chặn tay: đang hiện vẫn bấm bài được. */
 export function DenLuot() {
-  const [hien, setHien] = useState(true);
-  useEffect(() => { navigator.vibrate?.([70, 50, 70]); const t = setTimeout(() => setHien(false), 2_000); return () => clearTimeout(t); }, []);
-  return hien ? <div className="den-luot" role="status"><b>Đến lượt bạn</b></div> : null;
+  const { tv } = usePhong(), [hien, setHien] = useState(true), o = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!tv) navigator.vibrate?.([70, 50, 70]); const t = setTimeout(() => setHien(false), 2_000); return () => clearTimeout(t); }, [tv]);
+  // Mắt đang nhìn lên TV nên phải gọi cho mạnh: máy rung, màn hình lắc, gõ cộc cộc. Chưa đánh thì mười giây gọi lại một lần.
+  useEffect(() => {
+    if (!tv) return;
+    const man = o.current?.closest(".man"), goi = () => {
+      // Đang rút, đang nặn, đang kéo bài thì đừng lắc tay người ta.
+      if (man?.querySelector(".rb, .keo")) return;
+      rungMay(); man?.classList.remove("rung"); void (man as HTMLElement | null)?.offsetWidth; man?.classList.add("rung");
+      keu((c, r, t) => { dap(c, r, t, 0.7); dap(c, r, t + 0.15, 0.7); dap(c, r, t + 0.3, 1); });
+    };
+    goi(); const t = setInterval(goi, 10_000); return () => { clearInterval(t); man?.classList.remove("rung"); };
+  }, [tv]);
+  return <div ref={o} className="den-luot-o">{hien && <div className="den-luot" role="status"><b>Đến lượt bạn</b></div>}</div>;
 }
 
 /** `gio`: đang tới lượt người này. */

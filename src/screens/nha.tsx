@@ -6,6 +6,7 @@ import { useGanDay, useVaoChieu } from "@/client/gan-day";
 import { useUngDung } from "@/client/ung-dung";
 import { TEN_TRO, type Tro } from "@/game/kieu";
 import { ManHinh, Nut } from "@/ui/bits";
+import { HinhTV } from "@/ui/tay-cam";
 import { DoTro, TRO } from "@/ui/tro";
 
 /** Mùng Một các năm tới, theo lịch Việt Nam. */
@@ -68,6 +69,7 @@ export function Nha() {
         )}
         {cucBo ? <Nut onClick={() => mo()}>Chơi với máy</Nut> : <div className="hai-nut"><Nut disabled={dangTrai} onClick={() => mo()}>{dangTrai ? "Đang trải…" : "Trải chiếu mới"}</Nut><Nut kieu="phu" onClick={() => di({ t: "vao", ma: "" })}>Nhập mã</Nut></div>}
       </footer>
+      {!cucBo && <a className="mo-tv" href="/tv"><HinhTV />Dùng máy này làm màn hình TV</a>}
     </ManHinh>
   );
 }

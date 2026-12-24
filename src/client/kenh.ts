@@ -23,10 +23,12 @@ function gheCu(): string {
   } catch { return ""; }
 }
 
+/** Trình duyệt trong mấy cái TV đời cũ chưa có AbortSignal.timeout. */
+function hetGio(ms: number): AbortSignal { if (AbortSignal.timeout) return AbortSignal.timeout(ms); const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; }
 export class LoiMang extends Error { constructor(chu: string, public status = 0, public ma?: string) { super(chu); } }
 export async function goi<T>(url: string, o: RequestInit = {}): Promise<T> {
   let r: Response;
-  try { r = await fetch(url, { ...o, cache: "no-store", signal: AbortSignal.timeout(12_000) }); } catch { throw new LoiMang("Mất mạng rồi, thử lại nhé."); }
+  try { r = await fetch(url, { ...o, cache: "no-store", signal: hetGio(12_000) }); } catch { throw new LoiMang("Mất mạng rồi, thử lại nhé."); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new LoiMang(d.loi ?? "Máy chủ trục trặc, thử lại nhé.", r.status, d.ma);
   return d as T;
@@ -43,30 +45,32 @@ export async function vaoOnline(ma: string, hoSo: HoSo) {
 }
 export const ganDay = () => goi<ChieuMo[]>("/api/gan-day", { headers: { "x-ghe-cu": gheCu() } });
 
-/** Phòng online: hỏi máy chủ khoảng mỗi giây, ngừng khi tắt màn hình. */
+/** Phòng online: hỏi máy chủ khoảng mỗi giây, ngừng khi tắt màn hình. Không có ghế thì là màn hình TV: chỉ xem, và chưa vào được thì cứ hỏi lại hoài. */
 export class KenhMang implements Kenh {
   private t: TrangThai = { x: null, goc: null, hong: null, matMang: false };
   private cb = new Set<(t: TrangThai) => void>();
   private hen?: ReturnType<typeof setTimeout>;
   private hang: Promise<unknown> = Promise.resolve();
   private lo = 0; private dang = false; /** Lần cuối có người thả cảm xúc, và số của hình đó. */ private vui = 0; private soCam = 0;
-  constructor(private ma: string, private g: GheMay) {}
+  constructor(private ma: string, private g: GheMay | null) {}
   private dat(m: Partial<TrangThai>) { this.t = { ...this.t, ...m }; this.cb.forEach((f) => f(this.t)); }
-  private nhan(d: { xem?: XemPhong; goc?: string | null }) { this.lo = 0; const x = d.xem; const cam = x?.cam[x.cam.length - 1]?.id ?? 0; if (cam > this.soCam) { this.soCam = cam; this.vui = Date.now(); } if (x && x.v >= (this.t.x?.v ?? 0)) this.dat({ x, goc: d.goc ?? null, matMang: false }); else if (this.t.matMang) this.dat({ matMang: false }); }
-  private dau = () => ({ "x-ghe": `${this.g.id}.${this.g.khoa}` });
+  private nhan(d: { xem?: XemPhong; goc?: string | null }) { this.lo = 0; const x = d.xem; const cam = x?.cam[x.cam.length - 1]?.id ?? 0; if (cam > this.soCam) { this.soCam = cam; this.vui = Date.now(); } if (x && x.v >= (this.t.x?.v ?? 0)) this.dat({ x, goc: d.goc ?? null, hong: null, matMang: false }); else if (this.t.matMang) this.dat({ matMang: false }); }
+  private dau = (): Record<string, string> => (this.g ? { "x-ghe": `${this.g.id}.${this.g.khoa}` } : {});
   private hoi = async () => {
     clearTimeout(this.hen);
-    if (this.dang || !this.cb.size || this.t.hong || document.hidden) return;
+    if (this.dang || !this.cb.size || (this.t.hong && this.g) || document.hidden) return;
     this.dang = true;
-    try { this.nhan(await goi(`/api/phong/${this.ma}?v=${this.t.x?.v ?? -1}`, { headers: this.dau() })); } catch (e) {
+    try { this.nhan(await goi(`/api/phong/${this.ma}${this.g ? "" : "/tv"}?v=${this.t.x?.v ?? -1}`, { headers: this.dau() })); } catch (e) {
       const l = e as LoiMang;
-      if (l.status === 403 || l.status === 404) { if (!this.t.x?.dong) this.dat({ hong: l.message }); } else if (++this.lo >= 2) this.dat({ matMang: true });
+      if (l.status === 403 || l.status === 404) { if (!this.t.x?.dong) this.dat(this.g ? { hong: l.message } : { hong: l.message, x: null }); } else if (++this.lo >= 2) this.dat({ matMang: true });
     } finally { this.dang = false; }
-    if (this.cb.size && !this.t.hong && !this.t.x?.dong) this.hen = setTimeout(this.hoi, this.lo ? Math.min(1_000 * 2 ** this.lo, 8_000) : this.nhipHoi());
+    if (this.cb.size && !(this.t.hong && this.g) && !this.t.x?.dong) this.hen = setTimeout(this.hoi, this.lo ? Math.min(1_000 * 2 ** this.lo, 8_000) : this.nhipHoi());
   };
   /** Chờ người khác thì hỏi nhanh. Tới lượt mình, đang xem kết quả hay ở phòng chờ thì hỏi thưa cho đỡ tốn. */
   private nhipHoi(): number {
     const b = this.t.x?.ban;
+    // TV là chỗ cả nhà nhìn vô nên hỏi nhanh nhất, lá bài vừa đánh là phải bay ra liền.
+    if (!this.g) return this.t.hong ? 2_500 : !b ? 1_300 : b.giaiDoan === "het" || b.giaiDoan === "mo" ? 1_200 : 600;
     // Đang thả qua thả lại thì hỏi nhanh một lúc cho kịp đối đáp.
     if (Date.now() - this.vui < 10_000) return 900;
     if (!b) return 1_700;

@@ -88,16 +88,19 @@ export type Phong = {
   nho: { tl?: { ghe: string[]; nhat?: string;}; ct?: { ghe: string[]; hang?: string[] }; cai?: string; datXD: Record<string, number> };
   /** Hết ván, ai đã bấm sẵn sàng cho ván sau. */ sanSang?: string[];
   /** Mở cửa: ai mở app cũng thấy chiếu này. Không mở thì chỉ người có mã hoặc cùng Wi-Fi. */ mo?: boolean;
+  /** Chủ đã bật màn hình TV. `song`: đang có TV mở link, `luc`: lần cuối nó hỏi thăm. */ tv?: { luc: number; song: boolean };
   tao: number;
 };
 
 /** Ai được vào chiếu: không ai nữa, người có mã (hoặc cùng Wi-Fi), hay mọi người. */
 export type Cua = "khoa" | "ma" | "moi";
+/** Màn hình TV: chưa bật, bật rồi mà chưa có TV nào mở link, hay đang chiếu. */
+export type TV = "tat" | "cho" | "co";
 /** Một chiếu trong danh sách để chọn. */
 export type ChieuMo = { ma: string; ten: string; tro: Tro; mat: Mat[]; so: number; cho: number; /** Đang chơi dở ván. */ choi: boolean; /** Hết chỗ. */ day: boolean; /** Cùng Wi-Fi. */ gan: boolean; /** Mình đang có ghế ở đây. */ toi: boolean };
 
 export type Hanh =
-  | { t: "roi" } | { t: "duoi"; ai: string } | { t: "tro"; tro: Tro } | { t: "cuoc"; cuoc: number } | { t: "khoa"; bat: boolean } | { t: "cua"; cua: Cua }
+  | { t: "roi" } | { t: "duoi"; ai: string } | { t: "tro"; tro: Tro } | { t: "cuoc"; cuoc: number } | { t: "khoa"; bat: boolean } | { t: "cua"; cua: Cua } | { t: "tv"; bat: boolean }
   | { t: "them-may" } | { t: "bat-dau" } | { t: "ve-phong" } | /** Sẵn sàng cho ván sau. Ai cũng bấm rồi mới chia. */ { t: "van-moi" } | { t: "cuon-chieu" } | { t: "nhuong-cai"; ai: string }
   | { t: "tl-danh"; la: string[] } | { t: "tl-bo" }
   | { t: "ct-danh"; la: string; up: boolean }

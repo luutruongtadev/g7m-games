@@ -9,15 +9,16 @@ import { hangCho, hangDu, NGHI_KEU } from "@/game/lo-to";
 import type { XemLT } from "@/game/phong";
 import { ManHinh, Nut, SoHat, Thanh, VanMoi } from "@/ui/bits";
 import { NutCam } from "@/ui/cam-xuc";
+import { KetToi } from "@/ui/tay-cam";
 
 const MAU_VE = [["#ff8fb3", "#a81046"], ["#8fd8a8", "#0b5d45"], ["#ffb27a", "#b5490a"], ["#c6a4ea", "#5b2a6e"], ["#ffd95c", "#a86a00"]];
 const kho = (ma: string, van: number) => `tc:ve:${ma}:${van}`;
 
 export function LoTo({ b }: { b: XemLT }) {
-  const { x, toi, ai, ten, gui, dangGui, laChu } = usePhong();
+  const { x, toi, ai, ten, gui, dangGui, laChu, tv } = usePhong();
   const [dat, setDat] = useState<number[]>(() => { try { return JSON.parse(sessionStorage.getItem(kho(x.ma, b.van)) ?? "[]"); } catch { return []; } });
   const laKeu = b.keu === toi.id || laChu;
-  const tieng = useTieng(), [muonDoc, setMuonDoc] = useState(b.keu === toi.id), doTo = muonDoc && tieng;
+  const tieng = useTieng(), [muonDoc, setMuonDoc] = useState(b.keu === toi.id), doTo = muonDoc && tieng && !tv;
   const [sai, setSai] = useState<number | null>(null);
   const daCho = useRef(false);
   useEffect(() => { try { sessionStorage.setItem(kho(x.ma, b.van), JSON.stringify(dat)); } catch { /* bỏ qua */ } }, [dat, x.ma, b.van]);
@@ -42,14 +43,14 @@ export function LoTo({ b }: { b: XemLT }) {
   return (
     <ManHinh ten="Lô tô" className="chieu chieu-troi lt">
       <Thanh tro="Lô tô" />
-      <div className="lt-keu">
+      {!tv && <div className="lt-keu">
         <span className="co-go" key={vua} aria-label={vua ? `Con vừa kêu: ${vua}` : "Chưa kêu"}>{vua ?? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7C4 11 3 14 3 17C3 20.500 6.500 22 12 22C17.500 22 21 20.500 21 17C21 14 20 11 17 7ZM7 7H17M8 3L9.500 6.500H14.500L16 3C13.500 4 10.500 4 8 3Z" fill="#A81420" stroke="#A81420" strokeWidth="1.500" strokeLinejoin="round" /></svg>}</span>
         <div>
           <p className="lt-ho" aria-live="polite">{vua ? <>{cauHo(vua, b.van)}… ra con <b>{docSo(vua)}!</b></> : dangVe ? "Coi vé đã vừa ý chưa, chưa thì đổi. Mỗi vé một phần hũ." : "Lắc túi, lắc túi…"}</p>
           <div className="lt-truoc"><MatNguoi ai={ai(b.keu).mat} /><span>{ten(b.keu)} kêu</span>{b.daKeu.slice(-4, -1).reverse().map((n) => <i key={n}>{n}</i>)}
             <button type="button" className="doc-to" aria-pressed={doTo} aria-label="Đọc số thành tiếng" onClick={() => { setMuonDoc(!doTo); if (doTo) return; moGiong(); if (!tieng) datTieng(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500H8L13 5V19L8 14.500H4Z" fill="currentColor" stroke="currentColor" strokeWidth="1.600" strokeLinejoin="round" />{doTo ? <path d="M16.500 9C18 10.500 18 13.500 16.500 15M19 6.500C22 9.500 22 14.500 19 17.500" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" /> : <path d="M17 9.500L22 14.500M22 9.500L17 14.500" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" />}</svg></button></div>
         </div>
-      </div>
+      </div>}
       {ve ? (
         <div className="ve" role="group" aria-label="Vé lô tô của bạn" style={{ "--ve-nhat": nhat, "--ve-dam": dam } as React.CSSProperties}>
           {[0, 1, 2].map((k) => (
@@ -72,7 +73,8 @@ export function LoTo({ b }: { b: XemLT }) {
             : kinh}
         </>}
       </footer>
-      {xong && b.kinh.length > 0 && (
+      {tv && b.giaiDoan === "het" && ve && <KetToi tua={toiKinh ? "Kinh!" : b.kinh.length ? `${b.kinh.map((k) => ten(k.ai)).join(", ")} kinh` : "Hết số"} so={(b.phan[toi.id] ?? 0) - x.cuoc} />}
+      {xong && b.kinh.length > 0 && !(tv && ve && b.giaiDoan === "het") && (
         <div className="phu-kin kinh" role="dialog" aria-label="Có người kinh">
           <NutCam className="cam-goc" />
           <div className="roi" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <BongMai key={i} className={`r${i}`} mau={i % 3 ? "#FFC61A" : "#FF9DB1"} dam={i % 3 ? "#F29A0E" : "#D81E5B"} />)}</div>

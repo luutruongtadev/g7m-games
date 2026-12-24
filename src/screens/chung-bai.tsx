@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { LaBai, la as doc } from "@/art/do";
 import { MatNguoi } from "@/art/nguoi";
 import { usePhong } from "@/client/phong-ctx";
+import { useVuot } from "@/client/vuot";
 import { deDuoc, GIAY_CT, GIAY_SO, lonNhat, SO_LA, tenLa, VONG_TUNG, xepCT } from "@/game/cat-te";
 import type { XemCT } from "@/game/phong";
 import { DongHo, MatGio, Nut } from "@/ui/bits";
@@ -17,7 +18,7 @@ function LatLa({ la }: { la?: string | null }) {
 
 /** Hai vòng cuối của cát tê: chưng rồi sổ. Bài của mình nằm ngay trước mặt, bài mọi người nằm quanh chiếu. */
 export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
-  const { toi, ai, ten, gui, dangGui } = usePhong();
+  const { toi, ai, ten, gui, dangGui, tv, nhacNho } = usePhong();
   const [chon, setChon] = useState<string | null>(null);
   const so = b.an.length > VONG_TUNG, gom = b.giaiDoan === "gom", cho = b.giaiDoan === "chung";
   const dua = b.an.length === VONG_TUNG ? b.ra : b.chung ?? [], cuoi = so ? b.ra : [];
@@ -30,7 +31,8 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
 
   const dangChon = so ? tay[0] : chon && tay.includes(chon) ? chon : null;
   const gianh = (l: string) => !lonDua || deDuoc(l, lonDua.la);
-  const danh = async () => { if (dangChon && (await gui({ t: "ct-danh", la: dangChon, up: false }))) setChon(null); };
+  const danh = async (la: string) => { const xong = await gui({ t: "ct-danh", la, up: false }); if (xong) setChon(null); return xong; };
+  const vuot = useVuot({ mo: tv, chon: (l) => (tay.includes(l) ? [l] : []), danh: async ([l]) => { if (!luotToi) { nhacNho("Chờ tới lượt"); return false; } return danh(l); } });
   // Có người vừa giành được quyền chưng thì hô lên một tiếng.
   const giua = cho ? null : gom ? (so ? `${ten(an!)} ăn ván!` : `${ten(giu)} giữ chưng`)
     : dua.length > 1 && dua[dua.length - 1].ai === giu ? `${ten(giu)} giành chưng!` : null;
@@ -40,7 +42,7 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
     : lonDua && tay.some(gianh) ? `Cần lá lớn hơn ${tenLa(lonDua.la)}` : "Đưa ra một lá, giữ lại một lá";
   return (
     <>
-      <div className="cb-dau"><h2>{so ? "Sổ bài" : "Chưng bài"}</h2>
+      {!tv && <><div className="cb-dau"><h2>{so ? "Sổ bài" : "Chưng bài"}</h2>
         {nghi.length > 0 && <p aria-label={`Chết tùng: ${nghi.map(ten).join(", ")}`}>{nghi.map((id) => <MatNguoi key={id} ai={ai(id).mat} />)}<span>chết tùng</span></p>}</div>
       <div className={`cb-ban ${quanh.length > 3 ? "bon" : ""} ${so && gom ? "cb-so" : ""}`}>
         {quanh.map((id, i) => {
@@ -56,20 +58,20 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
           );
         })}
         {giua && <p key={giua} className="cb-ho" role="status">{giua}</p>}
-      </div>
+      </div></>}
       <div className="ct-toi">
         <div className="ct-nhac">
           <div><b aria-live="polite">{loi}</b><small>{them}</small></div>
           {luotToi && <DongHo key={b.an.length} {...gio} />}
         </div>
         {conToi && <>
-          <div className={`cb-tay ${so && gom ? "cb-so" : ""}`} role="group" aria-label="Hai lá của bạn">
+          <div className={`cb-tay ${so && gom ? "cb-so" : ""}`} {...vuot.khay} role="group" aria-label="Hai lá của bạn">
             {bai.map((l) => {
               const ra = l === duaToi || l === cuoiToi, lon = l === duaToi ? !so && lonDua?.ai === toi.id : l === cuoiToi && an === toi.id;
-              return <button key={l} type="button" className={`${ra ? "ra" : ""} ${lon ? "lon" : ""} ${l === duaToi && so ? "cu" : ""}`} aria-pressed={!ra && dangChon === l && !so} disabled={ra || so || !!duaToi} onClick={() => setChon(dangChon === l ? null : l)}><LaBai la={doc(l)} /></button>;
+              return <button key={l} type="button" data-la={l} className={`${ra ? "ra" : vuot.lop(l)} ${lon ? "lon" : ""} ${l === duaToi && so ? "cu" : ""}`} aria-pressed={!ra && dangChon === l && !so} disabled={ra || so || !!duaToi} onClick={() => setChon(dangChon === l ? null : l)}><LaBai la={doc(l)} /></button>;
             })}
           </div>
-          <Nut disabled={!luotToi || !dangChon || dangGui} onClick={danh}>{!luotToi ? (gom || cho ? (so ? "Hết bài" : "Chờ chút") : so ? "Chờ sổ bài" : "Chờ tới lượt") : so ? "Sổ!" : !dangChon ? "Chọn một lá để đưa ra" : !lonDua ? "Chưng lá này" : gianh(dangChon) ? "Giành chưng!" : "Đưa ra lá này"}</Nut>
+          <Nut disabled={!luotToi || !dangChon || dangGui} onClick={() => vuot.nem([dangChon!])}>{!luotToi ? (gom || cho ? (so ? "Hết bài" : "Chờ chút") : so ? "Chờ sổ bài" : "Chờ tới lượt") : so ? "Sổ!" : !dangChon ? "Chọn một lá để đưa ra" : !lonDua ? "Chưng lá này" : gianh(dangChon) ? "Giành chưng!" : "Đưa ra lá này"}</Nut>
         </>}
       </div>
     </>

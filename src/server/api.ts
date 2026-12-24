@@ -1,6 +1,6 @@
 import { ngau } from "@/game/chung";
 import { LoiLuat, type Hanh, type Phong, type Tro } from "@/game/kieu";
-import { diemDanh, docHoSo, nhip, taoPhong, theChieu, vaoPhong, xem, xuLy } from "@/game/phong";
+import { diemDanh, diemDanhTV, docHoSo, nhip, taoPhong, theChieu, vaoPhong, xem, xuLy } from "@/game/phong";
 import { moBao, taoDot, timVai, xemDot, xuLyLiXi, type DotLiXi, type HanhLiXi } from "@/game/li-xi";
 import { ChuaCoKho, dauMang, layKho, SONG, SONG_LI_XI } from "./kho";
 
@@ -105,6 +105,21 @@ export async function apiXem(r: Request, ma: string) {
     if (!doi) p.v--;
     return { doi, ra: xem(p, id, now) };
   }, matGhe);
+  return tra(x.v === coV ? { v: x.v, luc: x.luc } : { xem: x, goc: goc() });
+}
+/** Màn hình TV: không có ghế, chỉ cần mã, và chỉ chạy khi chủ chiếu đã bật. Chưa bật hay không có chiếu thì trả lời y như nhau. */
+const chuaTV = () => new Loi(404, "Chiếu này chưa bật màn hình TV.");
+export async function apiXemTV(r: Request, ma: string) {
+  const coV = Number(new URL(r.url).searchParams.get("v") ?? -1), s = await docGop(maHopLe(ma)), p = s ? (JSON.parse(s) as Phong) : null;
+  if (!p?.tv) { await gioiHan(`tv:${dauMang(r.headers)}`, process.env.VERCEL ? 60 : 2_000, 60); throw chuaTV(); }
+  const now = Date.now(), v = p.v;
+  if (v >= coV && (p.dong || !diemDanhTV(p, now)) && !nhip(p, now)) return tra(v === coV ? { v, luc: now } : { xem: xem(p, "", now), goc: goc() });
+  const x = await capNhat(ma, (p, now) => {
+    if (!p.tv) throw chuaTV();
+    const a = !p.dong && diemDanhTV(p, now), b = nhip(p, now), doi = a || b;
+    if (!doi) p.v--;
+    return { doi, ra: xem(p, "", now) };
+  }, chuaTV);
   return tra(x.v === coV ? { v: x.v, luc: x.luc } : { xem: x, goc: goc() });
 }
 export async function apiHanh(r: Request, ma: string) {

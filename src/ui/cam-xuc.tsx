@@ -6,11 +6,11 @@ import { usePhong, type HinhBay } from "@/client/phong-ctx";
 import { DS_CAM, type HinhCam, type Tro } from "@/game/kieu";
 
 type Diem = { x: number; y: number };
-/** Tâm của một phần tử, tính trong khung `.man`. Bàn tiến lên có khi đang xoay 90 độ nên phải tính ngược lại. */
+/** Tâm của một phần tử, tính trong khung `.man`. Bàn tiến lên có khi đang xoay 90 độ, bàn trên TV thì phóng to thu nhỏ, nên phải tính ngược lại. */
 function tam(man: HTMLElement, e: Element): Diem | null {
   const r = e.getBoundingClientRect(), k = man.getBoundingClientRect(), bien = getComputedStyle(man).transform; if (!r.width) return null;
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
-  return bien !== "none" && new DOMMatrixReadOnly(bien).b > .5 ? { x: y - k.top, y: k.right - x } : { x: x - k.left, y: y - k.top };
+  return bien !== "none" && new DOMMatrixReadOnly(bien).b > .5 ? { x: y - k.top, y: k.right - x } : { x: (x - k.left) * man.offsetWidth / k.width, y: (y - k.top) * man.offsetHeight / k.height };
 }
 const kep = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 

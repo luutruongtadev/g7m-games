@@ -533,3 +533,28 @@ a.chu-nut { display: grid; place-items: center; color: inherit; }
   .ghe-mat { width: 50px; } .co-go { width: 82px; height: 82px; font-size: 49px; } .xd-tu { padding-top: 10px; } .xd-toi { gap: 10px; } .qr { width: 68px; } .ma-phong b { font-size: 50px; } .ma-phong { padding: 9px 12px; }
   .hang-dep > :not(button), .hang-dep:not(:has(button)) { display: none; } .hang-dep { padding-bottom: 2px; } .phong-san { margin-bottom: 44px; } .phong-san:has(+ .hang-dep button) { margin-bottom: 26px; } .gan-day { min-height: 54px; padding-block: 6px; } .ma-o i { height: 50px; } .vao-duoi { gap: 9px; } .vao-tren { min-height: 120px; } .man.vao h1 { font-size: 34px; } .bc-ban > button { aspect-ratio: 1/.98; } .ks-ds li { min-height: 50px; } .gui-duoi { gap: 10px; }
 }
+
+/* Bàn đang ở trên TV (.tc): điện thoại là tay cầm, chỉ còn bài và nút của mình nên cho thật to */
+.man.rung { animation: rung-may .62s linear; } @keyframes rung-may { 0%, 100% { translate: 0 0; } 8%, 40%, 72% { translate: -9px 3px; } 16%, 48%, 80% { translate: 9px -3px; } 24%, 56%, 88% { translate: -6px -2px; } 32%, 64% { translate: 6px 2px; } }
+.tc .tay, .tc .cb-tay { touch-action: none; }
+.tay .keo, .cb-tay .keo { transition: none; z-index: 2; transform: translateY(calc(var(--keo, 0px) - 13px)) !important; } .tay .bay, .cb-tay .bay { transition: transform .3s cubic-bezier(.4, 0, .9, .6), opacity .12s .2s; transform: translateY(-105cqh) rotate(5deg) scale(.8) !important; opacity: 0; }
+.nut-tv { flex: none; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 4px 13px; border-radius: 10px; background: #f3eef4; font-size: 15px; font-weight: 700; } .nut-tv svg { width: 23px; } .nut-tv.co { background: #dcf1e4; color: #0b5d45; } .ma-phong > .phong-cua { flex: 1 0 100%; display: flex; gap: 7px; margin: -2px -4px -4px; } .phong-cua .cua-chieu { flex: 1; margin: 0; }
+.tv-link { display: block; margin: 12px 0 10px; padding: 12px 14px 9px; border-radius: 12px; background: #f3eef4; font: 700 clamp(16px, 5cqw, 21px)/1.3 var(--chu); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; } .bang .tv-dang { display: flex; align-items: center; gap: 9px; font-weight: 700; margin-bottom: 14px; } .tv-dang svg { width: 25px; } .bang .tv-dang.co { color: #0b5d45; }
+/* Kết quả của riêng mình */
+.kt { background: var(--la-d); color: #fff; gap: 22px; } .xd .kt { background: #7d0c33; } .ct .kt { background: #3c1a4b; } .lt .kt { background: #123a86; }
+.kt-toi { display: grid; justify-items: center; gap: 12px; } .kt-toi > svg { width: min(38cqw, 24cqh, 170px); border: 5px solid #fff; border-radius: 50%; } .kt h2 { font: 900 min(12cqw, 54px)/1.05 var(--chu-to); color: var(--mai); } .kt-toi .so-hat { font-size: min(17cqw, 76px); margin-top: 8px; } .kt-toi p { font-weight: 600; font-size: 17px; } .kt .van-moi { width: 100%; max-width: 380px; }
+.tl .kt { gap: 14px; } .tl .kt .kt-toi { grid-template-columns: auto auto; align-items: center; gap: 26px; text-align: left; } .tl .kt-toi > svg { width: min(34cqh, 170px); } .tl .kt h2 { font-size: min(14cqh, 64px); } .tl .kt-toi .so-hat { font-size: min(18cqh, 84px); } .tl .kt .van-moi { max-width: 560px; justify-self: center; }
+/* Tiến lên */
+.tl.tc .tl-luot { margin-top: auto; } .tl.tc .tay { --w: min(39cqh, 15cqw, 250px); margin-top: 24px; margin-bottom: max(14px, 3cqh); } .tl.tc .tay [aria-pressed=true] { transform: translateY(-18px); } .tl.tc .cho-xong, .tl.tc .tl-xem { flex: 1; }
+/* Cát tê */
+.ct.tc .ct-toi { flex: 1; align-content: space-between; min-height: 0; padding-top: 10px; } .ct.tc .ct-nhac b { font-size: 28px; } .ct.tc .ct-nhac small { font-size: 16px; }
+.ct.tc .ct-tay { --w: min(28.500cqw, 20.500cqh, 190px); height: auto; margin: 0; display: grid; grid-template-columns: repeat(3, var(--w)); gap: 12px 10px; justify-content: center; align-content: center; } .ct.tc .ct-tay button { width: var(--w); height: calc(var(--w) * 1.4); }
+.ct.tc .cb-tay { margin: 0; align-items: center; } .ct.tc .cb-tay button { width: min(43cqw, 36cqh, 240px); }
+/* Xì dách, bầu cua, lô tô */
+.xd.tc .xd-choi { flex: 1 1 0; margin-top: 0; min-height: 0; } .xd.tc .xd-dat { margin: auto 0; }
+.bc.tc .bc-to { flex: none; min-height: 0; padding: 14px 18px; } .bc.tc .bc-ban { flex: 1; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); } .bc.tc .bc-ban > button { aspect-ratio: auto; } .bc.tc .bc-ban > button > svg:first-child { left: 50%; top: 2%; width: auto; height: 92%; transform: translateX(-50%); } .bc.tc .bc-ban b { font-size: 28px; } .bc.tc .bc-toi { width: 64px; }
+.bc.tc .bc-to:has(> svg) { flex: 1; } .lt.tc .ve { margin-block: auto; } 
+.bang-nut .nut-rong { grid-column: 1 / -1; flex: 1 0 100%; }
+/* Mở app trên laptop: lối tắt để biến máy đó thành màn hình TV */
+.mo-tv { display: none; } @media (min-width: 900px) and (min-height: 600px) and (hover: hover) { .mo-tv { position: fixed; right: 28px; bottom: 26px; display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 12px; background: #fff; color: var(--muc); font-weight: 700; text-decoration: none; } .mo-tv svg { width: 26px; } }
+.den-luot-o { display: contents; }

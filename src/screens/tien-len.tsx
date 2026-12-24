@@ -3,17 +3,19 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { LaBai, la } from "@/art/do";
 import { MatNguoi } from "@/art/nguoi";
 import { usePhong } from "@/client/phong-ctx";
+import { useVuot } from "@/client/vuot";
 import type { XemTL } from "@/game/phong";
 import { chanDuoc, GIAY_LUOT, lietKe, nhanBo, tenBo } from "@/game/tien-len";
 import { ChoXong, VuaToi } from "./toi-nhat";
 import { NutCam } from "@/ui/cam-xuc";
+import { KetToi } from "@/ui/tay-cam";
 import { BaiNho, DenLuot, DongHo, Ghe, ManHinh, Nut, SoHat, Thanh, VanMoi } from "@/ui/bits";
 
 let daNhac = false;
 
 /** Bàn tiến lên luôn nằm ngang. Máy đang cầm dọc (hoặc khoá xoay) thì cả bàn tự quay 90 độ, xem .khung-ngang. */
 export function TienLen({ b }: { b: XemTL }) {
-  const { x, toi, ai, ten, gui, dangGui } = usePhong();
+  const { x, toi, ai, ten, gui, dangGui, tv, nhacNho } = usePhong();
   const [chon, setChon] = useState<string[]>([]);
   const [nhac, setNhac] = useState(!daNhac);
   useEffect(() => { daNhac = true; const t = setTimeout(() => setNhac(false), 2600); return () => clearTimeout(t); }, []);
@@ -33,13 +35,23 @@ export function TienLen({ b }: { b: XemTL }) {
   useEffect(() => { if (!vua) return; if (vua.ai === toi.id) navigator.vibrate?.(vua.hang ? 60 : [40, 50, 160]); const t = setTimeout(() => setVua(null), 2_400); return () => clearTimeout(t); }, [vua, toi.id]);
 
   const dangChon = chon.filter((l) => tay.includes(l));
-  const bo = nhanBo(dangChon), cu = b.ban?.bo ?? null;
+  const cu = b.ban?.bo ?? null;
   const conChoi = ngoi >= 0 && tay.length > 0 && !b.cong.includes(toi.id) && !het;
-  const chatNgang = !luotToi && conChoi && bo?.kieu === "thong" && bo.dai >= 4 && !!cu && b.ban!.ai !== toi.id && cu.kieu !== "sanh" && chanDuoc(bo, cu);
-  const duoc = !!bo && chanDuoc(bo, cu) && (luotToi || chatNgang) && (!b.phaiCo || dangChon.includes(b.phaiCo));
+  const xet = (la: string[]) => {
+    const bo = nhanBo(la), chatNgang = !luotToi && conChoi && bo?.kieu === "thong" && bo.dai >= 4 && !!cu && b.ban!.ai !== toi.id && cu.kieu !== "sanh" && chanDuoc(bo, cu);
+    const duoc = !!bo && chanDuoc(bo, cu) && (luotToi || chatNgang) && (!b.phaiCo || la.includes(b.phaiCo));
+    return { duoc, chu: duoc ? (cu && bo.kieu !== cu.kieu ? "Chặt!" : `Đánh ${tenBo(bo)}`) : !la.length ? "Chọn bài" : !bo ? "Chưa thành bộ" : luotToi && b.phaiCo && !la.includes(b.phaiCo) ? "Phải có lá nhỏ nhất" : luotToi ? "Không chặn được" : "Chờ tới lượt" };
+  };
+  const { duoc, chu: chuNut } = xet(dangChon);
+  const danh = async (la: string[]) => {
+    const k = xet(la); if (!k.duoc) { setChon(la); nhacNho(k.chu); return false; }
+    const xong = await gui({ t: "tl-danh", la }); if (xong) setChon([]); return xong;
+  };
+  const vuot = useVuot({ mo: tv && conChoi, chon: (l) => (dangChon.includes(l) ? dangChon : [...dangChon, l]), danh });
   const bi = luotToi && !!cu && !lietKe(tay, cu).length;
-  const chuNut = duoc ? (cu && bo.kieu !== cu.kieu ? "Chặt!" : `Đánh ${tenBo(bo)}`) : !dangChon.length ? "Chọn bài" : !bo ? "Chưa thành bộ" : luotToi && b.phaiCo && !dangChon.includes(b.phaiCo) ? "Phải có lá nhỏ nhất" : luotToi ? "Không chặn được" : "Chờ tới lượt";
 
+  const hangToi = b.ket ? b.ket.hang.indexOf(toi.id) : -1;
+  const tuaToi = !b.ket ? "" : b.ket.trang ? (b.ket.trang.ai === toi.id ? "Tới trắng!" : "Thua tới trắng") : b.cong.includes(toi.id) ? "Cóng!" : hangToi === 0 ? "Tới nhất!" : hangToi === b.ghe.length - 1 ? "Về bét" : ["", "Về nhì", "Về ba"][hangToi];
   const tua = !b.ket ? "" : b.ket.trang ? `${ten(b.ket.trang.ai)} tới trắng, ${b.ket.trang.ten}!` : `${ten(b.ket.hang[0])} tới nhất!`;
   const ghe = (id: string | null | undefined) => id && (
     <Ghe n={ai(id)} la={b.soLa[id]} gio={b.luot === id && { han: b.han, tong: GIAY_LUOT / 1000 }} phu={
@@ -50,7 +62,7 @@ export function TienLen({ b }: { b: XemTL }) {
     <div className="khung-ngang">
       <ManHinh ten="Tiến lên" className="chieu chieu-la tl">
         <Thanh tro="Tiến lên" />
-        <div className="tl-tren">{ghe(tren)}</div>
+        {!tv && <><div className="tl-tren">{ghe(tren)}</div>
         <div className="tl-ban">
           <div>{ghe(trai)}</div>
           <div className="tl-giua">
@@ -60,7 +72,7 @@ export function TienLen({ b }: { b: XemTL }) {
             </> : !het && <p className="tl-trong">{b.luot === toi.id ? (b.phaiCo ? "Bạn có lá nhỏ nhất, đi trước!" : "Bạn đi trước, đánh gì cũng được") : `${b.luot ? ten(b.luot) : ""} đi trước`}</p>}
           </div>
           <div>{ghe(phai)}</div>
-        </div>
+        </div></>}
         {hang >= 0 && !tay.length ? <ChoXong b={b} hang={hang} dangDien={vua?.ai === toi.id} /> : ngoi >= 0 ? <>
           <div className="tl-luot">
             <Nut kieu="phu" disabled={!luotToi || !cu || dangGui} onClick={async () => { if (await gui({ t: "tl-bo" })) setChon([]); }}>Bỏ lượt</Nut>
@@ -69,15 +81,16 @@ export function TienLen({ b }: { b: XemTL }) {
               {luotToi && <DongHo han={b.han} tong={GIAY_LUOT / 1000} />}
               {dangChon.length > 0 && <button type="button" className="chu-nut" onClick={() => setChon([])}>Bỏ chọn</button>}
             </div>
-            <Nut disabled={!duoc || dangGui} onClick={async () => { if (await gui({ t: "tl-danh", la: dangChon })) setChon([]); }}>{chuNut}</Nut>
+            <Nut disabled={!duoc || dangGui} onClick={() => vuot.nem(dangChon)}>{chuNut}</Nut>
           </div>
-          <div className="tay" role="group" aria-label={`Bài của bạn, ${tay.length} lá`}>
-            {tay.map((l) => <button key={l} type="button" aria-pressed={chon.includes(l)} onClick={() => setChon((c) => (c.includes(l) ? c.filter((y) => y !== l) : [...c, l]))}><LaBai la={la(l)} /></button>)}
+          <div className="tay" {...vuot.khay} role="group" aria-label={`Bài của bạn, ${tay.length} lá`}>
+            {tay.map((l) => <button key={l} type="button" data-la={l} className={vuot.lop(l)} aria-pressed={chon.includes(l)} onClick={() => setChon((c) => (c.includes(l) ? c.filter((y) => y !== l) : [...c, l]))}><LaBai la={la(l)} /></button>)}
           </div>
-        </> : <div className="tl-xem">{ghe(duoi)}<p>Ván này chia bài rồi, ván sau bạn vô nhé.</p></div>}
+        </> : <div className="tl-xem">{!tv && ghe(duoi)}<p>Ván này chia bài rồi, ván sau bạn vô nhé.</p></div>}
         {luotToi && !vua && <DenLuot />}
-        {vua && <VuaToi key={vua.ai} {...vua} />}
-        {het && b.ket && !vua && (
+        {vua && (!tv || vua.ai === toi.id) && <VuaToi key={vua.ai} {...vua} />}
+        {het && b.ket && !vua && tv && ngoi >= 0 && <KetToi tua={tuaToi} so={b.ket.thu[toi.id] ?? 0} ghi={b.ket.ghi[toi.id]} />}
+        {het && b.ket && !vua && !(tv && ngoi >= 0) && (
           <div className="phu-kin tl-ket" role="dialog" aria-label="Kết quả ván">
             <NutCam className="cam-goc" />
             <h2 style={{ "--dai": tua.length } as CSSProperties}>{tua}</h2>

@@ -5,6 +5,7 @@ import type { Tro } from "@/game/kieu";
 import { Bang, Nut } from "./bits";
 import { CuaChieu } from "./cua";
 import { NhuongCai, nhuongDuoc } from "./nhuong-cai";
+import { BangTV } from "./tay-cam";
 
 export const LUAT: Record<Tro, string[]> = {
   "tien-len": [
@@ -42,6 +43,7 @@ export function Menu() {
         {nhuongDuoc(x) && <Nut kieu="phu" onClick={() => setBang(<NhuongCai />)}>Nhường cái</Nut>}
         {laChu && x.ban && <Nut kieu="phu" onClick={lam(() => gui({ t: "ve-phong" }))}>Nghỉ ván, đổi trò</Nut>}
         <Nut kieu="phu" onClick={() => datTieng(!tieng)}>{tieng ? "Tắt tiếng" : "Bật tiếng"}</Nut>
+        {!cucBo && (laChu || x.tv !== "tat") && <Nut kieu="phu" onClick={() => setBang(<BangTV />)}>Màn hình TV</Nut>}
         {laChu && !cucBo && <Nut kieu="phu" onClick={() => setBang(<CuaChieu />)}>Ai được vào?</Nut>}
         <Nut kieu="phu" className="nut-do" onClick={lam(roi)}>Rời chiếu</Nut>
       </div>

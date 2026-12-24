@@ -39,6 +39,20 @@ Máy tính hiện mã QR, cả nhà quét để vào. Tắt cửa sổ đó là 
 - Bấm vô mặt mình trên bàn để thả cảm xúc, cả chiếu cùng thấy hình bay lên. Mỗi người thả được 4 hình trong 5 giây. Chơi một mình với máy thì máy cũng đáp lại.
 - Tiếng bật sẵn, tắt trong bảng chọn của từng trò. iPhone gạt im lặng vẫn nghe được, đổi lại nhạc đang mở ở app khác sẽ dừng khi vào chiếu. Tắt tiếng thì app không đụng tới loa nữa.
 
+## Màn hình TV
+
+Bàn chung hiện trên TV hay laptop, điện thoại mỗi người chỉ còn bài và nút của mình.
+
+1. Chủ chiếu bấm **TV** ở phòng chờ, hoặc **Màn hình TV** trong bảng chọn khi đang chơi.
+2. Mở `<địa chỉ trang>/tv/<mã chiếu>` trên TV hay laptop. Mở `/tv` thì gõ mã bốn số. Laptop mở trang đầu cũng có sẵn nút "Dùng máy này làm màn hình TV".
+3. Bấm OK (hoặc bấm chuột) một cái trên TV để có tiếng.
+
+- Tiến lên và cát tê: chọn bài rồi bấm nút, hoặc vuốt lá bài lên, lá đó bay vào bàn từ phía người đánh.
+- Tới lượt ai thì máy người đó rung, lắc màn hình và gõ cộc cộc, mười giây chưa đánh thì gọi lại. Trình duyệt trên iPhone không có lệnh rung, app dùng một cách thay thế có từ iOS 18 nên bản iOS nào không chịu thì chỉ còn lắc màn hình và tiếng.
+- TV chỉ nhận những gì cả nhà đều được thấy, máy chủ không gửi bài trên tay ai cho nó. Khi đã bật thì ai có mã chiếu cũng mở được trang này để xem.
+- Tắt TV thì chừng 20 giây sau bàn tự hiện lại trên điện thoại.
+- TV đời cũ mà trình duyệt không mở được thì nối laptop vào TV, hoặc chiếu màn hình laptop lên.
+
 ## Luật đang dùng
 
 Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp được, số âm là đang nợ. "Lần" bên dưới là số lần tiền cược.
@@ -94,6 +108,7 @@ Xì dách và bầu cua: người làm cái bấm "Nhường cái" rồi chọn 
 | `src/server` | API và kho phòng (Redis hoặc bộ nhớ) |
 | `src/client` | Kênh nối phòng, trạng thái ứng dụng, câu hò lô tô |
 | `src/screens`, `src/ui`, `src/art` | Màn hình, thành phần chung, hình vẽ SVG |
+| `src/tv` | Bàn chung trên TV |
 | `test` | Kiểm thử luật và máy chủ |
 
 Bài được giữ ở máy chủ. Mỗi điện thoại chỉ nhận bài của người cầm nó, nên mở công cụ nhà phát triển cũng không xem được bài người khác. Phòng tự xoá sau 12 giờ không ai chơi.

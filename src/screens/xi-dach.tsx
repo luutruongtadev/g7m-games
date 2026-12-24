@@ -17,7 +17,7 @@ const dacBiet = (tay?: string[] | null): BoDacBiet | null => { const l = tay?.le
 /** Chỗ nằm của từng lá, tính theo bề ngang và bề cao một lá: từ ba lá thì xếp hai tầng cho lá nào cũng lớn mà vẫn thấy số. */
 const XEP: [number, number][][] = [[], [[0, 0]], [[0, 0], [.4, .19]], [[.27, 0], [0, .43], [.54, .43]], [[0, 0], [.52, 0], [.06, .44], [.58, .44]], [[.11, 0], [.61, 0], [0, .44], [.36, .44], [.72, .44]]];
 export function XiDach({ b }: { b: XemXD }) {
-  const { x, toi, ai, ten, gui, dangGui } = usePhong();
+  const { x, toi, ai, ten, gui, dangGui, tv } = usePhong();
   const laCai = b.cai === toi.id, laCon = b.ghe.includes(toi.id), het = b.giaiDoan === "het";
   // Lá vừa rút còn đang nặn thì chưa tính vô bài, điểm và kết quả cũng chờ mở xong mới hiện.
   const tayThat = b.tay[toi.id] ?? [], laMoi = b.nan?.[toi.id] ? tayThat[tayThat.length - 1] : null;
@@ -57,7 +57,8 @@ export function XiDach({ b }: { b: XemXD }) {
   return (
     <ManHinh ten="Xì dách" className="chieu chieu-sen xd">
       <Thanh tro="Xì dách" />
-      <div className="xd-tren">
+      {/* Bàn ở trên TV thì khỏi hiện người khác, trừ lúc mình làm cái phải chạm vô từng người mà xét. */}
+      {(!tv || dangCai) && <div className="xd-tren">
       <div className="xd-tu">
         {!laCai && <Ghe n={ai(b.cai)} la={cai ? 0 : b.soLa[b.cai] ?? 0} gio={(b.giaiDoan === "cai" || dangChia) && gio} phu={<>{chipCai} {cai ? <>{goiLoai(cai) || `${diem(cai)} điểm`}<br /><SoHat so={loiCai} dau /><BaiNho tay={cai} /></> : b.giaiDoan === "cai" ? (b.nan?.[b.cai] ? "Đang nặn…" : "Đang rút") : b.soLa[b.cai] ? `${b.soLa[b.cai]} lá` : ""}</>} />}
         {b.ghe.filter((id) => id !== toi.id).map((id) => {
@@ -67,8 +68,8 @@ export function XiDach({ b }: { b: XemXD }) {
             phu={k ? <>{goiKet(k)}<br /><SoHat so={k.so} dau />{b.tay[id] && b.ghe.length <= 3 && <BaiNho tay={b.tay[id]} />}</> : b.giaiDoan === "dat" ? (b.san.includes(id) ? <SoHat so={b.dat[id]} /> : "Đang đặt") : xong ? `Xong, ${n} lá` : b.nan?.[id] ? "Đang nặn…" : "Đang nghĩ"} />;
         })}
       </div>
-      {!cuaToi && cuaAi && !nan && !mo && <MungNguoi key={cuaAi.ds.join()} tre={cuaAi.tre} ds={cuaAi.ds.map((id) => ({ id, ten: ten(id), mat: ai(id).mat, bo: dacBiet(b.tay[id]) ?? "xi-dach" }))} />}
-      </div>
+      {!cuaToi && cuaAi && !nan && !mo && !tv && <MungNguoi key={cuaAi.ds.join()} tre={cuaAi.tre} ds={cuaAi.ds.map((id) => ({ id, ten: ten(id), mat: ai(id).mat, bo: dacBiet(b.tay[id]) ?? "xi-dach" }))} />}
+      </div>}
       {b.giaiDoan === "dat" ? (
         <div className="xd-toi xd-dat">
           {gio && (laCai ? dangChia : laCon && !b.san.includes(toi.id)) && <DongHo {...gio} />}
@@ -98,7 +99,7 @@ export function XiDach({ b }: { b: XemXD }) {
           </div>}
         </div>
       )}
-      {(dangRut || dangCai || (laCai && dangChia)) && <DenLuot key={b.giaiDoan} />}
+      {(dangRut || dangCai || (laCai && dangChia) || (tv && b.giaiDoan === "dat" && laCon && !b.san.includes(toi.id))) && <DenLuot key={b.giaiDoan} />}
       {cuaToi && <AnMung bo={cuaToi.bo} tay={tay} tre={cuaToi.tre} tat={() => setCuaToi(null)} phu={duocMay === null ? `Ăn ${gap}!` : duocMay > 0 ? `Ăn ${gap}: ${duocMay} hạt` : duocMay === 0 ? "Huề với nhà" + (laCai ? " con" : " cái") : laCai ? "Mà có nhà còn lớn hơn!" : "Mà nhà cái còn lớn hơn!"} />}
       {(nan || (mo && rutDuoc)) && (
         <RutBai key={tay.length} tay={tay} nan={nan?.la ?? null} tuoi={tuoi} phai={phai} hanRut={b.han} tongRut={GIAY[dangCai ? "cai" : "rut"] / 1000} hanNan={nan?.han ?? 0} hetGio={!!nan && laMoi !== nan.la}

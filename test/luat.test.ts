@@ -8,7 +8,7 @@ import { chiaXiDach, diem, loai, soBai } from "@/game/xi-dach";
 import { chiaCatTe, danhCatTe, lonNhat, mayCatTe, nhipCatTe, soTung, toiTrangCT } from "@/game/cat-te";
 import { hangDu, taoVe } from "@/game/lo-to";
 import { loiBauCua, moTo } from "@/game/bau-cua";
-import { nhip, taoPhong, vaoPhong, xem, xuLy } from "@/game/phong";
+import { diemDanhTV, nhip, taoPhong, vaoPhong, xem, xuLy } from "@/game/phong";
 
 const b = (s: string) => s.split(" ");
 const bo = (s: string) => nhanBo(b(s));
@@ -500,4 +500,17 @@ test("người thật bỏ máy: hết giờ thì tự đánh, ván vẫn xong",
 
 test("liệt kê bộ luôn hợp lệ", () => {
   for (let i = 0; i < 200; i++) { const t = xao(BO_BAI).slice(0, 13), cu = lietKe(xao(BO_BAI).slice(0, 13), null)[i % 8] ?? null; for (const x of lietKe(t, cu)) { assert.ok(nhanBo(x.la)); assert.ok(chanDuoc(x, cu)); assert.ok(x.la.every((l) => t.includes(l))); } }
+});
+
+test("màn hình TV: chủ bật mới có, TV tắt máy thì báo cho điện thoại hiện lại bàn", () => {
+  const { p, toi } = phong(2), tv = (now: number) => xem(p, toi, now).tv;
+  assert.equal(tv(0), "tat"); assert.equal(diemDanhTV(p, 0), false, "chưa bật thì TV hỏi cũng không tính");
+  const { id: ba } = vaoPhong(p, { ten: "Ba", mat: "bo", dep: "lao" }, 0); assert.throws(() => xuLy(p, ba, { t: "tv", bat: true }, 0));
+  xuLy(p, toi, { t: "tv", bat: true }, 0); assert.equal(tv(0), "cho");
+  assert.equal(diemDanhTV(p, 1_000), true); assert.equal(tv(1_000), "co"); assert.equal(diemDanhTV(p, 2_000), false, "hỏi dồn dập thì không ghi hoài");
+  xuLy(p, toi, { t: "tv", bat: true }, 3_000); assert.equal(tv(3_000), "co", "bấm bật lần nữa không làm rớt TV");
+  nhip(p, 15_000); assert.equal(tv(15_000), "co"); assert.equal(nhip(p, 22_000), true); assert.equal(tv(22_000), "cho");
+  assert.equal(diemDanhTV(p, 23_000), true); assert.equal(tv(23_000), "co", "mở lại là nối lại");
+  assert.equal(xem(p, "", 23_000).nguoi.length, 4, "TV không tính là người chơi");
+  xuLy(p, toi, { t: "tv", bat: false }, 24_000); assert.equal(tv(24_000), "tat");
 });
