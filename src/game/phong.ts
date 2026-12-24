@@ -5,9 +5,9 @@ import { chiaXiDach, danXiDach, datXiDach, diem, GIAY, loai, moXiDach, nhipXiDac
 import { choLoTo, doiVe, keuLoTo, kinhLoTo, moLoTo, nhipLoTo, traVe } from "./lo-to";
 import { datBauCua, GIAY_DAT, gomBauCua, moBauCua, nhipBauCua, xocBauCua, xongBauCua } from "./bau-cua";
 import { bao, conChoi, maNgau, nhuongCai, tim, vang } from "./chung";
-import { LoiLuat, sai, type BanBauCua, type BanCatTe, type BanLoTo, type BanTienLen, type BanXiDach, type Hanh, type HoSo, type KetXD, type LuotCatTe, type NguoiChoi, type Phong, type ThongKe, type TreoLiXi, type Tro } from "./kieu";
+import { LoiLuat, sai, TEN_TRO, TOI_DA, type BanBauCua, type BanCatTe, type BanLoTo, type BanTienLen, type BanXiDach, type Hanh, type HoSo, type KetXD, type LuotCatTe, type NguoiChoi, type Phong, type ThongKe, type TreoLiXi, type Tro } from "./kieu";
 
-export const HAT_DAU = 300, TOI_DA = 8;
+export const HAT_DAU = 300;
 export const DS_MAT: Mat[] = ["ong", "ba", "bo", "me", "chi", "anh", "ti", "na"];
 export const TEN_MAT: Record<Mat, string> = { ong: "Ông Ngoại", ba: "Bà Ngoại", bo: "Ba", me: "Mẹ", chi: "Chị Hai", anh: "Cậu Út", ti: "Cu Tí", na: "Bé Na" };
 export const DS_DEP: KieuDep[] = ["lao", "toong", "ngang", "guoc"];
@@ -30,26 +30,39 @@ function donNguoi(p: Phong) {
 const demMoi = (): ThongKe => ({ nhat: 0, chat: 0, biChat: 0, cong: 0, nguLinh: 0, xiDach: 0, quac: 0, kinh: 0, bauCua: 0 });
 function taoNguoi(p: Phong | null, h: HoSo, now: number, mang?: string, may?: boolean): NguoiChoi {
   const trung = p?.nguoi.filter((n) => n.dep === h.dep).length ?? 0;
-  return { ...h, id: maNgau(8), khoa: maNgau(24), mau: MAU_DEP[h.dep][trung % 3], hat: HAT_DAU, lai: 0, may, luc: now, mang, vanCuoi: 0, dem: demMoi() };
+  return { ...h, id: maNgau(8), khoa: maNgau(24), mau: MAU_DEP[h.dep][trung % 3], hat: HAT_DAU, lai: 0, may, luc: now, mang, dem: demMoi() };
 }
 
 export function taoPhong(ma: string, hoSo: HoSo, tro: Tro, now: number, mang?: string): { p: Phong; toi: NguoiChoi } {
   const toi = taoNguoi(null, hoSo, now, mang);
   return { toi, p: { ma, v: 1, ten: `Chiếu ${toi.ten}`, chu: toi.id, nguoi: [toi], tro: DS_TRO.includes(tro) ? tro : "tien-len", cuoc: 10, khoa: false, dong: false, ban: null, tin: [], soTin: 0, soVan: 0, nho: { datXD: {} }, tao: now } };
 }
+/** Ghế nhường được khi chiếu hết chỗ: máy đi trước, rồi tới người đã tắt máy hơn hai phút. */
+const gheNhuong = (p: Phong, now: number) => conChoi(p).filter((n) => n.may).pop() ?? conChoi(p).find((n) => n.id !== p.chu && now - n.luc > 120_000);
+export const hetCho = (p: Phong, now: number) => conChoi(p).length >= TOI_DA[p.tro] && !gheNhuong(p, now);
+/** Bớt người cho vừa số chỗ của trò. Dư toàn người thật thì để chủ chiếu tự tính. */
+function bopCho(p: Phong, tro: Tro, now: number) {
+  while (conChoi(p).length > TOI_DA[tro]) {
+    const n = gheNhuong(p, now) ?? sai(`${TEN_TRO[tro]} tối đa ${TOI_DA[tro]} người, chiếu đang có ${conChoi(p).length}.`);
+    roiPhong(p, n.id, now);
+  }
+}
 export function vaoPhong(p: Phong, hoSo: HoSo, now: number, mang?: string): NguoiChoi {
   if (p.dong) sai("Chiếu này cuốn rồi.");
   if (p.khoa) sai("Chủ chiếu đang khoá, chưa vào được.");
-  if (conChoi(p).length >= TOI_DA) sai("Chiếu đủ 8 người rồi.");
+  if (hetCho(p, now)) sai(`Chiếu ${TEN_TRO[p.tro]} đủ ${TOI_DA[p.tro]} người rồi.`);
+  const thay = conChoi(p).length >= TOI_DA[p.tro] ? gheNhuong(p, now) : undefined;
+  if (thay) roiPhong(p, thay.id, now);
   let ten = hoSo.ten;
   for (let i = 2; conChoi(p).some((n) => n.ten.toLowerCase() === ten.toLowerCase()); i++) ten = `${hoSo.ten.slice(0, 11)} ${i}`;
   donNguoi(p);
   const n = taoNguoi(p, { ...hoSo, ten }, now, mang);
-  p.nguoi.push(n); bao(p, `${n.ten} vào chiếu`, now, n.id);
+  p.nguoi.push(n); bao(p, thay ? `${n.ten} vào thế ${thay.ten}` : `${n.ten} vào chiếu`, now, n.id);
   return n;
 }
 
 function chiaVan(p: Phong, now: number) {
+  bopCho(p, p.tro, now);
   if (p.tro === "tien-len") chiaTienLen(p, now); else if (p.tro === "cat-te") chiaCatTe(p, now); else if (p.tro === "xi-dach") moXiDach(p, now); else if (p.tro === "lo-to") moLoTo(p, now); else moBauCua(p, now);
 }
 const xongVan = (p: Phong) => !!p.ban && (p.ban.giaiDoan === "het" || p.ban.giaiDoan === "mo");
@@ -78,11 +91,11 @@ export function xuLy(p: Phong, ai: string, h: Hanh, now: number) {
   switch (h.t) {
     case "roi": return roiPhong(p, ai, now);
     case "duoi": chu(); if (h.ai === ai) sai("Không mời mình ra được."); bao(p, `${tim(p, h.ai).ten} rời chiếu`, now); tim(p, h.ai).khoa = maNgau(24); return roiPhong(p, h.ai, now);
-    case "tro": chu(); if (!DS_TRO.includes(h.tro)) sai("Không có trò này."); if (p.ban) sai("Đang chơi dở ván."); p.tro = h.tro; return;
+    case "tro": chu(); if (!DS_TRO.includes(h.tro)) sai("Không có trò này."); if (p.ban) sai("Đang chơi dở ván."); bopCho(p, h.tro, now); p.tro = h.tro; return;
     case "cuoc": chu(); if (!Number.isInteger(h.cuoc) || h.cuoc < 5 || h.cuoc > 50) sai("Mỗi ván từ 5 tới 50 hạt."); if (p.ban) sai("Đang chơi dở ván."); p.cuoc = h.cuoc; return;
     case "khoa": chu(); p.khoa = !!h.bat; return;
     case "them-may": {
-      chu(); if (conChoi(p).length >= TOI_DA) sai("Chiếu đủ 8 người rồi.");
+      chu(); if (conChoi(p).length >= TOI_DA[p.tro]) sai(`${TEN_TRO[p.tro]} tối đa ${TOI_DA[p.tro]} người.`);
       const mat = DS_MAT.find((m) => !conChoi(p).some((x) => x.mat === m || x.ten === TEN_MAT[m])) ?? "ti";
       let ten = TEN_MAT[mat]; for (let i = 2; conChoi(p).some((x) => x.ten === ten); i++) ten = `${TEN_MAT[mat]} ${i}`;
       donNguoi(p);

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { TOI_DA } from "@/game/kieu";
 import { BO_BAI, xao } from "@/game/chung";
 import type { BanCatTe, BanLoTo, BanTienLen, BanXiDach, Phong, Tro } from "@/game/kieu";
 import { boTienLen, chanDuoc, chiaTienLen, danhTienLen, lietKe, nhanBo, tenBo, toiTrang } from "@/game/tien-len";
@@ -273,12 +274,36 @@ test("cát tê: không lộ bài tay và lá úp của người khác", () => {
   assert.equal(mayCatTe(x, id[2]).la, "Ab", "chưa có tùng thì chặn");
 });
 
-test("cát tê: tám người thì hai người thua nặng nhất đứng dậy", () => {
-  const { p, toi } = phong(7, "cat-te"); p.nguoi[0].may = true; let now = 0; xuLy(p, toi, { t: "bat-dau" }, now);
-  const x = p.ban as BanCatTe, ngoai = p.nguoi.filter((n) => !x.ghe.includes(n.id)).map((n) => n.id); assert.equal(x.ghe.length, 6);
-  while (p.ban!.giaiDoan !== "het") nhip(p, (now += 700));
-  const hang = x.ket!.hang; xuLy(p, toi, { t: "van-moi" }, (now += 5_000)); const y = p.ban as BanCatTe;
-  assert.equal(y.ghe.length, 6); for (const id of ngoai) assert.ok(y.ghe.includes(id), "người chờ được vào"); for (const id of hang.slice(4)) assert.ok(!y.ghe.includes(id)); assert.ok(y.ghe.includes(hang[0]));
+const hs = (ten: string) => ({ ten, mat: "me", dep: "lao" }) as const;
+test("chiếu chỉ chứa đúng số người của từng trò", () => {
+  for (const [tro, so, ten] of [["tien-len", 4, "Tiến lên"], ["cat-te", 6, "Cát tê"], ["xi-dach", 8, "Xì dách"], ["bau-cua", 8, "Bầu cua"], ["lo-to", 8, "Lô tô"]] as const) {
+    const { p, toi } = phong(0, tro); for (let i = 1; i < so; i++) vaoPhong(p, hs(`N${i}`), 0);
+    assert.throws(() => vaoPhong(p, hs("Dư"), 0), new RegExp(`Chiếu ${ten} đủ ${so} người`)); assert.throws(() => xuLy(p, toi, { t: "them-may" }, 0), new RegExp(`tối đa ${so} người`));
+    xuLy(p, toi, { t: "bat-dau" }, 0); const b = p.ban!; if ("ghe" in b) assert.equal(new Set([...b.ghe, ..."cai" in b ? [b.cai] : []]).size, so, `${ten}: ai cũng có bài`);
+  }
+});
+
+test("người thật vào thì máy nhường ghế, đang dở ván cũng được", () => {
+  for (const tro of ["tien-len", "cat-te", "xi-dach", "bau-cua", "lo-to"] as const) {
+    const { p, toi } = phong(TOI_DA[tro] - 1, tro); let now = 0; xuLy(p, toi, { t: "bat-dau" }, now); for (let i = 0; i < 6; i++) nhip(p, (now += 900));
+    const me = vaoPhong(p, hs("Mẹ 9"), now), con = () => p.nguoi.filter((n) => !n.roi); assert.equal(con().length, TOI_DA[tro]); assert.ok(con().some((n) => n.id === me.id)); assert.match(p.tin.at(-1)!.chu, /Mẹ 9 vào thế /);
+    for (let i = 0; i < 3_000 && p.ban && p.ban.giaiDoan !== "het" && p.ban.giaiDoan !== "mo"; i++) { now += 900; for (const n of con()) n.luc = now; nhip(p, now); if (p.ban?.tro === "lo-to" && p.ban.keu === toi) try { xuLy(p, toi, { t: "lt-keu" }, now); } catch { /* chưa tới lúc kêu */ } }
+    assert.ok(p.ban && ["het", "mo"].includes(p.ban.giaiDoan), `${tro} xong ván`); assert.equal(p.nguoi.reduce((a, n) => a + n.lai, 0), 0, `${tro} cân hạt`);
+    xuLy(p, toi, { t: "van-moi" }, (now += 9_000)); const b = p.ban!; if ("ghe" in b) { assert.ok([...b.ghe, ..."cai" in b ? [b.cai] : []].includes(me.id), `${tro}: ván sau Mẹ có bài`); assert.ok(b.ghe.every((id) => !p.nguoi.find((n) => n.id === id)!.roi)); }
+  }
+});
+
+test("đổi sang trò ít chỗ hơn: bớt máy, dư người thật thì báo", () => {
+  const { p, toi } = phong(5, "bau-cua"); vaoPhong(p, hs("Mẹ 9"), 0); xuLy(p, toi, { t: "tro", tro: "tien-len" }, 0);
+  assert.equal(p.tro, "tien-len"); const con = p.nguoi.filter((n) => !n.roi); assert.equal(con.length, 4); assert.equal(con.filter((n) => !n.may).length, 2);
+  const q = phong(0, "cat-te"); for (let i = 1; i < 6; i++) vaoPhong(q.p, hs(`N${i}`), 0);
+  assert.throws(() => xuLy(q.p, q.toi, { t: "tro", tro: "tien-len" }, 0), /Tiến lên tối đa 4 người, chiếu đang có 6/); assert.equal(q.p.tro, "cat-te");
+});
+
+test("người tắt máy hơn hai phút thì nhường ghế, mới tắt thì còn giữ", () => {
+  const { p, toi } = phong(0, "tien-len"); const [a] = ["A", "B", "C"].map((t) => vaoPhong(p, hs(t), 0)); const song = (now: number) => { for (const n of p.nguoi) if (n !== a) n.luc = now; };
+  song(100_000); assert.throws(() => vaoPhong(p, hs("Dư"), 100_000), /đủ 4 người/);
+  song(130_000); const du = vaoPhong(p, hs("Dư"), 130_000); assert.ok(a.roi); assert.ok(!du.roi); assert.equal(p.nguoi.find((n) => n.id === toi)!.roi, undefined);
 });
 
 test("bầu cua trả đúng số hột", () => {
@@ -342,8 +367,8 @@ function cay(tro: Tro, soNguoi: number, soVan: number) {
   if (tro === "tien-len") dem.chat = p.nguoi.reduce((t, n) => t + n.dem.chat, 0);
   return dem;
 }
-for (const n of [2, 3, 4, 7]) test(`tiến lên ${n} người, 700 ván`, (t) => t.diagnostic(JSON.stringify(cay("tien-len", n, 700))));
-for (const n of [2, 4, 6, 8]) test(`cát tê ${n} người, 700 ván`, (t) => t.diagnostic(JSON.stringify(cay("cat-te", n, 700))));
+for (const n of [2, 3, 4]) test(`tiến lên ${n} người, 700 ván`, (t) => t.diagnostic(JSON.stringify(cay("tien-len", n, 700))));
+for (const n of [2, 3, 4, 5, 6]) test(`cát tê ${n} người, 700 ván`, (t) => t.diagnostic(JSON.stringify(cay("cat-te", n, 700))));
 for (const n of [2, 8]) test(`xì dách ${n} người, 700 ván`, () => void cay("xi-dach", n, 700));
 for (const n of [2, 8]) test(`bầu cua ${n} người, 700 ván`, () => void cay("bau-cua", n, 700));
 for (const n of [2, 8]) test(`lô tô ${n} người, 60 ván`, () => void cay("lo-to", n, 60));

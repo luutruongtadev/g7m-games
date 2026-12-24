@@ -61,7 +61,7 @@ svg { display: block; width: 100%; height: auto; }
 .nha-dau { padding: 14px 20px 0; }
 .man.nha h1 { font-size: min(21.5cqw, 104px); line-height: 1; letter-spacing: -.01em; white-space: nowrap; }
 .nha-dau p { font-size: 16px; font-weight: 500; }
-.nha-san { flex: 1; position: relative; margin: 20px 0 6px; min-height: 0; }
+.nha-san { container: san / size; flex: 1; position: relative; margin: 20px 0 6px; min-height: 0; }
 .nha-san .chieu-hoa { position: absolute; inset: 0 4.5cqw 46px; transform: rotate(-2.5deg); }
 .vat { position: absolute; color: #fff; display: grid; justify-items: center; transition: transform .15s; }
 .vat:active { transform: scale(.95); }
@@ -291,7 +291,7 @@ svg { display: block; width: 100%; height: auto; }
 .ma > .ma-loi:first-child { color: var(--do-d); }
 .gui-link { margin-left: auto; min-width: 64px; min-height: 64px; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 13px; font-weight: 700; background: #f3eef4; border-radius: 12px; } .gui-link svg { width: 26px; } .ma-phong > div { flex: 1; } .ma-phong { gap: 14px; } .ma-phong b { font-size: min(15cqw, 64px); }
 .phong-dau h1 { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .man .phong-dau h1 { font-size: 27px; line-height: 1.25; }
-.hang-dep .chu-nut { margin-left: auto; white-space: nowrap; } .cho-chu { align-self: center; text-align: center; font-weight: 600; } .chon-tro button:disabled { cursor: default; }
+.hang-dep .chu-nut { margin-left: 14px; white-space: nowrap; } .chon-tro .qua-dong { opacity: .38; } .cho-chu { align-self: center; text-align: center; font-weight: 600; } .chon-tro button:disabled { cursor: default; }
 .nguoi-ngoi:is(button) { padding: 0; } .nguoi-ngoi:is(button):active:not(:disabled) svg { transform: scale(.95); }
 
 /* Tiến lên: bàn trống, người xem, kết quả */
@@ -384,11 +384,13 @@ a.chu-nut { display: grid; place-items: center; color: inherit; }
 @container (max-height: 700px) { .rt-in { gap: 6px; padding-bottom: calc(108px + var(--an-duoi)); } .rt-chu { font-size: min(25cqw, 8.200cqh); } .rt-chu.bon { font-size: min(20cqw, 6.400cqh); } .rt-nhac { padding-top: 12px; padding-bottom: calc(4px + var(--an-duoi)); } .rt-tu svg { width: 38px; } .rt-nhac svg { width: 26px; } .rt-nhac b { font-size: 21px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 /* Máy thấp: bớt phần trang trí, giữ nguyên cỡ chữ và nút */
-@container (max-height: 790px) {
+/* Đo chính cái chiếu ở Nhà, vì ô "chiếu gần đây" hiện ra thì chiếu thấp lại dù máy không thấp. */
+@container san (max-height: 560px) {
   .vat { height: 34%; } .vat b { font-size: 21px; margin-top: 3px; } .vat-tien-len, .vat-cat-te, .vat-bau-cua { top: 14%; } .vat-lo-to, .vat-li-xi, .vat-xi-dach { top: 53%; }
   .vat-tien-len { --k: .64; left: 3%; width: 34%; } .vat-cat-te { --k: .68; left: 37.500%; width: 28%; } .vat-bau-cua { right: 3%; width: 29%; }
   .vat-lo-to { left: 5%; width: 30%; } .vat-li-xi { left: 39%; right: auto; width: 22%; } .vat-xi-dach { --k: .74; right: 3%; width: 31%; } .vat-li-xi .bao { width: 46px; margin-left: -23px; bottom: 33px; }
 }
+@container san (max-height: 300px) { .vat-li-xi .bao { width: 37px; margin-left: -18px; bottom: 27px; } }
 @container (max-width: 345px) { .nha-chan .nut { font-size: 18px; padding-inline: 8px; } }
 @container (max-height: 700px) {
   .cb-dau { min-height: 34px; padding-top: 0; } .cb-dau h2 { font-size: 28px; } .cb-ban { padding-top: 4px; } .cb-tay { margin: 16px 0 12px; } .cb-tay button { width: min(27cqw, 14.500cqh); } .cb-ban:has(> :nth-child(3).cb-ghe) { --c: min(16.500cqw, 8.200cqh); } .cb-ghe { gap: 3px; } .cb-ten svg { width: 30px; } .cb-ho { font-size: 23px; } .ct-xem { min-height: 54px; } .ct-ban figure, .ct-ban:not(:has(> :nth-child(5))) figure { --r: 11cqh; } .ct-ban .lon { transform: translateY(-7px); } .ct-tu { padding-top: 6px; } .ct-tay { --w: min(24cqw, 14.500cqh); margin: 14px 0 12px; } .ct-ket { gap: 9px; padding-block: 16px; } .ct-ket > svg { width: 76px; } .ct-ket:has(ol > :nth-child(5)) > svg, .ct-ket:has(.ct-bo) > svg { display: none; } .ct-ket ol { gap: 5px; } .ct-ket li { min-height: 44px; padding-block: 2px; } .ct-ket li > svg:first-child { width: 36px; } .ct-ket li .la { width: 27px; } .ct-bo .la { width: 48px; } .nha-san .chieu-hoa { bottom: 34px; } .nha-dep svg { width: 44px; }

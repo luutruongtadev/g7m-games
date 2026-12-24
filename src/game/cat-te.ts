@@ -1,4 +1,4 @@
-import { bao, BO_BAI, chung, conChoi, ngau, tim, vang, xao } from "./chung";
+import { bao, BO_BAI, chung, ngau, tim, vang, xao, xepGhe } from "./chung";
 import { sai, type BanCatTe, type KetCatTe, type Phong } from "./kieu";
 
 /* Cát tê (bài tùng). Mỗi người 6 lá, át lớn nhất, 2 nhỏ nhất, không có chất chủ.
@@ -6,7 +6,7 @@ import { sai, type BanCatTe, type KetCatTe, type Phong } from "./kieu";
    Còn 2 lá thì chưng: vòng 5 lần lượt đưa ra một lá ngửa để giành quyền chưng, vòng 6 sổ lá cuối. */
 
 const BAC = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
-export const SO_LA = 6, VONG_TUNG = 4, SO_GHE = 6;
+export const SO_LA = 6, VONG_TUNG = 4;
 export const GIAY_CT = 30_000, GIAY_SO = 8_000;
 /** Để bài nằm trên chiếu một lúc cho cả nhà coi ai ăn. Lá cuối cùng thì để lâu hơn. */
 const GOM = 1_600, GOM_CHUNG = 2_200, GOM_CUOI = 3_000;
@@ -39,26 +39,12 @@ export function toiTrangCT(tay: string[]): { hang: number; cao: number; ten: str
   return cao < BAC.indexOf("6") ? { hang: 1, cao, ten: "6 lá dưới 6" } : null;
 }
 
-/** Sáu chỗ ngồi. Đông hơn thì ai thua nặng nhất ván trước đứng dậy cho người chờ vào. */
-function chonGhe(p: Phong, now: number): string[] {
-  const ds = conChoi(p).filter((n) => !vang(n, now)), co = new Set(ds.map((n) => n.id)), truoc = p.nho.ct;
-  const ghe = (truoc?.ghe ?? []).filter((id) => co.has(id));
-  const cho = ds.filter((n) => !ghe.includes(n.id)).sort((a, b) => a.vanCuoi - b.vanCuoi).map((n) => n.id);
-  for (const id of [...(truoc?.hang ?? [])].reverse()) {
-    if (ghe.length + cho.length <= SO_GHE) break;
-    if (ghe.includes(id)) ghe[ghe.indexOf(id)] = cho.shift()!;
-  }
-  while (ghe.length < SO_GHE && cho.length) ghe.push(cho.shift()!);
-  return ghe;
-}
-
 export function chiaCatTe(p: Phong, now: number, boBai = xao(BO_BAI)) {
-  const ghe = chonGhe(p, now);
+  const ghe = xepGhe(p, now, "cat-te", p.nho.ct?.ghe);
   if (ghe.length < 2) sai("Cát tê cần ít nhất 2 người.");
   const truoc = p.nho.ct?.hang?.[0], dau = truoc && ghe.includes(truoc) ? truoc : ghe[ngau(ghe.length)];
   const tay = Object.fromEntries(ghe.map((id, i) => [id, xepCT(boBai.slice(i * SO_LA, i * SO_LA + SO_LA))]));
   p.soVan++;
-  for (const id of ghe) tim(p, id).vanCuoi = p.soVan;
   const b: BanCatTe = { tro: "cat-te", van: p.soVan, ghe, tay, an: [], ra: [], luot: dau, luotTu: now, chet: [], giaiDoan: "danh" };
   p.ban = b; p.nho.ct = { ghe };
   // Nhiều người cùng tới trắng thì tính bộ lớn nhất, bằng nhau thì ai gần người đi đầu hơn.

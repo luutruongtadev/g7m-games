@@ -1,5 +1,5 @@
 import { bao, BO_BAI, chonCai, chung, conChoi, tim, tranDat, vang, xao } from "./chung";
-import { sai, type BanXiDach, type KetXD, type LoaiXD, type Phong } from "./kieu";
+import { sai, TOI_DA, type BanXiDach, type KetXD, type LoaiXD, type Phong } from "./kieu";
 
 /* Xì dách nhà cái. Con đủ tuổi từ 16, cái từ 15, tối đa 5 lá. */
 
@@ -37,7 +37,7 @@ export function soBai(con: string[], cai: string[]): number {
 
 export function moXiDach(p: Phong, now: number) {
   const cai = chonCai(p, now);
-  const ghe = conChoi(p).filter((n) => n.id !== cai && !vang(n, now)).slice(0, 7).map((n) => n.id);
+  const ghe = conChoi(p).filter((n) => n.id !== cai && !vang(n, now)).slice(0, TOI_DA["xi-dach"] - 1).map((n) => n.id);
   if (!ghe.length) sai("Xì dách cần ít nhất 2 người.");
   p.soVan++;
   const dat = Object.fromEntries(ghe.map((id) => [id, Math.min(p.nho.datXD[id] ?? p.cuoc, tranDat(tim(p, id)))]));

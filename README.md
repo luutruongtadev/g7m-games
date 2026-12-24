@@ -36,7 +36,9 @@ Máy tính hiện mã QR, cả nhà quét để vào. Tắt cửa sổ đó là 
 
 Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp được, số âm là đang nợ. "Lần" bên dưới là số lần tiền cược.
 
-**Tiến lên miền Nam**, 2 đến 4 người; đông hơn thì người về bét đứng dậy cho người chờ vào.
+Mỗi chiếu chứa đúng số người tối đa của trò đang chọn: tiến lên 4, cát tê 6, xì dách, bầu cua và lô tô 8. Chiếu có máy thì người thật vào sẽ thế chỗ máy. Đổi sang trò ít chỗ hơn thì máy rời trước, còn dư người thì chủ chiếu phải mời bớt ra.
+
+**Tiến lên miền Nam**, 2 đến 4 người.
 
 - Ván đầu ai có lá nhỏ nhất đi trước và phải đánh kèm lá đó. Các ván sau người tới nhất đi trước.
 - 3 đôi thông chặt 1 heo. Tứ quý chặt 1 heo, đôi heo, 3 đôi thông. 4 đôi thông chặt tất cả các bộ đó và không cần vòng.
@@ -45,7 +47,7 @@ Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp đư�
 - Cóng trả nhất 3 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý heo, sảnh rồng, 5 đôi thông, 6 đôi.
 - Mỗi lượt 30 giây, hết giờ thì tự bỏ lượt.
 
-**Cát tê** (bài tùng), 2 đến 6 người; đông hơn thì người thua nặng nhất đứng dậy cho người chờ vào.
+**Cát tê** (bài tùng), 2 đến 6 người.
 
 - Mỗi người 6 lá, át lớn nhất, 2 nhỏ nhất, không có chất chủ. Muốn chặn thì ra lá cùng chất lớn hơn, không thì úp một lá.
 - Ai ăn vòng thì có tùng và đi đầu vòng sau. Hết 4 vòng mà chưa có tùng là chết tùng, nghỉ luôn. Chỉ còn một người có tùng thì người đó ăn ván.

@@ -59,7 +59,7 @@ export function CatTe({ b }: { b: XemCT }) {
             {ngoi >= 0 && <small className={!tung && con <= 1 && !chet ? "gap" : ""}>{tung ? `Bạn có ${tung} tùng` : chet || con < 1 ? "Bạn chết tùng, ván sau gỡ" : con === 1 ? "Không ăn là chết tùng!" : `Chưa có tùng, còn ${con} vòng`}</small>}</div>
           {b.luot && <DongHo han={b.han} tong={GIAY_CT / 1000} />}
         </div>
-        {ngoi < 0 ? <p className="ct-xem">Bạn ngồi xem ván này, ván sau có chỗ thì vô.</p> : <>
+        {ngoi < 0 ? <p className="ct-xem">Ván này chia bài rồi, ván sau bạn vô nhé.</p> : <>
           <div className="tay ct-tay" role="group" aria-label={`Bài của bạn, ${tay.length} lá`}>
             {tay.map((l) => <button key={l} type="button" className={luotToi && !chanDuoc(l) && !bi ? "mo" : ""} aria-pressed={dangChon === l} disabled={chet} onClick={() => setChon(dangChon === l ? null : l)}><LaBai la={doc(l)} /></button>)}
           </div>

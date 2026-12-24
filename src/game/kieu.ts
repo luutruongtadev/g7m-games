@@ -2,6 +2,9 @@ import type { LinhVat } from "@/art/linhvat";
 import type { KieuDep, Mat } from "@/art/nguoi";
 
 export type Tro = "tien-len" | "cat-te" | "xi-dach" | "lo-to" | "bau-cua";
+export const TEN_TRO: Record<Tro, string> = { "tien-len": "Tiến lên", "cat-te": "Cát tê", "bau-cua": "Bầu cua", "lo-to": "Lô tô", "xi-dach": "Xì dách" };
+/** Số người tối đa của từng trò. Chiếu chứa đúng bấy nhiêu, không có ai phải ngồi chờ. Xì dách tính luôn nhà cái. */
+export const TOI_DA: Record<Tro, number> = { "tien-len": 4, "cat-te": 6, "xi-dach": 8, "bau-cua": 8, "lo-to": 8 };
 export type MauBao = "hen" | "lon" | "luong" | "loc";
 export type HoSo = { ten: string; mat: Mat; dep: KieuDep };
 
@@ -11,7 +14,7 @@ export type NguoiChoi = HoSo & {
   id: string; mau: string;
   /** Hạt đang có. */ hat: number;
   /** Lời lỗ từ các ván. Cộng cả phòng luôn bằng 0. */ lai: number;
-  khoa: string; may?: boolean; luc: number; mang?: string; roi?: boolean; vanCuoi: number; dem: ThongKe;
+  khoa: string; may?: boolean; luc: number; mang?: string; roi?: boolean; dem: ThongKe;
 };
 
 /* ---------- Tiến lên ---------- */
@@ -74,7 +77,7 @@ export type Tin = { id: number; chu: string; ai?: string; luc: number };
 export type Phong = {
   ma: string; v: number; ten: string; chu: string; nguoi: NguoiChoi[]; tro: Tro; cuoc: number; khoa: boolean; dong: boolean;
   ban: Ban | null; liXi?: TreoLiXi[]; tin: Tin[]; soTin: number; soVan: number;
-  nho: { tl?: { ghe: string[]; nhat?: string; bet?: string }; ct?: { ghe: string[]; hang?: string[] }; cai?: string; datXD: Record<string, number> };
+  nho: { tl?: { ghe: string[]; nhat?: string;}; ct?: { ghe: string[]; hang?: string[] }; cai?: string; datXD: Record<string, number> };
   tao: number;
 };
 

@@ -1,4 +1,4 @@
-import { sai, type NguoiChoi, type Phong } from "./kieu";
+import { sai, TOI_DA, type NguoiChoi, type Phong, type Tro } from "./kieu";
 
 /** Số ngẫu nhiên đều trong [0, n), lấy từ crypto nên không đoán trước được. */
 export function ngau(n: number): number {
@@ -21,6 +21,11 @@ export const VANG_SAU = 25_000;
 export const tim = (p: Phong, id: string): NguoiChoi => p.nguoi.find((n) => n.id === id) ?? sai("Không thấy người này trong chiếu.");
 export const vang = (n: NguoiChoi, now: number) => !n.may && (!!n.roi || now - n.luc > VANG_SAU);
 export const conChoi = (p: Phong) => p.nguoi.filter((n) => !n.roi);
+/** Ai đang ở chiếu thì được chia bài. Người ván trước giữ nguyên chỗ, người mới vào ngồi kế. */
+export function xepGhe(p: Phong, now: number, tro: Tro, cu: string[] = []): string[] {
+  const ds = conChoi(p).filter((n) => !vang(n, now)).map((n) => n.id);
+  return [...cu.filter((id) => ds.includes(id)), ...ds.filter((id) => !cu.includes(id))].slice(0, TOI_DA[tro]);
+}
 
 /** Chuyển hạt thắng thua giữa hai người. Luôn cân bằng, hết hạt thì ghi nợ (số âm). */
 export function chung(p: Phong, tu: string, den: string, so: number) {

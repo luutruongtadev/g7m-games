@@ -1,4 +1,4 @@
-import { bao, BO_BAI, chung, conChoi, tim, vang, xao } from "./chung";
+import { bao, BO_BAI, chung, tim, vang, xao, xepGhe } from "./chung";
 import { sai, type BanTienLen, type Bo, type Phong } from "./kieu";
 
 /* Tiến lên miền Nam. Bích < chuồn < rô < cơ, 3 nhỏ nhất, 2 (heo) lớn nhất. */
@@ -92,25 +92,13 @@ function thoi(tay: string[]): { gia: number; chu: string[] } {
   return { gia, chu };
 }
 
-/** Bốn chỗ ngồi. Đông hơn bốn người thì người bét đứng dậy, người chờ lâu nhất vào thế chỗ. */
-function chonGhe(p: Phong, now: number): string[] {
-  const ds = conChoi(p).filter((n) => !vang(n, now));
-  const co = new Set(ds.map((n) => n.id)), truoc = p.nho.tl;
-  let ghe = (truoc?.ghe ?? []).filter((id) => co.has(id));
-  const cho = ds.filter((n) => !ghe.includes(n.id)).sort((a, b) => a.vanCuoi - b.vanCuoi).map((n) => n.id);
-  if (ghe.length === 4 && cho.length && truoc?.bet) ghe = ghe.map((id) => (id === truoc.bet ? cho.shift()! : id));
-  while (ghe.length < 4 && cho.length) ghe.push(cho.shift()!);
-  return ghe;
-}
-
 export function chiaTienLen(p: Phong, now: number, boBai = xao(BO_BAI)) {
-  const ghe = chonGhe(p, now);
+  const ghe = xepGhe(p, now, "tien-len", p.nho.tl?.ghe);
   if (ghe.length < 2) sai("Tiến lên cần ít nhất 2 người.");
   const tay = Object.fromEntries(ghe.map((id, i) => [id, xep(boBai.slice(i * 13, i * 13 + 13))]));
   const nhat = p.nho.tl?.nhat && ghe.includes(p.nho.tl.nhat) ? p.nho.tl.nhat : null;
   const nho = xep(ghe.map((id) => tay[id][0]))[0];
   p.soVan++;
-  for (const id of ghe) tim(p, id).vanCuoi = p.soVan;
   const b: BanTienLen = {
     tro: "tien-len", van: p.soVan, ghe, tay, luot: nhat ?? ghe.find((id) => tay[id][0] === nho)!, luotTu: now, ban: null, cu: null,
     boLuot: [], xong: [], cong: [], phaiCo: nhat ? null : nho, chat: null, thu: {}, giaiDoan: "danh",
@@ -222,7 +210,7 @@ function ket(p: Phong, b: BanTienLen, now: number, hang: string[], trang?: { ai:
   tim(p, hang[0]).dem.nhat++;
   b.giaiDoan = "het"; b.luot = null; b.hetLuc = now;
   b.ket = { hang, cong: b.cong, trang, thu: b.thu, ghi };
-  p.nho.tl = { ghe: b.ghe, nhat: hang[0], bet: hang[hang.length - 1] };
+  p.nho.tl = { ghe: b.ghe, nhat: hang[0] };
 }
 
 export function hanTienLen(p: Phong, b: BanTienLen, now: number): number {

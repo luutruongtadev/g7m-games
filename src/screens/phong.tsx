@@ -1,6 +1,7 @@
 "use client";
 import { Dep, MatNguoi } from "@/art/nguoi";
 import { usePhong } from "@/client/phong-ctx";
+import { TOI_DA } from "@/game/kieu";
 import type { NguoiXem } from "@/game/phong";
 import { Bang, lxCho, ManHinh, Nut, NutMenu, SoHat } from "@/ui/bits";
 import { guiLink, MaQR } from "@/ui/qr";
@@ -12,6 +13,7 @@ const CHO: number[][][] = [[], [T], [TT, TP], [TT, T, TP], [L, TT, TP, R], [L, T
 export function Phong() {
   const { x, toi, laChu, gui, dangGui, goc, cucBo, setBang, setNhin, nhacNho, ten, ai } = usePhong();
   const con = x.nguoi.filter((n) => !n.roi);
+  const cho = TOI_DA[x.tro], that = con.filter((n) => !n.may).length;
   const khac = con.filter((n) => n.id !== toi.id);
   const link = `${goc ?? location.origin}/vao/${x.ma}`;
   const gui1 = async () => { const l = await guiLink("Trải Chiếu", `Vào ${x.ten} chơi nè, mã ${x.ma}`, link); if (l) nhacNho(l); };
@@ -42,11 +44,12 @@ export function Phong() {
       </div>
       <div className="hang-dep">
         {con.map((n) => <Dep key={n.id} kieu={n.dep} mau={n.mau} />)}
-        {laChu && con.length < 8 ? <button type="button" className="chu-nut" disabled={dangGui} onClick={() => gui({ t: "them-may" })}>Thêm máy</button> : <span>{con.length} đôi dép</span>}
+        <span>{con.length < cho ? `${con.length}/${cho} người` : `Đủ ${cho} người`}</span>
+        {laChu && con.length < cho && <button type="button" className="chu-nut" disabled={dangGui} onClick={() => gui({ t: "them-may" })}>Thêm máy</button>}
       </div>
       <footer className="phong-chan">
         <div className="chon-tro" role="radiogroup" aria-label="Chọn trò">
-          {TRO.map((t) => <button key={t.id} type="button" role="radio" aria-checked={t.id === x.tro} disabled={!laChu} onClick={() => gui({ t: "tro", tro: t.id })}>{t.ten}</button>)}
+          {TRO.map((t) => <button key={t.id} type="button" role="radio" aria-checked={t.id === x.tro} className={that > TOI_DA[t.id] ? "qua-dong" : ""} disabled={!laChu} onClick={() => gui({ t: "tro", tro: t.id })}>{t.ten}</button>)}
         </div>
         <div className="phong-cuoi">
           <div className="buoc"><button type="button" aria-label="Bớt hạt mỗi ván" disabled={!laChu || x.cuoc <= 5} onClick={() => gui({ t: "cuoc", cuoc: x.cuoc - 5 })}>−</button><span><SoHat so={x.cuoc} /><small>mỗi ván</small></span><button type="button" aria-label="Thêm hạt mỗi ván" disabled={!laChu || x.cuoc >= 50} onClick={() => gui({ t: "cuoc", cuoc: x.cuoc + 5 })}>+</button></div>

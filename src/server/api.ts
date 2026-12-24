@@ -1,6 +1,6 @@
 import { conChoi, ngau, vang } from "@/game/chung";
 import { LoiLuat, type Hanh, type Phong, type Tro } from "@/game/kieu";
-import { diemDanh, docHoSo, nhip, taoPhong, vaoPhong, xem, xuLy } from "@/game/phong";
+import { diemDanh, docHoSo, nhip, taoPhong, vaoPhong, xem, xuLy, hetCho } from "@/game/phong";
 import { moBao, taoDot, timVai, xemDot, xuLyLiXi, type DotLiXi, type HanhLiXi } from "@/game/li-xi";
 import { ChuaCoKho, dauMang, layKho, SONG, SONG_LI_XI } from "./kho";
 
@@ -119,7 +119,7 @@ export async function apiGanDay(r: Request) {
   return tra(ds.flatMap((s) => {
     if (!s) return [];
     const p = JSON.parse(s) as Phong, con = conChoi(p).filter((n) => !vang(n, now));
-    if (p.dong || p.khoa || con.length >= 8 || !con.some((n) => !n.may)) return [];
+    if (p.dong || p.khoa || hetCho(p, now) || !con.some((n) => !n.may)) return [];
     return [{ ma: p.ma, ten: p.ten, mat: con.slice(0, 4).map((n) => n.mat), so: con.length }];
   }).slice(0, 2));
 }

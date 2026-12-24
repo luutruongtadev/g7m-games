@@ -1,16 +1,10 @@
 "use client";
 import { LaBai, la, HatDua } from "@/art/do";
 import { ToUp } from "@/art/linhvat";
-import type { Tro } from "@/game/kieu";
+import { TEN_TRO, type Tro } from "@/game/kieu";
 
 /* Năm trò, vẽ bằng chính món đồ của trò đó. Dùng ở Nhà và Phòng chờ. */
-export const TRO: { id: Tro; ten: string; ghi: string }[] = [
-  { id: "tien-len", ten: "Tiến lên", ghi: "2 đến 4 người" },
-  { id: "cat-te", ten: "Cát tê", ghi: "2 đến 6 người" },
-  { id: "bau-cua", ten: "Bầu cua", ghi: "Cả nhà" },
-  { id: "lo-to", ten: "Lô tô", ghi: "Cả nhà" },
-  { id: "xi-dach", ten: "Xì dách", ghi: "2 đến 8 người" },
-];
+export const TRO = (["tien-len", "cat-te", "bau-cua", "lo-to", "xi-dach"] as Tro[]).map((id) => ({ id, ten: TEN_TRO[id] }));
 
 export function VeNho() {
   const s = [[4, 0, 26, 0, 47], [0, 17, 0, 33, 0], [8, 0, 29, 0, 52]];

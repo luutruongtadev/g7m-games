@@ -63,7 +63,7 @@ export function TienLen({ b }: { b: XemTL }) {
           <div className="tay" role="group" aria-label={`Bài của bạn, ${tay.length} lá`}>
             {tay.map((l) => <button key={l} type="button" aria-pressed={chon.includes(l)} onClick={() => setChon((c) => (c.includes(l) ? c.filter((y) => y !== l) : [...c, l]))}><LaBai la={la(l)} /></button>)}
           </div>
-        </> : <div className="tl-xem">{ghe(duoi)}<p>Bạn ngồi xem ván này. Ai về bét thì đứng dậy cho bạn vô.</p></div>}
+        </> : <div className="tl-xem">{ghe(duoi)}<p>Ván này chia bài rồi, ván sau bạn vô nhé.</p></div>}
         {het && b.ket && (
           <div className="phu-kin tl-ket" role="dialog" aria-label="Kết quả ván">
             <h2>{b.ket.trang ? `${ten(b.ket.trang.ai)} tới trắng, ${b.ket.trang.ten}!` : `${ten(b.ket.hang[0])} tới nhất!`}</h2>
