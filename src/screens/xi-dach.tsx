@@ -5,12 +5,14 @@ import { usePhong } from "@/client/phong-ctx";
 import type { KetXD } from "@/game/kieu";
 import type { XemXD } from "@/game/phong";
 import { diem, GIAY, loai, TUOI_CAI, TUOI_CON } from "@/game/xi-dach";
+import { AnMung, MungNguoi, NHIP, type BoDacBiet } from "./an-mung";
 import { RutBai } from "./rut-bai";
 import { BaiNho, DongHo, Ghe, ManHinh, Nut, Phinh, SoHat, Thanh, VanMoi } from "@/ui/bits";
 
 const goiLoai = (tay: string[]) => ({ quac: "Quắc!", "ngu-linh": "Ngũ linh!", "xi-dach": "Xì dách!", "xi-bang": "Xì bàng!", diem: "" })[loai(tay)];
 const goiKet = (k: KetXD) => (k.loai === "quac" ? "Quắc" : k.loai === "ngu-linh" ? "Ngũ linh" : k.loai === "xi-dach" ? "Xì dách" : k.loai === "xi-bang" ? "Xì bàng" : `${k.diem} điểm`);
 
+const dacBiet = (tay?: string[] | null): BoDacBiet | null => { const l = tay?.length ? loai(tay) : "diem"; return l === "diem" || l === "quac" ? null : l; };
 /** Chỗ nằm của từng lá, tính theo bề ngang và bề cao một lá: từ ba lá thì xếp hai tầng cho lá nào cũng lớn mà vẫn thấy số. */
 const XEP: [number, number][][] = [[], [[0, 0]], [[0, 0], [.4, .19]], [[.27, 0], [0, .43], [.54, .43]], [[0, 0], [.52, 0], [.06, .44], [.58, .44]], [[.11, 0], [.61, 0], [0, .44], [.36, .44], [.72, .44]]];
 export function XiDach({ b }: { b: XemXD }) {
@@ -29,12 +31,26 @@ export function XiDach({ b }: { b: XemXD }) {
   const phai = d < tuoi, rutDuoc = (dangRut || dangCai) && rutTiep && !nan;
   // Chưa đủ tuổi thì bộ bài tự hiện ra, chừa một chút để nhìn bài mình trước đã.
   useEffect(() => { if (!rutDuoc || !phai || mo) return; const t = setTimeout(() => setMo(true), 1_300); return () => clearTimeout(t); }, [rutDuoc, phai, mo, tay.length]);
+  // Ai vừa có xì dách, xì bàng, ngũ linh mà mình nhìn thấy được thì mừng một lần. Mở lại trang giữa ván thì thôi.
+  const coBo = [b.cai, ...b.ghe].filter((id) => dacBiet(id === toi.id ? (laMoi || nan ? null : tay) : b.tay[id]));
+  const [daMung, setDaMung] = useState<string[]>(b.giaiDoan === "dat" ? [] : coBo), [cuaToi, setCuaToi] = useState<{ bo: BoDacBiet; tre: boolean } | null>(null), [cuaAi, setCuaAi] = useState<{ ds: string[]; tre: boolean } | null>(null);
+  const moiCo = coBo.filter((id) => !daMung.includes(id));
+  if (moiCo.length) {
+    const khac = moiCo.filter((id) => id !== toi.id), bo = dacBiet(tay);
+    setDaMung([...daMung, ...moiCo]);
+    if (khac.length < moiCo.length && bo) setCuaToi({ bo, tre: tay.length === 2 });
+    if (khac.length) setCuaAi({ ds: khac, tre: b.tay[khac[0]]!.length === 2 });
+  }
+  useEffect(() => { if (!cuaToi) return; navigator.vibrate?.([0, cuaToi.tre ? 1_200 : 450, 90, 60, 30, 50, 30, 40, 30, 60, 30, 40, 30, 50, 120]); const t = setTimeout(() => setCuaToi(null), NHIP.chinh + (cuaToi.tre ? 750 : 0)); return () => clearTimeout(t); }, [cuaToi]);
+  useEffect(() => { if (!cuaAi || cuaToi) return; const t = setTimeout(() => setCuaAi(null), NHIP.phu + (cuaAi.tre ? 750 : 0)); return () => clearTimeout(t); }, [cuaAi, cuaToi]);
+  const duocMay = laCai ? (het ? loiCai : null) : ket ? ket.so : null, gap = cuaToi?.bo === "xi-bang" ? "gấp ba" : "gấp đôi";
   const xep = XEP[Math.max(1, tay.length)];
   const chipCai = <strong className="chip-cai">Cái</strong>;
   const tinh = goiLoai(tay) || (d < tuoi ? `Chưa đủ ${tuoi}` : "Đủ tuổi");
   return (
     <ManHinh ten="Xì dách" className="chieu chieu-sen xd">
       <Thanh tro="Xì dách" />
+      <div className="xd-tren">
       <div className="xd-tu">
         {!laCai && <Ghe n={ai(b.cai)} la={cai ? 0 : b.soLa[b.cai] ?? 0} dang={b.giaiDoan === "cai"} phu={<>{chipCai} {cai ? <>{goiLoai(cai) || `${diem(cai)} điểm`}<br /><SoHat so={loiCai} dau /><BaiNho tay={cai} /></> : b.giaiDoan === "cai" ? (b.nan?.[b.cai] ? "Đang nặn…" : "Đang rút") : b.soLa[b.cai] ? `${b.soLa[b.cai]} lá` : ""}</>} />}
         {b.ghe.filter((id) => id !== toi.id).map((id) => {
@@ -43,6 +59,8 @@ export function XiDach({ b }: { b: XemXD }) {
             onClick={dangCai && !k && d >= TUOI_CAI && !nan ? () => void gui({ t: "xd-xet", ai: id }) : undefined}
             phu={k ? <>{goiKet(k)}<br /><SoHat so={k.so} dau />{b.tay[id] && b.ghe.length <= 3 && <BaiNho tay={b.tay[id]} />}</> : b.giaiDoan === "dat" ? (b.san.includes(id) ? <SoHat so={b.dat[id]} /> : "Đang đặt") : xong ? `Xong, ${n} lá` : b.nan?.[id] ? "Đang nặn…" : "Đang nghĩ"} />;
         })}
+      </div>
+      {!cuaToi && cuaAi && !nan && !mo && <MungNguoi key={cuaAi.ds.join()} tre={cuaAi.tre} ds={cuaAi.ds.map((id) => ({ id, ten: ten(id), mat: ai(id).mat, bo: dacBiet(b.tay[id]) ?? "xi-dach" }))} />}
       </div>
       {b.giaiDoan === "dat" ? (
         <div className="xd-toi xd-dat">
@@ -73,6 +91,7 @@ export function XiDach({ b }: { b: XemXD }) {
           </div>}
         </div>
       )}
+      {cuaToi && <AnMung bo={cuaToi.bo} tay={tay} tre={cuaToi.tre} tat={() => setCuaToi(null)} phu={duocMay === null ? `Ăn ${gap}!` : duocMay > 0 ? `Ăn ${gap}: ${duocMay} hạt` : duocMay === 0 ? "Huề với nhà" + (laCai ? " con" : " cái") : laCai ? "Mà có nhà còn lớn hơn!" : "Mà nhà cái còn lớn hơn!"} />}
       {(nan || (mo && rutDuoc)) && (
         <RutBai key={tay.length} tay={tay} nan={nan?.la ?? null} tuoi={tuoi} phai={phai} hanRut={b.han} tongRut={GIAY[dangCai ? "cai" : "rut"] / 1000} hanNan={nan?.han ?? 0} hetGio={!!nan && laMoi !== nan.la}
           rut={() => gui({ t: "xd-rut" })} nanRoi={() => { setDaNan(nan!.la); void gui({ t: "xd-nan" }); }} xong={() => { setNan(null); setMo(false); }} thoi={() => setMo(false)} />

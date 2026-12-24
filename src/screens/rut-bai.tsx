@@ -73,7 +73,7 @@ function Nan({ tay, moi, hanNan, hetGio, nanRoi, xong }: P & { moi: string }) {
     const { x, y } = vt.current, xa = Math.hypot(x, y), [hx, hy] = xa < 8 ? [0, 1] : [x / xa, y / xa], bay = (che.current?.clientHeight ?? 400) * 2.1;
     che.current?.classList.remove("dang-keo"); vt.current = { x: hx * bay, y: hy * bay }; dat();
     if (che.current) che.current.style.opacity = "0";
-    navigator.vibrate?.(d > 21 ? [70, 50, 110] : 30); setMo(true); nanRoi(); setTimeout(xong, 1_500);
+    navigator.vibrate?.(d > 21 ? [70, 50, 110] : 30); setMo(true); nanRoi(); setTimeout(xong, loai(het) === "ngu-linh" ? 700 : 1_500);
   };
   useEffect(() => { if (hetGio && san) moRa(); });
   const lo = () => { const e = che.current!; return Math.max(Math.abs(vt.current.x) / e.clientWidth, Math.abs(vt.current.y) / e.clientHeight); };
