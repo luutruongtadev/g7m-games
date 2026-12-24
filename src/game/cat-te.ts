@@ -3,13 +3,14 @@ import { sai, type BanCatTe, type KetCatTe, type Phong } from "./kieu";
 
 /* Cát tê (bài tùng). Mỗi người 6 lá, át lớn nhất, 2 nhỏ nhất, không có chất chủ.
    Bốn vòng đầu ai ăn được vòng nào thì có tùng, trắng tay là chết tùng.
-   Còn 2 lá thì chưng: vòng 5 lần lượt đưa ra một lá ngửa để giành quyền chưng, vòng 6 sổ lá cuối. */
+   Còn 2 lá thì chưng: vòng 5 lần lượt đưa ra một lá ngửa để giành quyền chưng.
+   Vòng 6 người giữ chưng sổ là xong ván: ai cũng chỉ còn một lá, không có gì để chọn nên lật ra so luôn. */
 
 const BAC = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
 export const SO_LA = 6, VONG_TUNG = 4;
 export const GIAY_CT = 30_000, GIAY_SO = 8_000;
-/** Để bài nằm trên chiếu một lúc cho cả nhà coi ai ăn. Lá cuối cùng thì để lâu hơn. */
-const GOM = 1_600, GOM_CHUNG = 2_200, GOM_CUOI = 3_000;
+/** Để bài nằm trên chiếu một lúc cho cả nhà coi ai ăn. Lúc sổ thì đủ cho các lá cuối lật xong. */
+const GOM = 1_600, GOM_CHUNG = 2_200, GOM_CUOI = 2_000;
 /** Thời gian đổi cảnh sang chưng bài. */
 export const DOI_CANH = 3_000;
 
@@ -70,8 +71,12 @@ export function danhCatTe(p: Phong, b: BanCatTe, ai: string, la: string, up: boo
   b.ra.push({ ai, la, up });
   b.tay[ai] = b.tay[ai].filter((l) => l !== la);
   b.luotTu = now;
-  const sau = tuNguoi(b.ghe, ai).slice(1).find((id) => !b.chet.includes(id) && !b.ra.some((r) => r.ai === id));
-  if (sau) b.luot = sau; else { b.luot = null; b.giaiDoan = "gom"; }
+  let con = tuNguoi(b.ghe, ai).slice(1).filter((id) => !b.chet.includes(id) && !b.ra.some((r) => r.ai === id));
+  if (b.an.length === SO_LA - 1) {
+    for (const id of con) { b.ra.push({ ai: id, la: b.tay[id][0], up: false }); b.tay[id] = []; }
+    con = [];
+  }
+  if (con.length) b.luot = con[0]; else { b.luot = null; b.giaiDoan = "gom"; }
 }
 
 /** Chốt vòng vừa đánh rồi mở vòng sau. Người ăn vòng 4 chưng trước, người giữ quyền chưng sổ trước. */

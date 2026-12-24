@@ -33,20 +33,20 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
   const danh = async () => { if (dangChon && (await gui({ t: "ct-danh", la: dangChon, up: false }))) setChon(null); };
   // Có người vừa giành được quyền chưng thì hô lên một tiếng.
   const giua = cho ? null : gom ? (so ? `${ten(an!)} ăn ván!` : `${ten(giu)} giữ chưng`)
-    : so ? (an && an !== giu ? `${ten(an)} ăn được!` : null) : dua.length > 1 && dua[dua.length - 1].ai === giu ? `${ten(giu)} giành chưng!` : null;
-  const loi = gom || cho ? "" : luotToi ? (so ? "Tới bạn sổ bài" : !lonDua ? "Bạn chưng trước" : tay.some(gianh) ? "Giành được!" : "Không giành được") : b.luot ? `Chờ ${ten(b.luot)}` : "";
+    : dua.length > 1 && dua[dua.length - 1].ai === giu ? `${ten(giu)} giành chưng!` : null;
+  const loi = gom || cho ? "" : luotToi ? (so ? "Tới bạn sổ bài" : !lonDua ? "Bạn chưng trước" : tay.some(gianh) ? "Giành được!" : "Không giành được") : b.luot ? `Chờ ${ten(b.luot)}${so ? " sổ bài" : ""}` : "";
   const them = !conToi ? (b.chet.includes(toi.id) ? "Bạn chết tùng, ván sau gỡ" : "Bạn ngồi xem ván này")
-    : so ? (lonCuoi && an !== toi.id && !cuoiToi ? `Cần lá lớn hơn ${tenLa(lonCuoi.la)}` : giu === toi.id ? "Bạn giữ quyền chưng" : "") : duaToi ? "Giữ lại lá này để sổ"
+    : so ? (gom ? "" : giu === toi.id ? "Bạn giữ quyền chưng" : "Lá cuối của bạn sẽ tự lật theo") : duaToi ? "Giữ lại lá này để sổ"
     : lonDua && tay.some(gianh) ? `Cần lá lớn hơn ${tenLa(lonDua.la)}` : "Đưa ra một lá, giữ lại một lá";
   return (
     <>
       <div className="cb-dau"><h2>{so ? "Sổ bài" : "Chưng bài"}</h2>
         {nghi.length > 0 && <p aria-label={`Chết tùng: ${nghi.map(ten).join(", ")}`}>{nghi.map((id) => <MatNguoi key={id} ai={ai(id).mat} />)}<span>chết tùng</span></p>}</div>
-      <div className={`cb-ban ${quanh.length > 3 ? "bon" : ""}`}>
+      <div className={`cb-ban ${quanh.length > 3 ? "bon" : ""} ${so && gom ? "cb-so" : ""}`}>
         {quanh.map((id, i) => {
           const l = dua.find((r) => r.ai === id)?.la, c = cuoi.find((r) => r.ai === id)?.la;
           return (
-            <div key={id} className={`cb-ghe cb-${CHO[quanh.length][i]} ${b.luot === id ? "dang" : ""}`}>
+            <div key={id} className={`cb-ghe cb-${CHO[quanh.length][i]} ${b.luot === id ? "dang" : ""} ${giu === id ? "giu" : ""}`}>
               <div className="cb-bai">
                 <span key={l ?? "up"} className={l ? `ra ${!so && lonDua?.ai === id ? "lon" : ""}` : ""}>{l ? <LaBai la={doc(l)} /> : <LaBai up />}</span>
                 <span className={an === id ? "lon" : ""}><LatLa la={c} /></span>
@@ -63,13 +63,13 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
           {b.luot && <DongHo key={`${b.an.length}${b.luot}`} han={b.han} tong={(so ? GIAY_SO : GIAY_CT) / 1000} />}
         </div>
         {conToi && <>
-          <div className="cb-tay" role="group" aria-label="Hai lá của bạn">
+          <div className={`cb-tay ${so && gom ? "cb-so" : ""}`} role="group" aria-label="Hai lá của bạn">
             {bai.map((l) => {
               const ra = l === duaToi || l === cuoiToi, lon = l === duaToi ? !so && lonDua?.ai === toi.id : l === cuoiToi && an === toi.id;
               return <button key={l} type="button" className={`${ra ? "ra" : ""} ${lon ? "lon" : ""} ${l === duaToi && so ? "cu" : ""}`} aria-pressed={!ra && dangChon === l && !so} disabled={ra || so || !!duaToi} onClick={() => setChon(dangChon === l ? null : l)}><LaBai la={doc(l)} /></button>;
             })}
           </div>
-          <Nut disabled={!luotToi || !dangChon || dangGui} onClick={danh}>{!luotToi ? (gom || cho ? (so ? "Hết bài" : "Chờ chút") : "Chờ tới lượt") : so ? "Sổ!" : !dangChon ? "Chọn một lá để đưa ra" : !lonDua ? "Chưng lá này" : gianh(dangChon) ? "Giành chưng!" : "Đưa ra lá này"}</Nut>
+          <Nut disabled={!luotToi || !dangChon || dangGui} onClick={danh}>{!luotToi ? (gom || cho ? (so ? "Hết bài" : "Chờ chút") : so ? "Chờ sổ bài" : "Chờ tới lượt") : so ? "Sổ!" : !dangChon ? "Chọn một lá để đưa ra" : !lonDua ? "Chưng lá này" : gianh(dangChon) ? "Giành chưng!" : "Đưa ra lá này"}</Nut>
         </>}
       </div>
     </>

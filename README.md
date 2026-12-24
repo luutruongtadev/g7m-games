@@ -52,7 +52,7 @@ Mỗi chiếu chứa đúng số người tối đa của trò đang chọn: ti�
 - Mỗi người 6 lá, át lớn nhất, 2 nhỏ nhất, không có chất chủ. Muốn chặn thì ra lá cùng chất lớn hơn, không thì úp một lá.
 - Ai ăn vòng thì có tùng và đi đầu vòng sau. Hết 4 vòng mà chưa có tùng là chết tùng, nghỉ luôn. Chỉ còn một người có tùng thì người đó ăn ván.
 - Còn 2 lá thì chưng. Người ăn vòng 4 đưa ra một lá ngửa, rồi lần lượt theo chiều kim đồng hồ, ai ra lá cùng chất lớn hơn thì giành quyền chưng. Không giành được, hoặc không muốn giành, cũng phải đưa ra một lá ngửa và giữ lại một lá.
-- Lá cuối thì sổ. Người giữ quyền chưng lật trước, ai có lá cùng chất lớn hơn thì ăn ván, không ai có thì người đó ăn. Tới lượt mà 8 giây không bấm thì tự lật.
+- Lá cuối thì sổ. Người giữ quyền chưng sổ là hết ván: lá cuối của những người còn lại tự lật theo, ai có lá cùng chất lớn hơn thì ăn, không ai có thì người giữ chưng ăn. Người giữ chưng 8 giây không bấm thì tự sổ.
 - Thua chưng trả 1 lần, chết tùng trả 2 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý, 6 lá cùng chất, 6 lá đều dưới 6; trùng thì xét theo thứ tự đó.
 - Ván đầu bốc thăm người đi trước, các ván sau người thắng đi trước. Mỗi lượt 30 giây, hết giờ thì tự bỏ ra lá nhỏ nhất.
 
