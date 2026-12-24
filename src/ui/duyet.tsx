@@ -10,10 +10,10 @@ function May({ dau }: { dau: Man }) {
   const M = MAN_HINH[man];
   const t = MAN.find((x) => x.id === dau)!;
   return (
-    <article className="o-may">
-      <div className="may"><DiProvider value={di}><M key={lan} /></DiProvider></div>
-      <h2>{t.ten}</h2><p>{t.xem}</p>
-      <button type="button" className="chu-nut" onClick={() => { di(dau); setLan(lan + 1); }}>Về lại màn này</button>
+    <article className={dau === "tien-len" ? "o-may o-ngang" : "o-may"}>
+      <div className={dau === "tien-len" && man === "tien-len" ? "may may-ngang" : "may"}><DiProvider value={di}><M key={lan} /></DiProvider></div>
+      <div><h2>{t.ten}</h2><p>{t.xem}</p>
+      <button type="button" className="chu-nut" onClick={() => { di(dau); setLan(lan + 1); }}>Về lại màn này</button></div>
     </article>
   );
 }

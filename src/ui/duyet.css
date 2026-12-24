@@ -2,11 +2,19 @@
 .duyet { min-height: 100%; background: #fff; color: var(--muc); }
 .duyet-rong { padding: 36px max(24px, 4vw) 64px; }
 .duyet-rong > h1 { font: 900 clamp(40px, 5vw, 64px)/1.05 var(--chu-to); } .duyet-rong > p { max-width: 62ch; margin: 8px 0 32px; }
-.luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(304px, 1fr)); gap: 44px 32px; justify-items: center; }
+.luoi { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(auto-fill, minmax(304px, 1fr)); gap: 44px 32px; justify-items: center; }
 .o-may { width: 304.2px; } .may { width: 390px; height: 844px; zoom: .78; border-radius: 44px; overflow: hidden; box-shadow: 0 0 0 9px var(--muc); }
 .o-may h2 { font: 800 25px/1.15 var(--chu-to); margin: 22px 0 2px; } .o-may p { font-size: 15px; } .o-may .chu-nut { padding: 0; }
+/* Tiến lên bày thành một máy nằm ngang, chiếm trọn hàng */
+.o-ngang { grid-column: 1 / -1; width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 40px; } .o-ngang > div:last-child { flex: 1 1 220px; } .o-ngang .may { flex: none; }
+.may-ngang { width: 844px; height: 390px; } @media (min-width: 1240px) { .may-ngang { zoom: 1; } }
 .duyet-hep { display: none; }
-@media (max-width: 759px) {
+@media (max-width: 759px), (max-height: 500px) {
   .duyet, .duyet-hep { height: 100%; } .duyet-rong { display: none; } .duyet-hep { display: flex; flex-direction: column; } .duyet-hep .app { flex: 1; min-height: 0; width: 100%; }
-  .thanh-duyet { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; background: var(--muc); color: #fff; font-size: 14px; font-weight: 600; padding-top: var(--an-tren); --an: 0; } .thanh-duyet button { height: 44px; font-size: 24px; } .duyet-hep .man { --an-tren: 0px; }
+  .thanh-duyet { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; background: var(--muc); color: #fff; font-size: 14px; font-weight: 600; padding-top: env(safe-area-inset-top, 0px); } .thanh-duyet button { height: 44px; font-size: 24px; } .duyet-hep { --an-tren: 0px; }
+}
+/* Điện thoại cầm ngang: thanh duyệt dời sang mép trái cho bàn đủ cao */
+@media (orientation: landscape) and (max-height: 500px) {
+  .duyet-hep { flex-direction: row; } .thanh-duyet { grid-template: 44px 1fr 44px / 44px; align-content: center; padding: 0 0 0 env(safe-area-inset-left, 0px); } .thanh-duyet span { writing-mode: vertical-rl; justify-self: center; align-self: center; white-space: nowrap; } .thanh-duyet button { width: 44px; rotate: 90deg; }
+  .duyet-hep .app { max-width: none; } .duyet-hep .app:not(:has(.khung-ngang)) > .man { max-width: 480px; margin: 0 auto; }
 }

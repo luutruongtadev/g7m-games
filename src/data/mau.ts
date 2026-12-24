@@ -22,7 +22,7 @@ export const MAN: { id: Man; ten: string; xem: string }[] = [
   { id: "nha", ten: "Nhà", xem: "Bốn trò bày sẵn trên chiếu, chạm món nào vào trò đó." },
   { id: "vao", ten: "Vào chiếu", xem: "Chọn mặt, xưng tên, chọn dép, nhập mã bốn số." },
   { id: "phong", ten: "Phòng chờ", xem: "Ai vào thì có thêm một đôi dép ngoài mép chiếu." },
-  { id: "tien-len", ten: "Tiến lên", xem: "Chạm lá để chọn, rồi bấm Đánh. Lá 2 là con heo." },
+  { id: "tien-len", ten: "Tiến lên", xem: "Cầm ngang máy, đủ 13 lá nằm một hàng. Chạm lá để chọn, rồi bấm Đánh." },
   { id: "xi-dach", ten: "Xì dách", xem: "Thử Rút tới khi quắc, hoặc Dằn để so bài với nhà cái." },
   { id: "lo-to", ten: "Lô tô", xem: "Đặt hạt dưa lên số 33 để đủ hàng, rồi bấm Kinh." },
   { id: "bau-cua", ten: "Bầu cua", xem: "Chọn phỉnh, chạm con muốn đặt, rồi bấm Đặt xong." },
