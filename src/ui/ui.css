@@ -536,7 +536,7 @@ a.chu-nut { display: grid; place-items: center; color: inherit; }
 
 /* Bàn đang ở trên TV (.tc): điện thoại là tay cầm, chỉ còn bài và nút của mình nên cho thật to */
 .man.rung { animation: rung-may .62s linear; } @keyframes rung-may { 0%, 100% { translate: 0 0; } 8%, 40%, 72% { translate: -9px 3px; } 16%, 48%, 80% { translate: 9px -3px; } 24%, 56%, 88% { translate: -6px -2px; } 32%, 64% { translate: 6px 2px; } }
-.tc .tay, .tc .cb-tay { touch-action: none; }
+.tc .tay, .ct-tay, .cb-tay { touch-action: none; }
 .tay .keo, .cb-tay .keo { transition: none; z-index: 2; transform: translateY(calc(var(--keo, 0px) - 13px)) !important; } .tay .bay, .cb-tay .bay { transition: transform .3s cubic-bezier(.4, 0, .9, .6), opacity .12s .2s; transform: translateY(-105cqh) rotate(5deg) scale(.8) !important; opacity: 0; }
 .nut-tv { flex: none; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 4px 13px; border-radius: 10px; background: #f3eef4; font-size: 15px; font-weight: 700; } .nut-tv svg { width: 23px; } .nut-tv.co { background: #dcf1e4; color: #0b5d45; } .ma-phong > .phong-cua { flex: 1 0 100%; display: flex; gap: 7px; margin: -2px -4px -4px; } .phong-cua .cua-chieu { flex: 1; margin: 0; }
 .tv-link { display: block; margin: 12px 0 10px; padding: 12px 14px 9px; border-radius: 12px; background: #f3eef4; font: 700 clamp(16px, 5cqw, 21px)/1.3 var(--chu); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; } .bang .tv-dang { display: flex; align-items: center; gap: 9px; font-weight: 700; margin-bottom: 14px; } .tv-dang svg { width: 25px; } .bang .tv-dang.co { color: #0b5d45; }
@@ -562,3 +562,5 @@ a.chu-nut { display: grid; place-items: center; color: inherit; }
 .choi-bai { touch-action: manipulation; user-select: none; -webkit-user-select: none; } .choi-bai :is(.tay, .cb-tay) button:disabled { pointer-events: none; }
 .vua-lat :is(.tay button, .cb-tay button:not(.ra), .xd-tay > span) .la { animation: lat-bai .34s cubic-bezier(.2, .8, .3, 1.1); } @keyframes lat-bai { from { transform: perspective(700px) rotateY(88deg) scale(1.04); } }
 .rb-up { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 18px; background: #210310; text-align: center; font: 800 24px/1.2 var(--chu-to); } .rb-up .la { width: min(56cqw, 44cqh, 280px); }
+/* Cát tê kéo xuống để úp: lá bài trượt xuống dưới mép máy, và luôn nằm trên hai cái nút */
+.ct-toi { isolation: isolate; } .ct-toi :is(.ct-tay, .cb-tay) { position: relative; z-index: 1; } :is(.ct-tay, .cb-tay) .bay.xuong { transform: translateY(60cqh) rotate(-4deg) scale(.9) !important; }

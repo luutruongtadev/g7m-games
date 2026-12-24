@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LaBai, la as doc } from "@/art/do";
 import { MatNguoi } from "@/art/nguoi";
 import { usePhong } from "@/client/phong-ctx";
+import { doc as nho, ghi } from "@/client/kenh";
 import { useVuot } from "@/client/vuot";
 import { deDuoc, GIAY_CT, lonNhat, SO_LA, soTung, VONG_TUNG } from "@/game/cat-te";
 import type { XemCT } from "@/game/phong";
@@ -27,11 +28,18 @@ export function CatTe({ b }: { b: XemCT }) {
   const lon = lonNhat(b.ra), dangChon = chon && tay.includes(chon) ? chon : null;
   const chanDuoc = (l: string) => !lon || deDuoc(l, lon.la), bi = luotToi && !tay.some(chanDuoc);
   const danh = async (la: string, up: boolean) => { const xong = await gui({ t: "ct-danh", la, up }); if (xong) setChon(null); return xong; };
-  // Vuốt lên là đánh, lá đó không chặn được thì là úp.
-  const vuot = useVuot({ mo: tv && !chet && !up, chon: (l) => [l], danh: async ([l]) => { if (!luotToi) { nhacNho("Chờ tới lượt"); return false; } return danh(l, !chanDuoc(l)); } });
+  // Kéo lên là đánh, kéo xuống là úp. Kéo sai thì nói rồi trả lá về chỗ, đừng tự làm việc khác.
+  const tu = (cau: string) => { ghi("tc:chi-keo", 1); nhacNho(cau); return false; };
+  const vuot = useVuot({ mo: !chet && !up && !chung, chon: (l) => [l],
+    danh: async ([l]) => (!luotToi ? tu("Chờ tới lượt") : !chanDuoc(l) ? tu("Lá này không chặn được, kéo xuống để úp") : danh(l, false)),
+    up: async ([l]) => (!luotToi ? tu("Chờ tới lượt") : !lon ? tu("Bạn đi đầu, phải đánh một lá") : danh(l, true)) });
+  // Chỉ cách kéo một lần trên mỗi máy, lúc đang chặn hay úp.
+  const canChi = luotToi && !!lon && !chung;
+  useEffect(() => { if (!canChi || nho("tc:chi-keo")) return; const h = setTimeout(() => { if (nho("tc:chi-keo")) return; ghi("tc:chi-keo", 1); nhacNho("Kéo lá bài lên để đánh, kéo xuống để úp"); }, 2_300); return () => clearTimeout(h); }, [canChi, nhacNho]);
   // Vòng vừa đánh xong thì tính luôn, khỏi chờ gom bài.
   const tung = soTung(b, toi.id) + (gom && lon?.ai === toi.id ? 1 : 0), con = VONG_TUNG + 1 - vong - (gom ? 1 : 0);
-  const loi = gom ? `${ten(lon!.ai)} ăn vòng ${vong}`
+  const keo = vuot.cam && luotToi && vuot.huong ? (vuot.huong > 0 ? (chanDuoc(vuot.cam) ? "Thả tay để đánh" : "Không chặn được") : lon ? "Thả tay để úp" : "Đi đầu phải đánh") : "";
+  const loi = keo ? keo : gom ? `${ten(lon!.ai)} ăn vòng ${vong}`
     : luotToi ? (!lon ? "Bạn đi đầu" : up ? "Tới lượt bạn" : bi ? "Đành úp một lá" : "Chặn hay úp?") : b.luot ? `Chờ ${ten(b.luot)}` : "";
   const phu = (id: string) => { const n = soTung(b, id); return b.chet.includes(id) ? <strong>Chết tùng</strong> : n ? `${n} tùng` : "chưa tùng"; };
   return (
@@ -66,10 +74,10 @@ export function CatTe({ b }: { b: XemCT }) {
         </div>
         {ngoi < 0 ? <p className="ct-xem">Ván này chia bài rồi, ván sau bạn vô nhé.</p> : <>
           <div className="tay ct-tay" {...vuot.khay} role="group" aria-label={`Bài của bạn, ${tay.length} lá`}>
-            {tay.map((l) => <button key={l} type="button" data-la={l} className={`${luotToi && !up && !chanDuoc(l) && !bi ? "mo" : ""} ${vuot.lop(l)}`} aria-pressed={dangChon === l} disabled={chet} onClick={() => setChon(dangChon === l ? null : l)}><LaBai la={doc(l)} up={up} /></button>)}
+            {tay.map((l) => <button key={l} type="button" data-la={l} className={`${luotToi && !up && !chanDuoc(l) && !bi ? "mo" : ""} ${vuot.lop(l)}`} aria-pressed={dangChon === l} disabled={chet} onClick={() => setChon(dangChon === l ? null : l)}><LaBai la={doc(l)} up={up || (!!lon && luotToi && vuot.huong < 0 && !!vuot.lop(l))} /></button>)}
           </div>
           <div className="hai-nut">
-            <Nut kieu="phu" disabled={!luotToi || !lon || !dangChon || dangGui || up} onClick={() => danh(dangChon!, true)}>Úp bài</Nut>
+            <Nut kieu="phu" disabled={!luotToi || !lon || !dangChon || dangGui || up} onClick={() => vuot.nem([dangChon!], true)}>Úp bài</Nut>
             {up ? <Nut onClick={latBai}>Mở bài</Nut> : <Nut disabled={!luotToi || !dangChon || !chanDuoc(dangChon) || dangGui} onClick={() => vuot.nem([dangChon!])}>{!luotToi ? "Chờ tới lượt" : !dangChon ? "Chọn một lá" : !chanDuoc(dangChon) ? "Không chặn được" : lon ? "Chặn!" : "Đánh lá này"}</Nut>}
           </div>
         </>}

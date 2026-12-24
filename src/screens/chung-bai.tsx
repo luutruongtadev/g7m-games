@@ -32,7 +32,7 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
   const dangChon = so ? tay[0] : chon && tay.includes(chon) ? chon : null;
   const gianh = (l: string) => !lonDua || deDuoc(l, lonDua.la);
   const danh = async (la: string) => { const xong = await gui({ t: "ct-danh", la, up: false }); if (xong) setChon(null); return xong; };
-  const vuot = useVuot({ mo: tv && !up, chon: (l) => (tay.includes(l) ? [l] : []), danh: async ([l]) => { if (!luotToi) { nhacNho("Chờ tới lượt"); return false; } return danh(l); } });
+  const vuot = useVuot({ mo: !up && !so, chon: (l) => (tay.includes(l) ? [l] : []), danh: async ([l]) => { if (!luotToi) { nhacNho("Chờ tới lượt"); return false; } return danh(l); }, up: async () => { nhacNho(luotToi ? "Chưng bài phải đưa lá ra, không úp được" : "Chờ tới lượt"); return false; } });
   // Có người vừa giành được quyền chưng thì hô lên một tiếng.
   const giua = cho ? null : gom ? (so ? `${ten(an!)} ăn ván!` : `${ten(giu)} giữ chưng`)
     : dua.length > 1 && dua[dua.length - 1].ai === giu ? `${ten(giu)} giành chưng!` : null;

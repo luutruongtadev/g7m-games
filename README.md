@@ -48,7 +48,7 @@ Bàn chung hiện trên TV hay laptop, điện thoại mỗi người chỉ còn
 2. Mở `<địa chỉ trang>/tv/<mã chiếu>` trên TV hay laptop. Mở `/tv` thì gõ mã bốn số. Laptop mở trang đầu cũng có sẵn nút "Dùng máy này làm màn hình TV".
 3. Bấm OK (hoặc bấm chuột) một cái trên TV để có tiếng.
 
-- Tiến lên và cát tê: chọn bài rồi bấm nút, hoặc vuốt lá bài lên, lá đó bay vào bàn từ phía người đánh.
+- Tiến lên và cát tê: chọn bài rồi bấm nút, hoặc vuốt lá bài lên, lá đó bay vào bàn từ phía người đánh. Cát tê kéo xuống là úp, và kéo được cả khi không có TV.
 - Tới lượt ai thì máy người đó rung, lắc màn hình và gõ cộc cộc, mười giây chưa đánh thì gọi lại. Trình duyệt trên iPhone không có lệnh rung, app dùng một cách thay thế có từ iOS 18 nên bản iOS nào không chịu thì chỉ còn lắc màn hình và tiếng.
 - TV chỉ nhận những gì cả nhà đều được thấy, máy chủ không gửi bài trên tay ai cho nó. Khi đã bật thì ai có mã chiếu cũng mở được trang này để xem.
 - Tắt TV thì chừng 20 giây sau bàn tự hiện lại trên điện thoại.
