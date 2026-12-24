@@ -95,7 +95,7 @@ function CuaChu({ x, dot, lui, taoMoi }: P) {
       <div className={`lx-ma ${x.nguoi.length ? "" : "lx-ma-to"}`}>
         <MaQR chu={link} nhan="Mã QR nhận lì xì, một mã cho cả nhà" le={2} />
         <div><b>{x.con ? `Còn ${x.con} bao` : "Hết bao rồi"}</b><p>{x.dong ? "Đang ngưng phát" : x.con ? "Cả nhà quét chung mã này" : `${x.so} bao có chủ hết`}</p>
-          <button type="button" className="nut nut-phu" onClick={async () => { const l = await guiLink("Có bao lì xì cho bạn", `${x.ten} lì xì nè, vô mở bao lẹ!`, link); if (l) setNhac(l); }}>Gửi link</button></div>
+          <button type="button" className="nut nut-phu" onClick={async () => { const l = await guiLink(link); if (l) setNhac(l); }}>Gửi link</button></div>
       </div>
       <div className="lx-ds">
         {!ds.length && <p className="lx-trong">Ai mở bao thì tên, số tiền và mã nhận tiền của người đó hiện ở đây để bạn chuyển.</p>}

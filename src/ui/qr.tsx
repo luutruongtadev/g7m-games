@@ -29,10 +29,10 @@ export async function luuAnhMa(chu: string, dong: string[], ten: string) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(tep); a.download = tep.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5_000);
 }
 
-/** Mở bảng chia sẻ của máy, không có thì chép link. Trả về câu để nhắc, hoặc null nếu không cần nhắc. */
-export async function guiLink(ten: string, chu: string, url: string): Promise<string | null> {
+/** Mở bảng chia sẻ của máy, không có thì chép link. Chỉ gửi đúng cái link, không kèm câu nào. Trả về câu để nhắc, hoặc null nếu không cần nhắc. */
+export async function guiLink(url: string): Promise<string | null> {
   try {
-    if (navigator.share) { await navigator.share({ title: ten, text: chu, url }); return null; }
+    if (navigator.share) { await navigator.share({ url }); return null; }
     await navigator.clipboard.writeText(url); return "Chép link rồi, dán gửi cả nhà nhé";
   } catch (e) { return (e as Error).name === "AbortError" ? null : "Máy này không chép được, cho cả nhà quét mã nhé"; }
 }

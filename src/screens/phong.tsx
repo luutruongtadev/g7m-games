@@ -16,7 +16,7 @@ export function Phong() {
   const cho = TOI_DA[x.tro], that = con.filter((n) => !n.may).length;
   const khac = con.filter((n) => n.id !== toi.id);
   const link = `${goc ?? location.origin}/vao/${x.ma}`;
-  const gui1 = async () => { const l = await guiLink("Trải Chiếu", `Vào ${x.ten} chơi nè, mã ${x.ma}`, link); if (l) nhacNho(l); };
+  const gui1 = async () => { const l = await guiLink(link); if (l) nhacNho(l); };
   const moiRa = (n: NguoiXem) => setBang(
     <Bang ten={n.ten}><p>{n.may ? "Người chơi máy." : n.xa ? "Đang chơi từ xa." : "Đang ở cùng Wi-Fi."}</p>
       <div className="bang-nut"><Nut kieu="phu" className="nut-do" onClick={() => { setBang(null); void gui({ t: "duoi", ai: n.id }); }}>Mời {n.ten} ra khỏi chiếu</Nut></div></Bang>);
