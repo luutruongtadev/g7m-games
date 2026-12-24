@@ -11,7 +11,7 @@ const lay = (e) => r.outputFiles.find((f) => f.path.endsWith(e)).text;
 const html = `<!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Trải Chiếu</title>
-<meta name="claude:search" content="Trải Chiếu, bộ trò chơi Tết Việt Nam: tiến lên miền Nam, xì dách, lô tô và bầu cua bằng hạt dưa. Bản chơi thử với máy ngay trong trình duyệt, tối ưu cho điện thoại.">
+<meta name="claude:search" content="Trải Chiếu, bộ trò chơi Tết Việt Nam: tiến lên miền Nam, cát tê, xì dách, lô tô và bầu cua bằng hạt dưa. Bản chơi thử với máy ngay trong trình duyệt, tối ưu cho điện thoại.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>${lay(".css")}</style></head>
 <body><div id="goc" style="height:100%"></div>

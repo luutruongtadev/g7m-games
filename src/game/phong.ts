@@ -1,16 +1,17 @@
 import type { KieuDep, Mat } from "@/art/nguoi";
 import { chiaTienLen, boTienLen, danhTienLen, hanTienLen, nhipTienLen } from "./tien-len";
+import { chiaCatTe, danhCatTe, hanCatTe, nhipCatTe } from "./cat-te";
 import { chiaXiDach, danXiDach, datXiDach, diem, GIAY, loai, moXiDach, nhipXiDach, rutXiDach, xetXiDach } from "./xi-dach";
 import { choLoTo, doiVe, keuLoTo, kinhLoTo, moLoTo, nhipLoTo, traVe } from "./lo-to";
 import { datBauCua, GIAY_DAT, gomBauCua, moBauCua, nhipBauCua, xocBauCua, xongBauCua } from "./bau-cua";
 import { bao, conChoi, maNgau, nhuongCai, tim, vang } from "./chung";
-import { LoiLuat, sai, type BanBauCua, type BanLoTo, type BanTienLen, type BanXiDach, type Hanh, type HoSo, type KetXD, type NguoiChoi, type Phong, type ThongKe, type TreoLiXi, type Tro } from "./kieu";
+import { LoiLuat, sai, type BanBauCua, type BanCatTe, type BanLoTo, type BanTienLen, type BanXiDach, type Hanh, type HoSo, type KetXD, type LuotCatTe, type NguoiChoi, type Phong, type ThongKe, type TreoLiXi, type Tro } from "./kieu";
 
 export const HAT_DAU = 300, TOI_DA = 8;
 export const DS_MAT: Mat[] = ["ong", "ba", "bo", "me", "chi", "anh", "ti", "na"];
 export const TEN_MAT: Record<Mat, string> = { ong: "Ông Ngoại", ba: "Bà Ngoại", bo: "Ba", me: "Mẹ", chi: "Chị Hai", anh: "Cậu Út", ti: "Cu Tí", na: "Bé Na" };
 export const DS_DEP: KieuDep[] = ["lao", "toong", "ngang", "guoc"];
-export const DS_TRO: Tro[] = ["tien-len", "bau-cua", "lo-to", "xi-dach"];
+export const DS_TRO: Tro[] = ["tien-len", "cat-te", "bau-cua", "lo-to", "xi-dach"];
 const MAU_DEP: Record<KieuDep, string[]> = { lao: ["#1D5FD1", "#17855F", "#D6202A"], toong: ["#E9D3A0", "#F3C9A0", "#CFE3B4"], ngang: ["#1D5FD1", "#D81E5B", "#F29A0E"], guoc: ["#D6202A", "#5B2A6E", "#17855F"] };
 
 export function docHoSo(x: unknown): HoSo {
@@ -49,7 +50,7 @@ export function vaoPhong(p: Phong, hoSo: HoSo, now: number, mang?: string): Nguo
 }
 
 function chiaVan(p: Phong, now: number) {
-  if (p.tro === "tien-len") chiaTienLen(p, now); else if (p.tro === "xi-dach") moXiDach(p, now); else if (p.tro === "lo-to") moLoTo(p, now); else moBauCua(p, now);
+  if (p.tro === "tien-len") chiaTienLen(p, now); else if (p.tro === "cat-te") chiaCatTe(p, now); else if (p.tro === "xi-dach") moXiDach(p, now); else if (p.tro === "lo-to") moLoTo(p, now); else moBauCua(p, now);
 }
 const xongVan = (p: Phong) => !!p.ban && (p.ban.giaiDoan === "het" || p.ban.giaiDoan === "mo");
 const lucXong = (p: Phong) => (p.ban?.tro === "bau-cua" ? p.ban.tu : p.ban?.hetLuc ?? 0);
@@ -97,6 +98,7 @@ export function xuLy(p: Phong, ai: string, h: Hanh, now: number) {
     case "cuon-chieu": chu(); veSanh(p); p.dong = true; return;
     case "tl-danh": return danhTienLen(p, lay(p, "tien-len"), ai, Array.isArray(h.la) ? h.la.map(String) : [], now);
     case "tl-bo": return boTienLen(p, lay(p, "tien-len"), ai, now);
+    case "ct-danh": return danhCatTe(p, lay(p, "cat-te"), ai, String(h.la), !!h.up, now);
     case "xd-dat": return datXiDach(p, lay(p, "xi-dach"), ai, h.so, now);
     case "xd-chia": { const b = lay(p, "xi-dach"); if (b.cai !== ai) sai("Nhà cái mới được chia bài."); return chiaXiDach(p, b, now); }
     case "xd-rut": return rutXiDach(p, lay(p, "xi-dach"), ai, now);
@@ -127,7 +129,7 @@ export function nhip(p: Phong, now: number): boolean {
   if (!chu || chu.roi || (now - chu.luc > 90_000 && !chu.may)) { const cu = p.chu; doiChu(p, now); if (p.chu !== cu) return true; }
   const b = p.ban;
   if (!b) return false;
-  return b.tro === "tien-len" ? nhipTienLen(p, b, now) : b.tro === "xi-dach" ? nhipXiDach(p, b, now) : b.tro === "lo-to" ? nhipLoTo(p, b, now) : nhipBauCua(p, b, now);
+  return b.tro === "tien-len" ? nhipTienLen(p, b, now) : b.tro === "cat-te" ? nhipCatTe(p, b, now) : b.tro === "xi-dach" ? nhipXiDach(p, b, now) : b.tro === "lo-to" ? nhipLoTo(p, b, now) : nhipBauCua(p, b, now);
 }
 
 /** Điểm danh. Chỉ ghi khi cách lần trước trên 10 giây để đỡ ghi kho. */
@@ -142,10 +144,11 @@ export function diemDanh(p: Phong, id: string, now: number, mang?: string): bool
 
 export type NguoiXem = HoSo & { id: string; mau: string; hat: number; lai: number; may: boolean; vang: boolean; roi: boolean; xa: boolean; dem: ThongKe };
 export type XemTL = Omit<BanTienLen, "tay" | "luotTu" | "chat"> & { tay: Record<string, string[] | null>; soLa: Record<string, number>; han: number };
+export type XemCT = Omit<BanCatTe, "tay" | "luotTu" | "ra"> & { tay: Record<string, string[] | null>; ra: (Omit<LuotCatTe, "la"> & { la: string | null })[]; soLa: Record<string, number>; han: number };
 export type XemXD = Omit<BanXiDach, "tay" | "bo" | "mayLuc" | "tu"> & { tay: Record<string, string[] | null>; soLa: Record<string, number>; han: number };
 export type XemLT = Omit<BanLoTo, "tui" | "ve" | "luc" | "mau"> & { ve: number[][] | null; mau: number; con: number };
 export type XemBC = Omit<BanBauCua, "tu"> & { han: number };
-export type XemBan = XemTL | XemXD | XemLT | XemBC;
+export type XemBan = XemTL | XemCT | XemXD | XemLT | XemBC;
 export type XemPhong = {
   v: number; luc: number; ma: string; ten: string; chu: string; toi: string; nguoi: NguoiXem[]; tro: Tro; cuoc: number; khoa: boolean; dong: boolean; soVan: number;
   cai: string | null; ban: XemBan | null; liXi: TreoLiXi[]; tin: Phong["tin"];
@@ -166,6 +169,11 @@ function xemBan(p: Phong, toi: string, now: number): XemBan {
   if (b.tro === "tien-len") {
     const { tay, luotTu: _l, chat: _c, ...con } = b;
     return { ...con, tay: Object.fromEntries(b.ghe.map((id) => [id, id === toi || b.giaiDoan === "het" ? tay[id] : null])), soLa: Object.fromEntries(b.ghe.map((id) => [id, tay[id].length])), han: hanTienLen(p, b, now) };
+  }
+  if (b.tro === "cat-te") {
+    const { tay, luotTu: _l, ra, ...con } = b;
+    // Lá úp thì chỉ người úp biết.
+    return { ...con, ra: ra.map((r) => (r.up && r.ai !== toi ? { ...r, la: null } : r)), tay: Object.fromEntries(b.ghe.map((id) => [id, id === toi || b.giaiDoan === "het" ? tay[id] : null])), soLa: Object.fromEntries(b.ghe.map((id) => [id, tay[id].length])), han: hanCatTe(p, b, now) };
   }
   if (b.tro === "xi-dach") {
     const { tay, bo: _b, mayLuc: _m, tu, ...con } = b;

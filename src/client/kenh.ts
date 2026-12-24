@@ -61,7 +61,7 @@ export class KenhMang implements Kenh {
     const b = this.t.x?.ban;
     if (!b) return 1_700;
     if (b.giaiDoan === "het" || b.giaiDoan === "mo") return 1_500;
-    if (b.tro === "tien-len") return b.luot === this.g.id ? 2_500 : 900;
+    if (b.tro === "tien-len" || b.tro === "cat-te") return b.luot === this.g.id ? 2_500 : 900;
     return b.tro === "lo-to" ? 1_100 : 1_000;
   }
   nghe(cb: (t: TrangThai) => void) {

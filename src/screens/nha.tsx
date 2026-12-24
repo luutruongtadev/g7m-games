@@ -21,17 +21,6 @@ function useTet() {
   return n;
 }
 
-/** Dĩa hạt dưa giữa chiếu, chỉ hiện khi máy đủ cao. */
-function DiaHat() {
-  const h = [[34, 42, 20], [48, 34, 95], [60, 44, 150], [42, 54, 60], [55, 56, 10], [68, 52, 80], [30, 54, 130], [50, 45, 45], [63, 33, 30], [38, 32, 170], [104, 46, 40], [116, 62, 110], [-10, 58, 75], [-22, 38, 20], [130, 40, 160]];
-  return (
-    <svg viewBox="-30 0 170 92" className="dia-hat" aria-hidden="true">
-      <circle cx="51" cy="50" r="40" fill="#2A1030" opacity=".25" /><circle cx="50" cy="45" r="40" fill="#fff" /><circle cx="50" cy="45" r="35.500" fill="none" stroke="#1D5FD1" strokeWidth="2.500" /><circle cx="50" cy="45" r="29" fill="#D5DFE8" />
-      {h.map(([x, y, a], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${a}) scale(.62)`}><path d="M0-11C5-7 8-2 8 3C8 8 4 11 0 11C-4 11-8 8-8 3C-8-2-5-7 0-11Z" fill="#9C101B" /><path d="M-3-3C-4 0-4.500 2-4 5" stroke="#FF8088" strokeWidth="2" strokeLinecap="round" fill="none" /></g>)}
-    </svg>
-  );
-}
-
 const DEP_NGOAI: [KieuDep, string][] = [["guoc", "#D6202A"], ["toong", "#E9D3A0"], ["ngang", "#D81E5B"], ["lao", "#1D5FD1"]];
 
 export function Nha() {
@@ -58,7 +47,6 @@ export function Nha() {
       </header>
       <div className="nha-san">
         <div className="chieu-hoa">
-          <DiaHat />
           {TRO.map((t) => (
             <button key={t.id} type="button" disabled={dangTrai} aria-label={t.ten} className={`vat vat-${t.id}`} onClick={() => mo(t.id)}><DoTro tro={t.id} /><b>{t.ten}</b></button>
           ))}

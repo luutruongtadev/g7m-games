@@ -1,6 +1,6 @@
 # Trải Chiếu
 
-Trò chơi Tết cho cả nhà: tiến lên miền Nam, xì dách, lô tô, bầu cua và lì xì. Các ván chơi bằng hạt dưa, không dính tới tiền thật. Mỗi người một điện thoại, vào chung chiếu bằng mã 4 số hoặc mã QR.
+Trò chơi Tết cho cả nhà: tiến lên miền Nam, cát tê, xì dách, lô tô, bầu cua và lì xì. Các ván chơi bằng hạt dưa, không dính tới tiền thật. Mỗi người một điện thoại, vào chung chiếu bằng mã 4 số hoặc mã QR.
 
 ## Chơi online, đưa lên Vercel
 
@@ -44,6 +44,14 @@ Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp đư�
 - Heo đen 1 lần, heo đỏ 2 lần, 3 đôi thông 3 lần, tứ quý 4 lần, 4 đôi thông 5 lần; tính cho cả bị chặt lẫn thối. Chặt chồng thì người bị chặt sau cùng trả hết.
 - Cóng trả nhất 3 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý heo, sảnh rồng, 5 đôi thông, 6 đôi.
 - Mỗi lượt 30 giây, hết giờ thì tự bỏ lượt.
+
+**Cát tê** (bài tùng), 2 đến 6 người; đông hơn thì người thua nặng nhất đứng dậy cho người chờ vào.
+
+- Mỗi người 6 lá, át lớn nhất, 2 nhỏ nhất, không có chất chủ. Muốn chặn thì ra lá cùng chất lớn hơn, không thì úp một lá.
+- Ai ăn vòng thì có tùng và đi đầu vòng sau. Hết 4 vòng mà chưa có tùng là chết tùng, nghỉ luôn. Chỉ còn một người có tùng thì người đó ăn ván.
+- Vòng 5 và 6 là chưng bài. Người ăn vòng 5 lật lá cuối, ai có lá cùng chất lớn hơn thì ăn ván, không ai có thì người đó ăn.
+- Thua chưng trả 1 lần, chết tùng trả 2 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý, 6 lá cùng chất, 6 lá đều dưới 6; trùng thì xét theo thứ tự đó.
+- Ván đầu bốc thăm người đi trước, các ván sau người thắng đi trước. Mỗi lượt 30 giây, hết giờ thì tự úp lá nhỏ nhất.
 
 **Xì dách**, 2 đến 8 người. Con đủ 16 mới dằn, cái đủ 15 mới xét, tối đa 5 lá. Xì bàng ăn 3 lần, xì dách và ngũ linh ăn 2 lần. Cùng điểm hoặc cùng quắc thì huề.
 

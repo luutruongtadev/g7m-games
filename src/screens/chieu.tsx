@@ -3,9 +3,10 @@ import { MatNguoi } from "@/art/nguoi";
 import type { Kenh } from "@/client/kenh";
 import { PhongProvider, usePhong } from "@/client/phong-ctx";
 import { useUngDung } from "@/client/ung-dung";
-import type { XemBC, XemLT, XemTL, XemXD } from "@/game/phong";
+import type { XemBC, XemCT, XemLT, XemTL, XemXD } from "@/game/phong";
 import { ManHinh, Nut } from "@/ui/bits";
 import { BauCua } from "./bau-cua";
+import { CatTe } from "./cat-te";
 import { KetSo } from "./ket-so";
 import { LiXiTrongChieu } from "./li-xi";
 import { LoTo } from "./lo-to";
@@ -36,6 +37,7 @@ function TrongChieu() {
   if (!b) return <Phong />;
   // `key` theo ván để mỗi ván mới là một màn sạch.
   if (b.tro === "tien-len") return <TienLen key={b.van} b={b as XemTL} />;
+  if (b.tro === "cat-te") return <CatTe key={b.van} b={b as XemCT} />;
   if (b.tro === "xi-dach") return <XiDach key={b.van} b={b as XemXD} />;
   if (b.tro === "lo-to") return <LoTo key={b.van} b={b as XemLT} />;
   return <BauCua b={b as XemBC} />;

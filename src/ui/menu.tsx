@@ -11,6 +11,12 @@ export const LUAT: Record<Tro, string[]> = {
     "Heo đen 1 lần, heo đỏ 2 lần, 3 đôi thông 3 lần, tứ quý 4 lần, 4 đôi thông 5 lần, tính cho cả chặt lẫn thối. Chặt chồng thì người bị chặt sau cùng trả hết.",
     "Cóng (chưa ra lá nào) trả nhất 3 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý heo, sảnh rồng, 5 đôi thông, 6 đôi.",
   ],
+  "cat-te": [
+    "Mỗi người 6 lá. Át lớn nhất, 2 nhỏ nhất, không có chất chủ. Muốn chặn thì ra lá cùng chất lớn hơn, không thì úp một lá.",
+    "Ai ăn vòng nào thì có một tùng và đi đầu vòng sau. Hết 4 vòng mà chưa có tùng là chết tùng, nghỉ luôn.",
+    "Vòng 5 và 6 là chưng bài. Người ăn vòng 5 lật lá cuối, ai có lá cùng chất lớn hơn thì ăn ván, không ai có thì người đó ăn.",
+    "Thua chưng trả 1 lần cược, chết tùng trả 2 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý, 6 lá cùng chất, 6 lá đều dưới 6.",
+  ],
   "xi-dach": [
     "J, Q, K tính 10. Át tính 1, 10 hoặc 11; từ bốn lá trở lên chỉ tính 1. Quá 21 là quắc.",
     "Con phải đủ 16 mới dằn, cái đủ 15 mới xét. Rút tối đa 5 lá.",

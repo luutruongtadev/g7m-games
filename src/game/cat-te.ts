@@ -1,0 +1,141 @@
+import { bao, BO_BAI, chung, conChoi, ngau, tim, vang, xao } from "./chung";
+import { sai, type BanCatTe, type KetCatTe, type Phong } from "./kieu";
+
+/* Cát tê (bài tùng). Mỗi người 6 lá, át lớn nhất, 2 nhỏ nhất, không có chất chủ.
+   Bốn vòng đầu ai ăn được vòng nào thì có tùng, trắng tay là chết tùng. Hai vòng sau là chưng bài. */
+
+const BAC = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+export const SO_LA = 6, VONG_TUNG = 4, SO_GHE = 6;
+export const GIAY_CT = 30_000;
+/** Để bài nằm trên chiếu một lúc cho cả nhà coi ai ăn. Lá cuối cùng thì để lâu hơn. */
+const GOM = 1_600, GOM_CUOI = 2_800;
+
+export const bacCT = (l: string) => BAC.indexOf(l.slice(0, -1));
+const chat = (l: string) => l.slice(-1);
+/** Xếp theo chất rồi tới lớn nhỏ, vì chặn được hay không là nhờ cùng chất. */
+export const xepCT = (ds: string[]) => [...ds].sort((a, b) => "bcrh".indexOf(chat(a)) - "bcrh".indexOf(chat(b)) || bacCT(a) - bacCT(b));
+export const deDuoc = (la: string, cu: string) => chat(la) === chat(cu) && bacCT(la) > bacCT(cu);
+
+/** Lá đang lớn nhất vòng: cùng chất với lá đi đầu và cao nhất. Lá úp không tính. */
+export function lonNhat<T extends { la: string | null; up: boolean }>(ra: T[]): (T & { la: string }) | null {
+  let m: (T & { la: string }) | null = null;
+  for (const r of ra) if (!r.up && r.la && (!m || deDuoc(r.la, m.la))) m = r as T & { la: string };
+  return m;
+}
+export const soTung = (b: { an: string[] }, id: string) => b.an.slice(0, VONG_TUNG).filter((x) => x === id).length;
+const conBai = (b: BanCatTe) => b.ghe.filter((id) => !b.chet.includes(id));
+
+export function toiTrangCT(tay: string[]): { hang: number; cao: number; ten: string } | null {
+  const cao = Math.max(...tay.map(bacCT));
+  const quy = BAC.findIndex((_, k) => tay.filter((l) => bacCT(l) === k).length === 4);
+  if (quy >= 0) return { hang: 3, cao: quy, ten: `tứ quý ${BAC[quy]}` };
+  if (tay.every((l) => chat(l) === chat(tay[0]))) return { hang: 2, cao, ten: "6 lá cùng chất" };
+  return cao < BAC.indexOf("6") ? { hang: 1, cao, ten: "6 lá dưới 6" } : null;
+}
+
+/** Sáu chỗ ngồi. Đông hơn thì ai thua nặng nhất ván trước đứng dậy cho người chờ vào. */
+function chonGhe(p: Phong, now: number): string[] {
+  const ds = conChoi(p).filter((n) => !vang(n, now)), co = new Set(ds.map((n) => n.id)), truoc = p.nho.ct;
+  const ghe = (truoc?.ghe ?? []).filter((id) => co.has(id));
+  const cho = ds.filter((n) => !ghe.includes(n.id)).sort((a, b) => a.vanCuoi - b.vanCuoi).map((n) => n.id);
+  for (const id of [...(truoc?.hang ?? [])].reverse()) {
+    if (ghe.length + cho.length <= SO_GHE) break;
+    if (ghe.includes(id)) ghe[ghe.indexOf(id)] = cho.shift()!;
+  }
+  while (ghe.length < SO_GHE && cho.length) ghe.push(cho.shift()!);
+  return ghe;
+}
+
+export function chiaCatTe(p: Phong, now: number, boBai = xao(BO_BAI)) {
+  const ghe = chonGhe(p, now);
+  if (ghe.length < 2) sai("Cát tê cần ít nhất 2 người.");
+  const truoc = p.nho.ct?.hang?.[0], dau = truoc && ghe.includes(truoc) ? truoc : ghe[ngau(ghe.length)];
+  const tay = Object.fromEntries(ghe.map((id, i) => [id, xepCT(boBai.slice(i * SO_LA, i * SO_LA + SO_LA))]));
+  p.soVan++;
+  for (const id of ghe) tim(p, id).vanCuoi = p.soVan;
+  const b: BanCatTe = { tro: "cat-te", van: p.soVan, ghe, tay, an: [], ra: [], luot: dau, luotTu: now, chet: [], giaiDoan: "danh" };
+  p.ban = b; p.nho.ct = { ghe };
+  // Nhiều người cùng tới trắng thì tính bộ lớn nhất, bằng nhau thì ai gần người đi đầu hơn.
+  let trang: { id: string; bo: NonNullable<ReturnType<typeof toiTrangCT>> } | null = null;
+  for (const id of tuNguoi(ghe, dau)) {
+    const bo = toiTrangCT(tay[id]);
+    if (bo && (!trang || bo.hang > trang.bo.hang || (bo.hang === trang.bo.hang && bo.cao > trang.bo.cao))) trang = { id, bo };
+  }
+  if (trang) ket(p, b, trang.id, now, trang.bo.ten);
+}
+
+const tuNguoi = (ds: string[], id: string) => { const i = ds.indexOf(id); return [...ds.slice(i), ...ds.slice(0, i)]; };
+
+export function danhCatTe(p: Phong, b: BanCatTe, ai: string, la: string, up: boolean, now: number) {
+  if (b.giaiDoan !== "danh" || b.luot !== ai) sai("Chưa tới lượt bạn.");
+  if (!b.tay[ai].includes(la)) sai("Bài này không có trong tay bạn.");
+  const lon = lonNhat(b.ra);
+  if (!lon && up) sai("Bạn đi đầu, phải đánh ngửa.");
+  if (lon && !up && !deDuoc(la, lon.la)) sai("Phải cùng chất và lớn hơn mới chặn được.");
+  b.ra.push({ ai, la, up });
+  b.tay[ai] = b.tay[ai].filter((l) => l !== la);
+  b.luotTu = now;
+  const sau = tuNguoi(b.ghe, ai).slice(1).find((id) => !b.chet.includes(id) && !b.ra.some((r) => r.ai === id));
+  if (sau) b.luot = sau; else { b.luot = null; b.giaiDoan = "gom"; }
+}
+
+/** Chốt vòng vừa đánh rồi mở vòng sau. Vòng 6 mỗi người chỉ còn một lá nên lật luôn. */
+function sangVong(p: Phong, b: BanCatTe, now: number) {
+  const an = lonNhat(b.ra)!.ai;
+  b.an.push(an); b.luotTu = now;
+  if (b.an.length === VONG_TUNG) {
+    b.chet = b.ghe.filter((id) => !soTung(b, id));
+    for (const id of b.chet) { const d = tim(p, id).dem; d.chetTung = (d.chetTung ?? 0) + 1; }
+    if (b.chet.length) bao(p, `${b.chet.map((id) => tim(p, id).ten).join(", ")} chết tùng`, now, b.chet[0]);
+  }
+  if (b.an.length === SO_LA || conBai(b).length === 1) return ket(p, b, an, now);
+  if (b.an.length === SO_LA - 1) {
+    b.ra = tuNguoi(b.ghe, an).filter((id) => !b.chet.includes(id)).map((id) => ({ ai: id, la: b.tay[id][0], up: false }));
+    for (const r of b.ra) b.tay[r.ai] = [];
+    return;
+  }
+  b.ra = []; b.luot = an; b.giaiDoan = "danh";
+}
+
+function ket(p: Phong, b: BanCatTe, nhat: string, now: number, trang?: string) {
+  const k: KetCatTe = { hang: [nhat, ...b.ghe.filter((id) => id !== nhat).sort((x, y) => soTung(b, y) - soTung(b, x))], trang, thu: {}, ghi: {} };
+  for (const id of k.hang.slice(1)) {
+    const lan = trang ? 3 : b.chet.includes(id) ? 2 : 1, so = lan * p.cuoc;
+    chung(p, id, nhat, so);
+    k.thu[id] = -so; k.thu[nhat] = (k.thu[nhat] ?? 0) + so;
+    k.ghi[id] = trang ? "" : lan === 2 ? "chết tùng" : "thua chưng";
+  }
+  tim(p, nhat).dem.nhat++;
+  b.giaiDoan = "het"; b.luot = null; b.hetLuc = now; b.ket = k;
+  p.nho.ct = { ghe: b.ghe, hang: k.hang };
+}
+
+export function hanCatTe(p: Phong, b: BanCatTe, now: number): number {
+  const n = b.luot ? tim(p, b.luot) : null;
+  return n ? b.luotTu + (n.roi ? 1_200 : vang(n, now) ? 6_000 : GIAY_CT) : 0;
+}
+
+/** Máy chỉ nhìn bài mình và bài trên chiếu. Chưa có tùng thì tranh bằng lá to, có rồi thì giữ lá to để chưng. */
+export function mayCatTe(b: BanCatTe, ai: string): { la: string; up: boolean } {
+  const tay = [...b.tay[ai]].sort((x, y) => bacCT(x) - bacCT(y)), nho = tay[0], to = tay[tay.length - 1];
+  const tung = soTung(b, ai), vong = b.an.length + 1, lon = lonNhat(b.ra);
+  if (!lon) return { la: tung && vong <= VONG_TUNG ? nho : to, up: false };
+  const chan = tay.filter((l) => deDuoc(l, lon.la)), chot = b.ra.length === conBai(b).length - 1;
+  if (!chan.length) return { la: nho, up: true };
+  if (tung && vong < VONG_TUNG && !(chot && bacCT(chan[0]) <= BAC.indexOf("J"))) return { la: nho, up: true };
+  return { la: chot ? chan[0] : chan[chan.length - 1], up: false };
+}
+
+export function nhipCatTe(p: Phong, b: BanCatTe, now: number): boolean {
+  if (b.giaiDoan === "het") return false;
+  if (b.giaiDoan === "gom") {
+    if (now - b.luotTu < (b.an.length === SO_LA - 1 ? GOM_CUOI : GOM)) return false;
+    sangVong(p, b, now); return true;
+  }
+  const n = tim(p, b.luot!);
+  if (n.may ? now - b.luotTu < 1_200 : now < hanCatTe(p, b, now)) return false;
+  const m = mayCatTe(b, n.id), nho = [...b.tay[n.id]].sort((x, y) => bacCT(x) - bacCT(y))[0];
+  // Người thật hết giờ thì chỉ úp lá nhỏ nhất (đi đầu thì đánh lá đó), không đánh thay.
+  if (n.may) danhCatTe(p, b, n.id, m.la, m.up, now); else danhCatTe(p, b, n.id, nho, b.ra.length > 0, now);
+  return true;
+}

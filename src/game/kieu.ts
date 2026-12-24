@@ -1,11 +1,11 @@
 import type { LinhVat } from "@/art/linhvat";
 import type { KieuDep, Mat } from "@/art/nguoi";
 
-export type Tro = "tien-len" | "xi-dach" | "lo-to" | "bau-cua";
+export type Tro = "tien-len" | "cat-te" | "xi-dach" | "lo-to" | "bau-cua";
 export type MauBao = "hen" | "lon" | "luong" | "loc";
 export type HoSo = { ten: string; mat: Mat; dep: KieuDep };
 
-export type ThongKe = { nhat: number; chat: number; biChat: number; cong: number; nguLinh: number; xiDach: number; quac: number; kinh: number; bauCua: number };
+export type ThongKe = { nhat: number; chat: number; biChat: number; cong: number; nguLinh: number; xiDach: number; quac: number; kinh: number; bauCua: number; /** Phòng mở trước khi có cát tê thì chưa có số này. */ chetTung?: number };
 
 export type NguoiChoi = HoSo & {
   id: string; mau: string;
@@ -27,6 +27,17 @@ export type BanTienLen = {
   chat: { tu: string; den: string; tien: number } | null;
   thu: Record<string, number>;
   giaiDoan: "danh" | "het"; ket?: KetTienLen; hetLuc?: number;
+};
+
+/* ---------- Cát tê ---------- */
+export type LuotCatTe = { ai: string; la: string; up: boolean };
+export type KetCatTe = { hang: string[]; trang?: string; thu: Record<string, number>; ghi: Record<string, string> };
+export type BanCatTe = {
+  tro: "cat-te"; van: number; ghe: string[]; tay: Record<string, string[]>;
+  /** Người ăn từng vòng, vòng đang đánh là `an.length + 1`. */ an: string[];
+  /** Bài đã ra trong vòng này, theo thứ tự đánh. */ ra: LuotCatTe[];
+  luot: string | null; luotTu: number; chet: string[];
+  giaiDoan: "danh" | "gom" | "het"; ket?: KetCatTe; hetLuc?: number;
 };
 
 /* ---------- Xì dách ---------- */
@@ -52,7 +63,7 @@ export type BanBauCua = {
   hot: LinhVat[] | null; ket: Record<string, number>; tu: number;
 };
 
-export type Ban = BanTienLen | BanXiDach | BanLoTo | BanBauCua;
+export type Ban = BanTienLen | BanCatTe | BanXiDach | BanLoTo | BanBauCua;
 
 /** Một đợt lì xì được treo trong chiếu. Tiền và người nhận nằm ở `li-xi.ts`, phòng chỉ nhớ mã. */
 export type TreoLiXi = { ma: string; ai: string };
@@ -62,7 +73,7 @@ export type Tin = { id: number; chu: string; ai?: string; luc: number };
 export type Phong = {
   ma: string; v: number; ten: string; chu: string; nguoi: NguoiChoi[]; tro: Tro; cuoc: number; khoa: boolean; dong: boolean;
   ban: Ban | null; liXi?: TreoLiXi[]; tin: Tin[]; soTin: number; soVan: number;
-  nho: { tl?: { ghe: string[]; nhat?: string; bet?: string }; cai?: string; datXD: Record<string, number> };
+  nho: { tl?: { ghe: string[]; nhat?: string; bet?: string }; ct?: { ghe: string[]; hang?: string[] }; cai?: string; datXD: Record<string, number> };
   tao: number;
 };
 
@@ -70,6 +81,7 @@ export type Hanh =
   | { t: "roi" } | { t: "duoi"; ai: string } | { t: "tro"; tro: Tro } | { t: "cuoc"; cuoc: number } | { t: "khoa"; bat: boolean }
   | { t: "them-may" } | { t: "bat-dau" } | { t: "ve-phong" } | { t: "van-moi" } | { t: "cuon-chieu" } | { t: "nhuong-cai" }
   | { t: "tl-danh"; la: string[] } | { t: "tl-bo" }
+  | { t: "ct-danh"; la: string; up: boolean }
   | { t: "xd-dat"; so: number } | { t: "xd-chia" } | { t: "xd-rut" } | { t: "xd-dan" } | { t: "xd-xet"; ai: string | null }
   | { t: "lt-doi-ve" } | { t: "lt-keu" } | { t: "lt-cho" } | { t: "lt-kinh" }
   | { t: "bc-dat"; con: LinhVat; so: number } | { t: "bc-gom" } | { t: "bc-xong" } | { t: "bc-xoc" }
