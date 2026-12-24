@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { maNgau } from "@/game/chung";
-import { chiaTien, loiGoi, moBao, taoDot, tien, timVai, TOI_THIEU, xemDot, xuLyLiXi, type DotLiXi, type Nhan } from "@/game/li-xi";
+import { chiaTien, docTien, loiGoi, moBao, taoDot, tien, timVai, TOI_THIEU, xemDot, xuLyLiXi, type DotLiXi, type Nhan } from "@/game/li-xi";
 import { HAY_DUNG, NGAN_HANG_KHAC } from "@/game/ngan-hang";
 import { boDau, crc, docSdt, ganTien, laMaMomo, laVietQR, qrTaiKhoan, taiKhoan } from "@/game/vietqr";
 
@@ -131,4 +131,9 @@ test("danh sách ngân hàng không trùng, không có MoMo", () => {
 test("số điện thoại, bỏ dấu, viết tiền", () => {
   assert.equal(docSdt("090 123.45-67"), "0901234567"); assert.equal(docSdt("84901234567"), "0901234567"); assert.equal(docSdt("0123456789"), null); assert.equal(docSdt("090123456"), null);
   assert.equal(boDau("Đặng Thuỳ Trâm, lì xì!"), "Dang Thuy Tram li xi"); assert.equal(tien(1_250_000), "1.250.000đ"); assert.equal(tien(0), "0đ"); assert.equal(tien(500), "500đ");
+});
+
+test("đọc số tiền thành chữ trên tờ tiền", () => {
+  const cap: [number, string][] = [[1_000, "Một nghìn đồng"], [10_000, "Mười nghìn đồng"], [15_000, "Mười lăm nghìn đồng"], [21_000, "Hai mươi mốt nghìn đồng"], [105_000, "Một trăm lẻ năm nghìn đồng"], [500_000, "Năm trăm nghìn đồng"], [1_000_000, "Một triệu đồng"], [2_034_000, "Hai triệu không trăm ba mươi tư nghìn đồng"], [10_005_000, "Mười triệu không trăm lẻ năm nghìn đồng"]];
+  for (const [n, chu] of cap) assert.equal(docTien(n), chu);
 });

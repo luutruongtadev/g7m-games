@@ -10,6 +10,7 @@ import { docStk, loiGoi, MAU, tien, TOI_DA_BAO, type Nhan, type XemDot, type Xem
 import { DS_MAT, TEN_MAT } from "@/game/phong";
 import { HAY_DUNG, NGAN_HANG_KHAC } from "@/game/ngan-hang";
 import { docSdt, laMaMomo, laVietQR } from "@/game/vietqr";
+import { RutTien } from "./rut-tien";
 import { BangTrong, Lui, ManHinh, Nut } from "@/ui/bits";
 import { guiLink, luuAnhMa, MaQR } from "@/ui/qr";
 
@@ -27,6 +28,7 @@ export function TaoLiXi({ lui, xong }: { lui: () => void; xong: (ma: string) => 
   const [hen, setHen] = useState(false);
   const [loi, setLoi] = useState(LOI_CHUC[0]);
   const [ten, setTen] = useState(() => hoSo?.ten ?? docTenLiXi() ?? "");
+  const [mat, setMat] = useState<Mat>(() => hoSo?.mat ?? doc<Mat>("tc:mat-lx") ?? "anh");
   const [dang, setDang] = useState(false);
   const [bao, setBao] = useState<string | null>(null);
   const [cu, setCu] = useState<DotCuaToi | null>(null);
@@ -34,8 +36,8 @@ export function TaoLiXi({ lui, xong }: { lui: () => void; xong: (ma: string) => 
   const sai = loiGoi(tong, so), tb = Math.floor(tong / so / 1_000) * 1_000;
   const toiBao = (i: number) => cuon.current?.scrollTo({ left: (i * (cuon.current.scrollWidth - cuon.current.clientWidth)) / (MAU.length - 1), behavior: "smooth" });
   const goi = async () => {
-    setDang(true); setBao(null);
-    try { xong(await goiLiXi({ ten: ten.trim(), mat: hoSo?.mat ?? "anh", tong, so, hen, mau: MAU[mau], loi })); } catch (e) { setBao((e as Error).message); setDang(false); }
+    setDang(true); setBao(null); ghi("tc:mat-lx", mat);
+    try { xong(await goiLiXi({ ten: ten.trim(), mat, tong, so, hen, mau: MAU[mau], loi })); } catch (e) { setBao((e as Error).message); setDang(false); }
   };
   return (
     <ManHinh ten="Gửi lì xì" className="gui">
@@ -44,7 +46,7 @@ export function TaoLiXi({ lui, xong }: { lui: () => void; xong: (ma: string) => 
         {MAU.map((m, i) => <button key={m} type="button" aria-label={`Chọn ${BAO[m].ten}`} aria-pressed={i === mau} onClick={() => toiBao(i)}><BaoLiXi mau={m} /></button>)}
       </div>
       <form className="gui-duoi" onSubmit={(e) => { e.preventDefault(); void goi(); }}>
-        {!hoSo && <label className="o-nhap"><span>Người lì xì</span><input id="ten-lx" value={ten} maxLength={14} autoComplete="off" onChange={(e) => setTen(e.target.value)} /></label>}
+        {!hoSo && <div className="lx-ten"><button type="button" onClick={() => setMat(DS_MAT[(DS_MAT.indexOf(mat) + 1) % DS_MAT.length])} aria-label={`Mặt ${TEN_MAT[mat]}, bấm để đổi`}><MatNguoi ai={mat} /></button><label className="o-nhap"><span>Người lì xì</span><input id="ten-lx" value={ten} maxLength={14} autoComplete="off" onChange={(e) => setTen(e.target.value)} /></label></div>}
         <div className="lx-tien">
           <label className="o-nhap"><span>Tổng tiền</span><input id="tong" inputMode="numeric" autoComplete="off" value={tong ? tien(tong).slice(0, -1) : ""} onChange={(e) => setTong(Number(e.target.value.replace(/\D/g, "").slice(0, 8)))} /></label>
           <div className="buoc"><button type="button" aria-label="Bớt một bao" disabled={so <= 1} onClick={() => setSo(so - 1)}>−</button><span><b>{so}</b><small>bao</small></span><button type="button" aria-label="Thêm một bao" disabled={so >= TOI_DA_BAO} onClick={() => setSo(so + 1)}>+</button></div>
@@ -67,9 +69,13 @@ export function TaoLiXi({ lui, xong }: { lui: () => void; xong: (ma: string) => 
 
 export function XemLiXi({ ma, lui, taoMoi }: { ma: string; lui: () => void; taoMoi: () => void }) {
   const dot = useDot(ma), { x, loi } = dot;
+  // Đang rút dở thì giữ nguyên bao trên màn hình, rút xong mới qua màn nhận tiền.
+  const [rut, setRut] = useState<"chua" | "dang" | "xong">("chua");
   if (!x) return <ManHinh ten="Lì xì" className="gach cho"><MatNguoi ai="ba" /><p role={loi ? "alert" : undefined}>{loi ?? "Đang lấy bao ra…"}</p>{loi && <Nut onClick={lui}>Quay lại</Nut>}</ManHinh>;
   const p = { x, dot, lui, taoMoi };
-  return x.vai === "chu" ? <CuaChu {...p} /> : x.toi ? <DaMo {...p} toi={x.toi} /> : <ChuaMo {...p} />;
+  if (x.vai === "chu") return <CuaChu {...p} />;
+  if (rut === "dang" || (!x.toi && x.con && !x.dong)) return <RutTien x={x} dot={dot} lui={lui} batDau={(co) => setRut(co ? "dang" : "chua")} xong={() => setRut("xong")} />;
+  return x.toi ? <DaMo {...p} toi={x.toi} /> : <HetBao x={x} lui={lui} />;
 }
 type P = { x: XemDot; dot: ReturnType<typeof useDot>; lui: () => void; taoMoi: () => void };
 
@@ -197,23 +203,13 @@ const tuNho = (): Chon => {
 const CANH = [{ x: 13, y: 34, day: 9 }, { x: 38, y: 26, day: 12 }, { x: 63, y: 18.5, day: 10 }, { x: 87, y: 11.5, day: 9 }, { x: 27, y: 57, day: 8 }, { x: 52, y: 49, day: 12 }, { x: 77, y: 43, day: 9 }];
 const HOA = [[8, 30, 16], [22, 33, 12], [31, 22, 18], [47, 25, 13], [55, 15, 19], [70, 18, 13], [79, 8, 17], [94, 10, 14], [18, 50, 14], [40, 48, 17], [60, 45, 13], [68, 38, 15], [88, 37, 16], [4, 58, 12]];
 
-/** Người vừa quét mã: cành mai treo bao, ghi tên rồi hái. */
-function ChuaMo({ x, dot, lui }: P) {
-  const { hoSo } = useUngDung();
-  const [mat, setMat] = useState<Mat>(() => hoSo?.mat ?? doc<Mat>("tc:mat-lx") ?? "ti");
-  const [ten, setTen] = useState(() => hoSo?.ten ?? docTenLiXi() ?? "");
-  const [loi, setLoi] = useState<string | null>(null);
-  const oTen = useRef<HTMLInputElement>(null);
-  const het = !x.con || x.dong;
-  const hai = async () => {
-    if (!ten.trim()) return oTen.current?.focus();
-    ghi("tc:mat-lx", mat); setLoi(await dot.mo({ ten: ten.trim(), mat, nhan: docNoiNhan() ?? undefined }));
-  };
+/** Tới trễ: cành mai chỉ còn mặt những người đã hái. */
+function HetBao({ x, lui }: Pick<P, "x" | "lui">) {
   // Tối đa bảy chỗ trên cành: người đã hái đứng trước, bao còn lại đứng sau.
   const soBao = Math.min(x.con, CANH.length), daHai = x.nguoi.slice(-Math.max(0, Math.min(x.nguoi.length, CANH.length - soBao))).slice(0, CANH.length - soBao);
   return (
     <ManHinh ten="Hái lộc" className="hai-loc">
-      <header className="hl-dau"><Lui onClick={lui} /><div><h1>{x.ten} lì xì</h1><p aria-live="polite">{x.dong ? "Đang ngưng phát, chờ chút nhé." : x.con ? `Còn ${x.con} bao, hái lẹ kẻo hết!` : "Hết bao mất rồi, hẹn đợt sau nhé."}</p></div></header>
+      <header className="hl-dau"><Lui onClick={lui} /><div><h1>{x.ten} lì xì</h1><p aria-live="polite">{x.dong ? "Đang ngưng phát, chờ chút nhé." : "Hết bao mất rồi, hẹn đợt sau nhé."}</p></div></header>
       <div className="canh">
         <svg viewBox="0 0 390 520" preserveAspectRatio="none" className="may-troi" aria-hidden="true"><path d="M-20 74C0 40 46 44 56 66C80 48 118 60 116 88H-20ZM250 470C252 440 292 428 310 448C330 424 380 430 386 456C400 452 420 462 420 486H250ZM-30 520V462C-4 440 40 446 48 470C70 462 92 474 92 496C130 490 150 504 152 520Z" fill="#fff" /></svg>
         <svg viewBox="0 0 390 520" preserveAspectRatio="none" aria-hidden="true">
@@ -228,18 +224,10 @@ function ChuaMo({ x, dot, lui }: P) {
         {CANH.slice(0, daHai.length + soBao).map((c, i) => {
           const n = daHai[i], kieu = { left: `${c.x}%`, top: `${c.y}%`, "--day": `${c.day * 2}px`, "--tre": `${i * -0.7}s` } as CSSProperties;
           return n ? <span key={i} className="treo da-hai" style={kieu}><span className="nguoi-hai"><MatNguoi ai={n.mat} /><small>{n.ten}</small></span></span>
-            : <button key={i} type="button" className="treo" style={kieu} disabled={het || dot.dangGui} onClick={hai} aria-label={`Hái ${BAO[x.mau].ten}`}><BaoLiXi mau={x.mau} /></button>;
+            : <span key={i} className="treo" style={kieu}><BaoLiXi mau={x.mau} /></span>;
         })}
       </div>
-      {!het && (
-        <form className="gui-duoi" onSubmit={(e) => { e.preventDefault(); void hai(); }}>
-          {!hoSo && <div className="chon-mat" role="radiogroup" aria-label="Chọn mặt">{DS_MAT.map((m) => <button key={m} type="button" role="radio" aria-checked={m === mat} aria-label={TEN_MAT[m]} onClick={() => setMat(m)}><MatNguoi ai={m} /></button>)}</div>}
-          <label className="o-nhap"><span>Tên bạn</span><input ref={oTen} id="ten-nhan" value={ten} maxLength={14} autoComplete="off" onChange={(e) => setTen(e.target.value)} /></label>
-          {(loi || dot.loi) && <p className="lx-loi" role="alert">{loi ?? dot.loi}</p>}
-          <Nut type="submit" disabled={dot.dangGui || !ten.trim()}>{dot.dangGui ? "Đang mở…" : ten.trim() ? "Mở bao lì xì" : "Ghi tên bạn"}</Nut>
-        </form>
-      )}
-      {het && <footer className="hl-chan"><Nut onClick={lui}>Quay lại</Nut></footer>}
+      <footer className="hl-chan"><Nut onClick={lui}>Quay lại</Nut></footer>
     </ManHinh>
   );
 }

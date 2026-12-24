@@ -146,3 +146,18 @@ export function xemDot(d: DotLiXi, vai: Vai): XemDot {
   };
 }
 export const tien = (n: number) => `${String(n).replace(/\B(?=(\d{3})+$)/g, ".")}đ`;
+
+const CHU_SO = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
+function docBa(n: number, du: boolean): string[] {
+  const tram = Math.floor(n / 100), chuc = Math.floor(n / 10) % 10, le = n % 10, ra: string[] = [];
+  if (tram || du) ra.push(CHU_SO[tram], "trăm");
+  if (chuc === 1) ra.push("mười"); else if (chuc) ra.push(CHU_SO[chuc], "mươi"); else if (le && (tram || du)) ra.push("lẻ");
+  if (le) ra.push(le === 1 && chuc > 1 ? "mốt" : le === 4 && chuc > 1 ? "tư" : le === 5 && chuc ? "lăm" : CHU_SO[le]);
+  return ra;
+}
+/** Đọc số tiền thành chữ, chẵn nghìn, như in trên tờ tiền. */
+export function docTien(n: number): string {
+  const trieu = Math.floor(n / 1e6), nghin = Math.floor((n % 1e6) / 1e3);
+  const s = [...(trieu ? [...docBa(trieu, false), "triệu"] : []), ...(nghin ? [...docBa(nghin, trieu > 0), "nghìn"] : []), "đồng"].join(" ");
+  return s[0].toUpperCase() + s.slice(1);
+}

@@ -60,7 +60,7 @@ Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp đư�
 
 **Bầu cua**, cả nhà. Ra bao nhiêu hột trùng thì cái trả bấy nhiêu lần.
 
-**Lì xì (tiền thật, qua MoMo).** Đặt tổng tiền và số bao, chọn chia đều hoặc hên xui. Cả nhà quét chung một mã QR, mỗi người mở một bao, thấy số tiền kèm mã nhận tiền của mình để người lì xì quét và chuyển. App không giữ và không tự chuyển tiền.
+**Lì xì (tiền thật, qua MoMo).** Đặt tổng tiền và số bao, chọn chia đều hoặc hên xui. Cả nhà quét chung một mã QR, mỗi người vuốt tờ tiền ra khỏi bao, thấy số tiền kèm mã nhận tiền của mình để người lì xì quét và chuyển. App không giữ và không tự chuyển tiền.
 
 - Người nhận mở bao trước, rồi chọn chỗ nhận tiền. App gắn sẵn số tiền vào mã:
   - **Số MoMo**: gõ số là xong. Người lì xì quét bằng **app ngân hàng** (đã thử với BIDV). App MoMo từ chối mã này vì thiếu mã tham chiếu riêng của ví, chuyển bằng MoMo thì phải gõ số.
