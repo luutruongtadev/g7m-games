@@ -1,6 +1,7 @@
-/* Mã VietQR (chuẩn EMVCo, NAPAS 247). MoMo là một nơi nhận trong hệ thống này, số tài khoản chính là số điện thoại. */
+/* Mã VietQR (chuẩn EMVCo, NAPAS 247).
+   App MoMo không nhận mã tự ghép từ số điện thoại, nên với MoMo phải lấy mã gốc trong mục Nhận tiền rồi gắn số tiền vào. */
 
-const NAPAS = "A000000727", BIN_MOMO = "971025";
+const NAPAS = "A000000727";
 type O = [string, string];
 
 export function crc(s: string): string {
@@ -28,13 +29,20 @@ export function docSdt(x: unknown): string | null {
   return /^0[35789]\d{8}$/.test(s) ? s : null;
 }
 
-export const qrMomo = (sdt: string) => dong([["00", "01"], ["01", "11"], ["38", ghep([["00", NAPAS], ["01", ghep([["00", BIN_MOMO], ["01", sdt]])], ["02", "QRIBFTTA"]])], ["53", "704"], ["58", "VN"]]);
+export const qrTaiKhoan = (bin: string, stk: string) => dong([["00", "01"], ["01", "11"], ["38", ghep([["00", NAPAS], ["01", ghep([["00", bin], ["01", stk]])], ["02", "QRIBFTTA"]])], ["53", "704"], ["58", "VN"]]);
 
 /** Mã người nhận tự tải lên: phải là VietQR còn nguyên vẹn. */
 export function laVietQR(s: string): boolean {
   if (s.length > 400 || !/^[\x20-\x7e]+$/.test(s) || crc(s.slice(0, -4)) !== s.slice(-4).toUpperCase()) return false;
   const nhan = tach(s)?.find(([k]) => k === "38");
   return !!nhan && !!tach(nhan[1])?.some(([k, v]) => k === "00" && v === NAPAS) && /^\d{6}:\w+$/.test(taiKhoan(s));
+}
+
+/** Mã riêng của MoMo, không theo VietQR: dùng nguyên bản, không gắn số tiền vào được. */
+export function laMaMomo(s: string): boolean {
+  if (s.length > 400 || !/^[\x20-\x7e]+$/.test(s)) return false;
+  if (/^2\|\d+\|0\d{9}\|/.test(s)) return true;
+  try { const u = new URL(s); return u.protocol === "https:" && /(^|\.)momo\.vn$/.test(u.hostname); } catch { return false; }
 }
 
 /** Tài khoản sẽ nhận tiền trong một mã VietQR, dạng "mã ngân hàng:số tài khoản". */

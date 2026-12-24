@@ -1,0 +1,6 @@
+/* Mã BIN của các ngân hàng nhận được tiền qua VietQR (NAPAS 247). MoMo không nằm trong đây: mã MoMo phải lấy từ app MoMo. */
+type N = [bin: string, ten: string];
+export const HAY_DUNG: N[] = [["970436", "Vietcombank"], ["970422", "MB Bank"], ["970407", "Techcombank"], ["970418", "BIDV"], ["970415", "VietinBank"], ["970405", "Agribank"], ["970416", "ACB"], ["970432", "VPBank"], ["970423", "TPBank"], ["970403", "Sacombank"], ["970441", "VIB"], ["970437", "HDBank"]];
+export const NGAN_HANG_KHAC: N[] = [["970425", "ABBank"], ["970409", "Bac A Bank"], ["970438", "BaoViet Bank"], ["970454", "BVBank"], ["546034", "CAKE"], ["970446", "Co-op Bank"], ["970431", "Eximbank"], ["668888", "Kasikornbank"], ["970452", "KienlongBank"], ["963369", "Liobank"], ["970449", "LPBank"], ["970414", "MBV"], ["970426", "MSB"], ["970428", "Nam A Bank"], ["970419", "NCB"], ["970448", "OCB"], ["970430", "PGBank"], ["970412", "PVcomBank"], ["970400", "SaigonBank"], ["970429", "SCB"], ["970440", "SeABank"], ["970443", "SHB"], ["970424", "Shinhan Bank"], ["963388", "Timo"], ["546035", "Ubank"], ["970427", "VietABank"], ["970433", "VietBank"], ["970406", "Vikki Bank"]];
+const TEN = new Map<string, string>([...HAY_DUNG, ...NGAN_HANG_KHAC]);
+export const tenNganHang = (bin: string) => TEN.get(bin);

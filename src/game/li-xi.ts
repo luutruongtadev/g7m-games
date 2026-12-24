@@ -1,7 +1,8 @@
 import { maNgau, ngau, xao } from "./chung";
 import { sai, type MauBao } from "./kieu";
 import type { Mat } from "@/art/nguoi";
-import { docSdt, ganTien, laVietQR, qrMomo, taiKhoan } from "./vietqr";
+import { tenNganHang } from "./ngan-hang";
+import { docSdt, ganTien, laMaMomo, laVietQR, qrTaiKhoan, taiKhoan } from "./vietqr";
 
 /* Lì xì tiền thật: người lì xì gói sẵn các bao, cả nhà quét chung một mã, mỗi người mở một bao
    và đưa mã nhận tiền của mình cho người lì xì chuyển. App không giữ và không chuyển tiền. */
@@ -9,14 +10,15 @@ import { docSdt, ganTien, laVietQR, qrMomo, taiKhoan } from "./vietqr";
 export const MAU: MauBao[] = ["lon", "hen", "luong", "loc"];
 export const TOI_THIEU = 2_000, TOI_DA_TONG = 50_000_000, TOI_DA_BAO = 50;
 
-export type Nhan = { kieu: "sdt"; sdt: string } | { kieu: "qr"; qr: string };
-export type NguoiNhan = { id: string; khoa: string; ten: string; mat: Mat; so: number; nhan: Nhan; luc: number; chuyen?: number };
+/** Chỗ nhận tiền: ảnh mã QR, tài khoản ngân hàng, hoặc số MoMo để người lì xì tự gõ. */
+export type Nhan = { kieu: "qr"; qr: string } | { kieu: "nh"; bin: string; stk: string } | { kieu: "sdt"; sdt: string };
+export type NguoiNhan = { id: string; khoa: string; ten: string; mat: Mat; so: number; /** Chưa có là chưa đưa chỗ nhận tiền. */ nhan?: Nhan; luc: number; chuyen?: number };
 export type DotLiXi = {
   ma: string; v: number; khoa: string; ten: string; mat: Mat; mau: MauBao; loi: string;
   tong: number; so: number; hen: boolean; /** Các bao chưa mở, đã xáo. */ con: number[]; nguoi: NguoiNhan[]; dong: boolean; tao: number;
 };
 export type HanhLiXi =
-  | { t: "mo"; ten: string; mat: Mat; nhan: Nhan; khoa: string } | { t: "doi-nhan"; nhan: Nhan }
+  | { t: "mo"; ten: string; mat: Mat; nhan?: Nhan; khoa: string } | { t: "doi-nhan"; nhan: Nhan }
   | { t: "chuyen"; ai: string; roi: boolean } | { t: "thu"; ai: string } | { t: "dong"; dong: boolean };
 
 /** Chia ngẫu nhiên `tong` phần cho `n` bao. Bao nào cũng có ít nhất `itNhat` và ít nhất một phần năm mức trung bình. */
@@ -56,23 +58,31 @@ export function taoDot(h: Record<string, unknown>, now: number): DotLiXi {
 }
 
 function docNhan(x: unknown): Nhan {
-  const n = (x ?? {}) as { kieu?: string; sdt?: unknown; qr?: unknown };
-  if (n.kieu === "qr") { const qr = String(n.qr ?? ""); if (!laVietQR(qr)) sai("Ảnh này không phải mã nhận tiền MoMo hay ngân hàng."); return { kieu: "qr", qr }; }
+  const n = (x ?? {}) as { kieu?: string; sdt?: unknown; qr?: unknown; bin?: unknown; stk?: unknown };
+  if (n.kieu === "qr") { const qr = String(n.qr ?? ""); if (!laVietQR(qr) && !laMaMomo(qr)) sai("Ảnh này không phải mã nhận tiền MoMo hay ngân hàng."); return { kieu: "qr", qr }; }
+  if (n.kieu === "nh") { const bin = String(n.bin ?? ""); if (!tenNganHang(bin)) sai("Chọn ngân hàng giúp nhé."); return { kieu: "nh", bin, stk: docStk(n.stk) ?? sai("Số tài khoản chưa đúng.") }; }
   return { kieu: "sdt", sdt: docSdt(n.sdt) ?? sai("Số MoMo chưa đúng, gồm 10 số.") };
 }
+export function docStk(x: unknown): string | null { const s = String(x ?? "").replace(/[\s.\-]/g, "").toUpperCase(); return /^[0-9A-Z]{5,19}$/.test(s) ? s : null; }
 /** Cùng một nơi nhận tiền thì chỉ được một bao. */
-const noiNhan = (n: Nhan) => taiKhoan(n.kieu === "sdt" ? qrMomo(n.sdt) : n.qr);
+const noiNhan = (n: Nhan) => (n.kieu === "sdt" ? `sdt:${n.sdt}` : n.kieu === "nh" ? `${n.bin}:${n.stk}` : laVietQR(n.qr) ? taiKhoan(n.qr) : n.qr);
 function trung(d: DotLiXi, n: Nhan, tru?: string) {
   const k = noiNhan(n);
-  return d.nguoi.find((x) => x.id !== tru && noiNhan(x.nhan) === k);
+  return d.nguoi.find((x) => x.id !== tru && x.nhan && noiNhan(x.nhan) === k);
+}
+/** Tên ngắn của chỗ nhận tiền, để người lì xì nhận ra. */
+function tenNoi(n: Nhan): string {
+  if (n.kieu === "sdt") return `MoMo ${n.sdt.replace(/(\d{4})(\d{3})(\d+)/, "$1 $2 $3")}`;
+  const [bin, stk] = n.kieu === "nh" ? [n.bin, n.stk] : laVietQR(n.qr) ? taiKhoan(n.qr).split(":") : ["971025", ""];
+  return bin === "971025" || stk.startsWith("99MM") ? "Mã MoMo" : tenNganHang(bin) ?? "Mã ngân hàng";
 }
 
 /** Mở một bao. Gửi lại cùng `khoa` (mạng chập chờn) thì trả đúng bao đã mở, không tốn bao mới. */
 export function moBao(d: DotLiXi, h: Extract<HanhLiXi, { t: "mo" }>, now: number): { nguoi: NguoiNhan; moi: boolean } {
   const khoa = String(h.khoa ?? ""); if (!/^[a-z0-9]{24}$/.test(khoa)) sai("Tải lại trang rồi mở lại nhé.");
   const cu = d.nguoi.find((n) => n.khoa === khoa); if (cu) return { nguoi: cu, moi: false };
-  const ten = chu(h.ten, 14) || sai("Ghi tên để người lì xì biết ai."), nhan = docNhan(h.nhan);
-  if (trung(d, nhan)) sai("Số này nhận bao rồi, mỗi người một bao thôi.");
+  const ten = chu(h.ten, 14) || sai("Ghi tên để người lì xì biết ai."), nhan = h.nhan ? docNhan(h.nhan) : undefined;
+  if (nhan && trung(d, nhan)) sai("Chỗ nhận tiền này có bao rồi, mỗi người một bao thôi.");
   if (d.dong) sai(`${d.ten} ngưng phát rồi.`);
   if (!d.con.length) sai("Hết bao mất rồi!");
   const nguoi: NguoiNhan = { id: maNgau(8), khoa, ten, mat: docMat(h.mat), so: d.con.shift()!, nhan, luc: now };
@@ -94,7 +104,7 @@ export function xuLyLiXi(d: DotLiXi, vai: Vai, h: Exclude<HanhLiXi, { t: "mo" }>
     if (vai.t !== "nhan") return sai("Bạn chưa mở bao nào.");
     const n = tim(vai.id), nhan = docNhan(h.nhan);
     if (n.chuyen) sai("Tiền chuyển rồi, không đổi được nữa.");
-    if (trung(d, nhan, n.id)) sai("Số này nhận bao rồi.");
+    if (trung(d, nhan, n.id)) sai("Chỗ nhận tiền này có người dùng rồi.");
     n.nhan = nhan; return;
   }
   if (vai.t !== "chu") return sai("Chỉ người lì xì làm được việc này.");
@@ -107,7 +117,8 @@ export function xuLyLiXi(d: DotLiXi, vai: Vai, h: Exclude<HanhLiXi, { t: "mo" }>
   sai("Không hiểu thao tác này.");
 }
 
-export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; sdt?: string; qr?: string };
+/** `qr`: mã đã gắn số tiền. `goc`: mã y nguyên người nhận đưa, dùng khi app không chịu mã đã gắn. Bằng nhau nghĩa là không gắn được. */
+export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; noi?: string; soNhan?: string; qr?: string; goc?: string };
 export type XemDot = {
   v: number; ma: string; ten: string; mat: Mat; mau: MauBao; loi: string; so: number; con: number; hen: boolean; dong: boolean;
   vai: Vai["t"]; toi: XemNguoi | null; nguoi: XemNguoi[]; tong: number | null; daChuyen: number | null;
@@ -115,7 +126,13 @@ export type XemDot = {
 /** Số điện thoại và mã nhận tiền chỉ người lì xì và chính người đó thấy. Số tiền của nhau thì mở bao xong mới thấy. */
 export function xemDot(d: DotLiXi, vai: Vai): XemDot {
   const laChu = vai.t === "chu";
-  const kin = (n: NguoiNhan): XemNguoi => ({ id: n.id, ten: n.ten, mat: n.mat, so: n.so, chuyen: !!n.chuyen, sdt: n.nhan.kieu === "sdt" ? n.nhan.sdt : undefined, qr: ganTien(n.nhan.kieu === "sdt" ? qrMomo(n.nhan.sdt) : n.nhan.qr, n.so, `Li xi ${d.ten}`) });
+  const kin = (n: NguoiNhan): XemNguoi => {
+    const x = { id: n.id, ten: n.ten, mat: n.mat, so: n.so, chuyen: !!n.chuyen }, h = n.nhan;
+    if (!h) return x;
+    if (h.kieu === "sdt") return { ...x, noi: tenNoi(h), soNhan: h.sdt };
+    const goc = h.kieu === "nh" ? qrTaiKhoan(h.bin, h.stk) : h.qr;
+    return { ...x, noi: tenNoi(h), soNhan: h.kieu === "nh" ? h.stk : undefined, goc, qr: laVietQR(goc) ? ganTien(goc, n.so, `Li xi ${d.ten}`) : goc };
+  };
   const toi = vai.t === "nhan" ? d.nguoi.find((n) => n.id === vai.id) : undefined;
   return {
     v: d.v, ma: d.ma, ten: d.ten, mat: d.mat, mau: d.mau, loi: d.loi, so: d.so, con: d.con.length, hen: d.hen, dong: d.dong, vai: vai.t, toi: toi ? kin(toi) : null,

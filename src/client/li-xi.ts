@@ -45,11 +45,11 @@ export function useDot(ma: string) {
     setDangGui(true);
     try { nhan(await goi<Tra>(`/api/li-xi/${ma}`, guiJson({ hanh }, dau()))); return null; } catch (e) { return (e as Error).message; } finally { setDangGui(false); }
   }, [ma, dau, nhan]);
-  const mo = useCallback(async (h: { ten: string; mat: Extract<HanhLiXi, { t: "mo" }>["mat"]; nhan: Nhan }): Promise<string | null> => {
+  const mo = useCallback(async (h: { ten: string; mat: Extract<HanhLiXi, { t: "mo" }>["mat"]; nhan?: Nhan }): Promise<string | null> => {
     setDangGui(true);
     // Khoá do máy này nghĩ ra và nhớ trước khi gửi, nên rớt mạng giữa chừng thì gửi lại vẫn ra đúng bao cũ.
     const k = `tc:lx-khoa:${ma}`, khoa = doc<string>(k) ?? maNgau(24); ghi(k, khoa);
-    try { const d = await goi<Tra & Dau>(`/api/li-xi/${ma}`, guiJson({ hanh: { t: "mo", khoa, ...h } })); ghi(`tc:lx:${ma}`, { id: d.id, khoa: d.khoa }); ghi("tc:noi-nhan", h.nhan); ghi("tc:ten-lx", h.ten); nhan(d); return null; } catch (e) { return (e as Error).message; } finally { setDangGui(false); }
+    try { const d = await goi<Tra & Dau>(`/api/li-xi/${ma}`, guiJson({ hanh: { t: "mo", khoa, ...h } })); ghi(`tc:lx:${ma}`, { id: d.id, khoa: d.khoa }); ghi("tc:ten-lx", h.ten); nhan(d); return null; } catch (e) { return (e as Error).message; } finally { setDangGui(false); }
   }, [ma, nhan]);
   return { x, goc, loi, gui, mo, dangGui };
 }
@@ -60,6 +60,9 @@ export async function docAnhQR(tep: File): Promise<string | null> {
   const url = URL.createObjectURL(tep);
   try {
     const anh = new Image(); anh.src = url; await anh.decode();
+    // Máy nào có sẵn bộ đọc mã thì dùng trước, đọc được cả mã có hoa văn.
+    const Co = (globalThis as { BarcodeDetector?: new (o: { formats: string[] }) => { detect(a: ImageBitmapSource): Promise<{ rawValue: string }[]> } }).BarcodeDetector;
+    if (Co) { const r = await new Co({ formats: ["qr_code"] }).detect(anh).catch(() => []); if (r[0]?.rawValue) return r[0].rawValue; }
     for (const co of [1000, 600, 1600, 400]) {
       const k = Math.min(1, co / Math.max(anh.naturalWidth, anh.naturalHeight)), w = Math.max(1, Math.round(anh.naturalWidth * k)), h = Math.max(1, Math.round(anh.naturalHeight * k));
       const c = document.createElement("canvas"); c.width = w; c.height = h;

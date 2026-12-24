@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { maNgau } from "@/game/chung";
 import { chiaTien, loiGoi, moBao, taoDot, tien, timVai, TOI_THIEU, xemDot, xuLyLiXi, type DotLiXi, type Nhan } from "@/game/li-xi";
-import { boDau, crc, docSdt, ganTien, laVietQR, qrMomo, taiKhoan } from "@/game/vietqr";
+import { HAY_DUNG, NGAN_HANG_KHAC } from "@/game/ngan-hang";
+import { boDau, crc, docSdt, ganTien, laMaMomo, laVietQR, qrTaiKhoan, taiKhoan } from "@/game/vietqr";
 
 const MOMO_MOI = "00020101021138620010A000000727013200069710250118PSP1234567890000000208QRIBFTTA53037045802VN62190515MOMOW2W123456786304821F";
 const MOMO_CU = "00020101021138620010A00000072701320006970454011899MM24011M348750800208QRIBFTTA53037045802VN62190515MOMOW2W3487508080030466304EBC8";
@@ -29,7 +30,7 @@ test("mỗi người một bao, hết bao thì thôi", () => {
   const d = dot({ so: 2 }), k = maNgau(24), a = mo(d, "Tí", "0901234567", k);
   assert.equal(a.nguoi.so, 50_000); assert.ok(a.moi);
   const lai = mo(d, "Tí", "0901234567", k); assert.equal(lai.nguoi.id, a.nguoi.id); assert.ok(!lai.moi, "rớt mạng gửi lại thì ra bao cũ");
-  assert.throws(() => mo(d, "Tí 2", "+84 901 234 567"), /nhận bao rồi/); assert.throws(() => mo(d, "X", "123"), /10 số/); assert.throws(() => mo(d, "", "0907654321"), /Ghi tên/);
+  assert.throws(() => mo(d, "Tí 2", "+84 901 234 567"), /có bao rồi/); assert.throws(() => mo(d, "X", "123"), /10 số/); assert.throws(() => mo(d, "", "0907654321"), /Ghi tên/);
   mo(d, "Na", "0907654321"); assert.throws(() => mo(d, "Trễ", "0912345678"), /Hết bao/);
 });
 
@@ -55,14 +56,38 @@ test("số điện thoại chỉ người lì xì và chính chủ thấy, bao c
 
 test("mã VietQR", () => {
   assert.equal(crc("123456789"), "29B1");
+  const VCB = "00020101021238570010A00000072701270006970436011300110012345670208QRIBFTTA53037045405380005802VN62160812Li xi Cau Ut6304DDB2";
   // Hai chuỗi dưới lấy từ thư viện vietnam-qr-pay với cùng dữ liệu.
-  assert.equal(ganTien(qrMomo("0901234567"), 38_000, "Lì xì Cậu Út"), "00020101021238540010A00000072701240006971025011009012345670208QRIBFTTA53037045405380005802VN62160812Li xi Cau Ut630492B1");
+  assert.equal(ganTien(qrTaiKhoan("970436", "0011001234567"), 38_000, "Lì xì Cậu Út"), VCB);
   assert.equal(ganTien(MOMO_MOI, 20_000, "Li xi Ba"), "00020101021238620010A000000727013200069710250118PSP1234567890000000208QRIBFTTA53037045405200005802VN62310515MOMOW2W123456780808Li xi Ba63046592");
-  for (const m of [MOMO_MOI, MOMO_CU, qrMomo("0901234567")]) { assert.ok(laVietQR(m)); const g = ganTien(m, 5_000, "x"); assert.ok(laVietQR(g)); assert.equal(ganTien(g, 5_000, "x"), g, "gắn lại không đổi"); assert.equal(taiKhoan(g), taiKhoan(m), "tiền vẫn về đúng tài khoản"); }
-  assert.equal(taiKhoan(MOMO_MOI), "971025:PSP123456789000000"); assert.equal(taiKhoan(qrMomo("0901234567")), "971025:0901234567");
+  for (const m of [MOMO_MOI, MOMO_CU, qrTaiKhoan("970422", "0901234567")]) { assert.ok(laVietQR(m)); const g = ganTien(m, 5_000, "x"); assert.ok(laVietQR(g)); assert.equal(ganTien(g, 5_000, "x"), g, "gắn lại không đổi"); assert.equal(taiKhoan(g), taiKhoan(m), "tiền vẫn về đúng tài khoản"); }
+  assert.equal(taiKhoan(MOMO_MOI), "971025:PSP123456789000000"); assert.equal(taiKhoan(qrTaiKhoan("970422", "0901234567")), "970422:0901234567");
   for (const s of ["", "https://me.momo.vn/abc", "2|99|0901234567|TEN||0|0|0||transfer_myqr", MOMO_MOI.slice(0, -1) + "0", MOMO_MOI.replace("PSP1", "PSP2")]) assert.ok(!laVietQR(s), s);
   const d = dot(), nhan: Nhan = { kieu: "qr", qr: MOMO_MOI }; const n = moBao(d, { t: "mo", ten: "Bà", mat: "ba", khoa: maNgau(24), nhan }, 1).nguoi;
-  assert.ok(xemDot(d, { t: "chu" }).nguoi[0].qr!.includes("540520000")); assert.throws(() => moBao(d, { t: "mo", ten: "Bà 2", mat: "ba", khoa: maNgau(24), nhan: { kieu: "qr", qr: ganTien(MOMO_MOI, 9_000, "z") } }, 1), /nhận bao rồi/, "cùng tài khoản dù ảnh khác"); assert.ok(n);
+  assert.ok(xemDot(d, { t: "chu" }).nguoi[0].qr!.includes("540520000")); assert.equal(xemDot(d, { t: "chu" }).nguoi[0].goc, MOMO_MOI, "luôn có mã gốc y nguyên"); assert.throws(() => moBao(d, { t: "mo", ten: "Bà 2", mat: "ba", khoa: maNgau(24), nhan: { kieu: "qr", qr: ganTien(MOMO_MOI, 9_000, "z") } }, 1), /có bao rồi/, "cùng tài khoản dù ảnh khác"); assert.ok(n);
+});
+
+test("mở bao trước, đưa chỗ nhận tiền sau", () => {
+  const d = dot(), a = moBao(d, { t: "mo", ten: "Tí", mat: "ti", khoa: maNgau(24) }, 1).nguoi, b = moBao(d, { t: "mo", ten: "Na", mat: "na", khoa: maNgau(24) }, 1).nguoi;
+  const cua = (id: string) => ({ t: "nhan", id }) as const, xem = (id: string) => xemDot(d, { t: "chu" }).nguoi.find((n) => n.id === id)!;
+  assert.equal(xem(a.id).so, 20_000); assert.equal(xem(a.id).noi, undefined); assert.equal(xem(a.id).qr, undefined);
+  // Số MoMo không ghép thành mã được: app MoMo không nhận. Chỉ đưa số để tự gõ.
+  xuLyLiXi(d, cua(a.id), { t: "doi-nhan", nhan: { kieu: "sdt", sdt: "0901234567" } }, 2); assert.equal(xem(a.id).qr, undefined); assert.equal(xem(a.id).soNhan, "0901234567");
+  xuLyLiXi(d, cua(a.id), { t: "doi-nhan", nhan: { kieu: "qr", qr: MOMO_MOI } }, 3); assert.equal(xem(a.id).noi, "Mã MoMo"); assert.ok(laVietQR(xem(a.id).qr!));
+  assert.throws(() => xuLyLiXi(d, cua(b.id), { t: "doi-nhan", nhan: { kieu: "qr", qr: MOMO_MOI } }, 4), /có người dùng/);
+  xuLyLiXi(d, cua(b.id), { t: "doi-nhan", nhan: { kieu: "nh", bin: "970436", stk: "0011 0012 34567" } }, 5); assert.equal(xem(b.id).noi, "Vietcombank"); assert.equal(xem(b.id).soNhan, "0011001234567"); assert.ok(xem(b.id).qr!.includes("540520000"));
+  for (const nhan of [{ kieu: "nh", bin: "971025", stk: "0901234567" }, { kieu: "nh", bin: "970436", stk: "12<b>" }, { kieu: "qr", qr: "https://momo.vn.la-dao.com/x" }, {}] as Nhan[]) assert.throws(() => xuLyLiXi(d, cua(b.id), { t: "doi-nhan", nhan }, 6));
+});
+
+test("mã riêng của MoMo dùng nguyên bản", () => {
+  for (const s of ["2|99|0901234567|TEN||0|0|0||transfer_myqr", "https://me.momo.vn/abc", "https://momo.vn/x"]) assert.ok(laMaMomo(s), s);
+  for (const s of ["", "http://me.momo.vn/a", "https://momo.vn.xau.com", "https://xaumomo.vn", "javascript:alert(1)", "2|99|abc|"]) assert.ok(!laMaMomo(s), s);
+  const d = dot(), n = moBao(d, { t: "mo", ten: "Bà", mat: "ba", khoa: maNgau(24), nhan: { kieu: "qr", qr: "https://me.momo.vn/abc" } }, 1).nguoi, x = xemDot(d, { t: "nhan", id: n.id }).toi!;
+  assert.equal(x.qr, x.goc); assert.equal(x.qr, "https://me.momo.vn/abc"); assert.equal(x.noi, "Mã MoMo");
+});
+
+test("danh sách ngân hàng không trùng, không có MoMo", () => {
+  const ds = [...HAY_DUNG, ...NGAN_HANG_KHAC].map(([b]) => b); assert.equal(new Set(ds).size, ds.length); assert.ok(ds.every((b) => /^\d{6}$/.test(b))); assert.ok(!ds.includes("971025"));
 });
 
 test("số điện thoại, bỏ dấu, viết tiền", () => {
