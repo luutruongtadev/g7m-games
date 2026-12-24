@@ -1,8 +1,8 @@
 import { maNgau, ngau, xao } from "./chung";
 import { sai, type MauBao } from "./kieu";
 import type { Mat } from "@/art/nguoi";
-import { tenNganHang } from "./ngan-hang";
-import { BIN_MOMO, docSdt, ganTien, laMaMomo, laVietQR, qrTaiKhoan, taiKhoan } from "./vietqr";
+import { maNganHang, tenNganHang } from "./ngan-hang";
+import { BIN_MOMO, docSdt, ganTien, laMaMomo, laVietQR, linkBidv, qrTaiKhoan, taiKhoan } from "./vietqr";
 
 /* Lì xì tiền thật: người lì xì gói sẵn các bao, cả nhà quét chung một mã, mỗi người mở một bao
    và đưa mã nhận tiền của mình cho người lì xì chuyển. App không giữ và không chuyển tiền. */
@@ -123,7 +123,7 @@ export function xuLyLiXi(d: DotLiXi, vai: Vai, h: Exclude<HanhLiXi, { t: "mo" }>
 }
 
 /** `qr`: mã đã gắn số tiền. `goc`: mã y nguyên người nhận đưa, dùng khi app không chịu mã đã gắn. Bằng nhau nghĩa là không gắn được. */
-export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; daToi: boolean; noi?: string; soNhan?: string; /** Số MoMo, để mở app chuyển thẳng. */ momo?: string; /** Mã này quét được bằng app nào. */ quet?: "momo" | "ngan-hang" | "ca-hai"; qr?: string; goc?: string };
+export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; daToi: boolean; noi?: string; soNhan?: string; /** Số MoMo, để mở app chuyển thẳng. */ momo?: string; /** Mã này quét được bằng app nào. */ quet?: "momo" | "ngan-hang" | "ca-hai"; /** Link mở app BIDV, thêm trang quay về rồi mới dùng, xem `linkBidv`. */ bidv?: string; qr?: string; goc?: string };
 export type XemDot = {
   v: number; ma: string; ten: string; mat: Mat; mau: MauBao; loi: string; so: number; con: number; hen: boolean; dong: boolean;
   vai: Vai["t"]; toi: XemNguoi | null; nguoi: XemNguoi[]; tong: number | null; daChuyen: number | null;
@@ -135,8 +135,8 @@ export function xemDot(d: DotLiXi, vai: Vai): XemDot {
     const x = { id: n.id, ten: n.ten, mat: n.mat, so: n.so, chuyen: !!n.chuyen, daToi: !!n.toi }, h = n.nhan;
     if (!h) return x;
     const goc = h.kieu === "sdt" ? qrTaiKhoan(BIN_MOMO, h.sdt) : h.kieu === "nh" ? qrTaiKhoan(h.bin, h.stk) : h.qr;
-    const [bin, stk] = laVietQR(goc) ? taiKhoan(goc).split(":") : ["", ""], momo = (bin === BIN_MOMO && docSdt(stk)) || undefined;
-    return { ...x, noi: tenNoi(h), soNhan: h.kieu === "nh" ? h.stk : momo, momo, quet: h.kieu === "sdt" ? "ngan-hang" : !laVietQR(goc) || bin === "momo" ? "momo" : "ca-hai", goc, qr: laVietQR(goc) ? ganTien(goc, n.so, `Li xi ${d.ten}`) : goc };
+    const [bin, stk] = laVietQR(goc) ? taiKhoan(goc).split(":") : ["", ""], momo = (bin === BIN_MOMO && docSdt(stk)) || undefined, ma = momo ? "momo" : maNganHang(bin);
+    return { ...x, noi: tenNoi(h), soNhan: h.kieu === "nh" ? h.stk : momo, momo, bidv: ma && linkBidv(`${stk}@${ma}`, n.so, `Li xi ${d.ten}`), quet: h.kieu === "sdt" ? "ngan-hang" : !laVietQR(goc) || bin === "momo" ? "momo" : "ca-hai", goc, qr: laVietQR(goc) ? ganTien(goc, n.so, `Li xi ${d.ten}`) : goc };
   };
   const toi = vai.t === "nhan" ? d.nguoi.find((n) => n.id === vai.id) : undefined;
   return {

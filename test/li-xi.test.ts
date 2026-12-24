@@ -116,6 +116,14 @@ test("mã riêng của MoMo dùng nguyên bản", () => {
   assert.equal(x.qr, x.goc); assert.equal(x.qr, "https://me.momo.vn/abc"); assert.equal(x.noi, "Mã MoMo");
 });
 
+test("link mở BIDV mang theo nơi nhận và số tiền", () => {
+  const d = dot(), xem = (nhan: Nhan) => { const n = moBao(d, { t: "mo", ten: "Tí", mat: "ti", khoa: maNgau(24), nhan }, 1).nguoi; return xemDot(d, { t: "nhan", id: n.id }).toi!; };
+  assert.equal(xem({ kieu: "sdt", sdt: "0901234567" }).bidv, "https://dl.vietqr.io/pay?app=bidv&ba=0901234567@momo&am=20000&tn=Li%20xi%20Cau%20Ut");
+  assert.equal(xem({ kieu: "nh", bin: "970436", stk: "0011001234567" }).bidv, "https://dl.vietqr.io/pay?app=bidv&ba=0011001234567@vcb&am=20000&tn=Li%20xi%20Cau%20Ut");
+  assert.equal(xem({ kieu: "qr", qr: "https://me.momo.vn/abc" }).bidv, undefined, "không biết số tài khoản thì không có link");
+  assert.ok(!JSON.stringify(xemDot(d, { t: "khach" })).includes("dl.vietqr.io"), "khách không thấy link");
+});
+
 test("danh sách ngân hàng không trùng, không có MoMo", () => {
   const ds = [...HAY_DUNG, ...NGAN_HANG_KHAC].map(([b]) => b); assert.equal(new Set(ds).size, ds.length); assert.ok(ds.every((b) => /^\d{6}$/.test(b))); assert.ok(!ds.includes("971025"));
 });

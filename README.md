@@ -58,6 +58,8 @@ Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp đư�
   - **Mã MoMo**: đưa ảnh mã tải từ MoMo (Nhận tiền, Tải xuống), để người lì xì quét bằng app MoMo. Có nút dùng mã gốc nếu app không chịu mã đã gắn số tiền.
   - **Ngân hàng**: chọn ngân hàng, ghi số tài khoản.
 - Khi thử thì dùng hai tài khoản MoMo khác nhau, đừng tự chuyển cho chính mình.
+- Chuyển ngay trên điện thoại đang cầm: bấm **Chia sẻ mã**, chọn BIDV, rồi **Quét QR** ([hướng dẫn của BIDV](https://omni.bidv.com.vn/static/bidv/hdsd_mb/pages/hdsd-bidv-mb/hdsd.html?name=chia-se-anh-qr-thanh-toan)). Cách này không qua bên thứ ba.
+- Trên điện thoại, người lì xì có nút **Mở BIDV**, gửi kèm người nhận và số tiền. Nút này đi qua `dl.vietqr.io` của VietQR, nên khi bấm thì dịch vụ đó thấy số tài khoản và số tiền.
 - Người nhận bấm "Tôi nhận được tiền rồi" thì người lì xì thấy ngay. App không đọc được giao dịch MoMo, nên đây là lời báo của người nhận.
 - Chỗ nhận tiền chỉ người lì xì và chính chủ thấy. Dữ liệu tự xoá sau 7 ngày kể từ lần thay đổi cuối.
 - Mỗi chỗ nhận tiền được một bao. Mỗi bao ít nhất 2.000đ, chẵn nghìn, tối đa 50 bao và 50 triệu một đợt.

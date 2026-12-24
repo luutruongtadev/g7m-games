@@ -34,6 +34,10 @@ export function docSdt(x: unknown): string | null {
 
 export const qrTaiKhoan = (bin: string, stk: string) => dong([["00", "01"], ["01", "11"], ["38", ghep([["00", NAPAS], ["01", ghep([["00", bin], ["01", stk]])], ["02", "QRIBFTTA"]])], ["53", "704"], ["58", "VN"]]);
 
+/** Link mở app BIDV qua dịch vụ deeplink của VietQR. `noi` dạng "số tài khoản@mã ngắn".
+    Bên gọi phải thêm `&url=` (trang quay về). Thiếu nó thì dịch vụ chỉ mở app trống, không kèm người nhận và số tiền (đã đo, 12/2026). */
+export const linkBidv = (noi: string, tien: number, noiDung: string) => `https://dl.vietqr.io/pay?app=bidv&ba=${encodeURIComponent(noi).replace("%40", "@")}&am=${tien}&tn=${encodeURIComponent(boDau(noiDung).slice(0, 25))}`;
+
 /** Mã người nhận tự tải lên: phải là VietQR còn nguyên vẹn. */
 export function laVietQR(s: string): boolean {
   if (s.length > 400 || !/^[\x20-\x7e]+$/.test(s) || crc(s.slice(0, -4)) !== s.slice(-4).toUpperCase()) return false;

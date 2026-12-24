@@ -113,6 +113,8 @@ function BangChuyen({ ai, chu, dang, lam, nhac, dong }: { ai: XemNguoi; chu: str
   const [goc, setGoc] = useState(false);
   const nh = ai.quet === "ngan-hang", gan = !!ai.qr && ai.qr !== ai.goc, ma = goc ? ai.goc : ai.qr, so = tien(ai.so!);
   const chep = async (s: string, ten: string) => { try { await navigator.clipboard.writeText(s); nhac(`Chép ${ten} rồi`); } catch { nhac(`Máy này không chép được, ${ten} là ${s}`); } };
+  // Theo hướng dẫn của BIDV: chia sẻ ảnh QR sang SmartBanking, chọn Quét QR là tới màn hình chuyển tiền.
+  const chiaSe = <span className="mo-app">Bấm <b>Chia sẻ mã</b>, chọn BIDV rồi <b>Quét QR</b>. </span>;
   // Đã chuyển thì cất mã đi, để không lỡ tay chuyển hai lần.
   if (ai.chuyen) return (
     <BangTrong ten={ai.ten} dong={dong}>
@@ -128,18 +130,19 @@ function BangChuyen({ ai, chu, dang, lam, nhac, dong }: { ai: XemNguoi; chu: str
         <strong>{so}</strong>
         {ma ? <>
           <MaQR chu={ma} nhan={`Mã chuyển ${so} cho ${ai.ten}`} le={4} />
-          <p>{nh ? <><b>Quét bằng app ngân hàng</b> như BIDV. App MoMo không quét được mã này, chuyển bằng MoMo thì gõ số <b>{ai.noi?.slice(5)}</b>. Coi đúng tên người nhận nhé.</>
-            : gan && !goc ? <>{ai.soNhan && !ai.momo ? <b>{ai.noi} {ai.soNhan}. </b> : null}Quét bằng MoMo{ai.quet === "ca-hai" && " hoặc app ngân hàng"}. Coi đúng tên người nhận rồi hãy bấm chuyển.</>
+          <p>{nh ? <><b>Dùng app ngân hàng</b>, MoMo không quét được. {chiaSe}Coi đúng tên rồi hãy chuyển.</>
+            : gan && !goc ? <>{ai.soNhan && !ai.momo ? <b>{ai.noi} {ai.soNhan}. </b> : null}Quét bằng MoMo{ai.quet === "ca-hai" && " hoặc app ngân hàng"}. {ai.quet === "ca-hai" && chiaSe}Coi đúng tên rồi hãy chuyển.</>
               : <>Mã gốc của {ai.ten}, quét xong bạn tự nhập <b>{so}</b>.</>}</p>
           <div className="lx-hai">
             {gan && !nh && <button type="button" className="chu-nut" onClick={() => setGoc(!goc)}>{goc ? "Mã có sẵn tiền" : "Dùng mã gốc"}</button>}
-            {nh && <a className="chu-nut mo-app" href={MO_APP} onClick={() => void chep(ai.momo!, "số MoMo")}>Chép số, mở MoMo</a>}
+            {nh && <button type="button" className="chu-nut" onClick={() => chep(ai.momo!, "số MoMo")}>Chép {ai.noi?.slice(5)}</button>}
+            {ai.bidv && <a className="chu-nut mo-app" href={MO_APP}>Mở MoMo</a>}
           </div>
         </> : <p className="lx-cho">{ai.ten} chưa đưa chỗ nhận tiền. Nhắc {ai.ten} mở lại trang lì xì để gửi số MoMo, hoặc bạn đưa tiền mặt cũng được.</p>}
       </div>
       {ma && <div className="bang-nut">
-        <Nut kieu="phu" onClick={() => luuAnhMa(ma, [`${ai.ten}, ${so}`, nh ? "Quét bằng app ngân hàng" : `${chu} lì xì`], `li-xi-${ai.id}`).catch((e) => nhac((e as Error).message))}>Lưu ảnh mã</Nut>
-        {nh ? <Nut kieu="phu" onClick={() => chep(ai.momo!, "số MoMo")}>Chép số</Nut> : <a className="nut nut-phu mo-app" href={MO_APP}>Mở MoMo</a>}
+        <Nut kieu="phu" onClick={() => luuAnhMa(ma, [`${ai.ten}, ${so}`, nh ? "Quét bằng app ngân hàng" : `${chu} lì xì`], `li-xi-${ai.id}`).catch((e) => nhac((e as Error).message))}><span className="mo-app">Chia sẻ mã</span><span className="chi-may">Lưu ảnh mã</span></Nut>
+        {ai.bidv ? <a className="nut nut-phu mo-app lx-bidv" href={`${ai.bidv}&url=${encodeURIComponent(`${location.origin}/li-xi`)}`} target="_blank" rel="noopener noreferrer">Mở BIDV</a> : <a className="nut nut-phu mo-app" href={MO_APP}>Mở MoMo</a>}
       </div>}
       <Nut disabled={dang} onClick={async () => { if (await lam({ t: "chuyen", ai: ai.id, roi: true })) dong(); }}>Tôi chuyển rồi</Nut>
       <button type="button" className="chu-nut lx-thu" disabled={dang} onClick={async () => { if (await lam({ t: "thu", ai: ai.id })) dong(); }}>Không quen người này, lấy bao lại</button>
