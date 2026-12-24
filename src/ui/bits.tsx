@@ -64,11 +64,24 @@ export function BaiNho({ tay, heo }: { tay: string[]; heo?: boolean }) {
   return <span className="con-lai">{tay.map((l) => <i key={l} className={"rh".includes(l.slice(-1)) ? "do" : ""}>{heo && l[0] === "2" ? "heo" : l.slice(0, -1)}</i>)}</span>;
 }
 
-/** Cuối ván: ai cũng chia được ván mới, chủ chiếu có thêm nút đổi trò. */
+/** Cả nhà phải bấm sẵn sàng mới chia ván sau: những người đang cầm máy, và ai trong đó chưa bấm. */
+export function choSan(x: XemPhong) {
+  const ds = x.nguoi.filter((n) => !n.roi && !n.may && !n.vang), chua = ds.filter((n) => !x.sanSang.includes(n.id));
+  return { ds, chua, chiCho: ds.length > 1 && chua.length === 1 && chua[0].id === x.toi };
+}
+/** Cuối ván: ai cũng bấm sẵn sàng thì chia ván mới, chủ chiếu có thêm nút đổi trò. Chơi một mình với máy thì bấm là chia. */
 export function VanMoi({ chu }: { chu: string }) {
-  const { laChu, gui, dangGui } = usePhong();
-  const nut = <Nut disabled={dangGui} onClick={() => gui({ t: "van-moi" })}>{chu}</Nut>;
-  return laChu ? <div className="hai-nut"><Nut kieu="phu" disabled={dangGui} onClick={() => gui({ t: "ve-phong" })}>Đổi trò</Nut>{nut}</div> : nut;
+  const { x, toi, laChu, gui, dangGui } = usePhong(), { ds, chua, chiCho } = choSan(x), roi = x.sanSang.includes(toi.id);
+  useEffect(() => { if (chiCho) navigator.vibrate?.([60, 60, 60]); }, [chiCho]);
+  const nut = <Nut className={chiCho ? "cho-ban" : ""} disabled={dangGui || roi} onClick={() => gui({ t: "van-moi" })}>{ds.length < 2 ? chu : !roi ? "Sẵn sàng" : chua.length === 1 ? `Chờ ${chua[0].ten}` : chua.length ? `Chờ ${chua.length} người` : "Chia bài…"}</Nut>;
+  return (
+    <div className="van-moi">
+      {ds.length > 1 && <p className="san-sang" role="status" aria-label={chua.length ? `Chưa sẵn sàng: ${chua.map((n) => n.ten).join(", ")}` : "Cả nhà sẵn sàng"}>
+        {ds.map((n) => <span key={n.id} className={chua.includes(n) ? "" : "da-san"}><MatNguoi ai={n.mat} /><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" /><path d="M5.500 10.500L8.700 13.700L14.500 7" /></svg></span>)}
+      </p>}
+      {laChu ? <div className="hai-nut"><Nut kieu="phu" disabled={dangGui} onClick={() => gui({ t: "ve-phong" })}>Đổi trò</Nut>{nut}</div> : nut}
+    </div>
+  );
 }
 
 /** Số đợt lì xì trong chiếu mà máy này chưa hái. */

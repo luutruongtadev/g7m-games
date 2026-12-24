@@ -38,6 +38,8 @@ Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp đư�
 
 Mỗi chiếu chứa đúng số người tối đa của trò đang chọn: tiến lên 4, cát tê 6, xì dách, bầu cua và lô tô 8. Chiếu có máy thì người thật vào sẽ thế chỗ máy. Đổi sang trò ít chỗ hơn thì máy rời trước, còn dư người thì chủ chiếu phải mời bớt ra.
 
+**Hết ván** thì ai cũng bấm "Sẵn sàng" mới chia ván sau. Ghế do máy chơi thì khỏi bấm, ai tắt điện thoại quá 25 giây hoặc bỏ về thì khỏi chờ.
+
 **Tiến lên miền Nam**, 2 đến 4 người.
 
 - Ván đầu ai có lá nhỏ nhất đi trước và phải đánh kèm lá đó. Các ván sau người tới nhất đi trước.

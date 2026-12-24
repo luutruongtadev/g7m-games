@@ -62,8 +62,15 @@ export function vaoPhong(p: Phong, hoSo: HoSo, now: number, mang?: string): Nguo
 }
 
 function chiaVan(p: Phong, now: number) {
-  bopCho(p, p.tro, now);
+  bopCho(p, p.tro, now); delete p.sanSang;
   if (p.tro === "tien-len") chiaTienLen(p, now); else if (p.tro === "cat-te") chiaCatTe(p, now); else if (p.tro === "xi-dach") moXiDach(p, now); else if (p.tro === "lo-to") moLoTo(p, now); else moBauCua(p, now);
+}
+/** Người phải bấm sẵn sàng: người thật còn cầm máy. Máy lúc nào cũng sẵn sàng, ai tắt máy hay bỏ về thì khỏi chờ. */
+const phaiSan = (p: Phong, now: number) => conChoi(p).filter((n) => !n.may && !vang(n, now));
+/** Cả nhà sẵn sàng hết chưa. Kết quả luôn hiện ít nhất 3 giây. */
+function duSan(p: Phong, now: number) {
+  const ds = phaiSan(p, now);
+  return ds.length > 0 && ds.every((n) => p.sanSang?.includes(n.id)) && now - lucXong(p) >= 3_000;
 }
 const xongVan = (p: Phong) => !!p.ban && (p.ban.giaiDoan === "het" || p.ban.giaiDoan === "mo");
 const lucXong = (p: Phong) => (p.ban?.tro === "bau-cua" ? p.ban.tu : p.ban?.hetLuc ?? 0);
@@ -79,7 +86,7 @@ function doiChu(p: Phong, now: number) {
   const moi = conChoi(p).find((n) => !n.may && !vang(n, now));
   if (moi && moi.id !== p.chu) { p.chu = moi.id; bao(p, `${moi.ten} giữ chiếu`, now, moi.id); }
 }
-function veSanh(p: Phong) { if (p.ban?.tro === "lo-to") traVe(p, p.ban); p.ban = null; }
+function veSanh(p: Phong) { if (p.ban?.tro === "lo-to") traVe(p, p.ban); p.ban = null; delete p.sanSang; }
 
 const lay = <T extends Tro>(p: Phong, tro: T) => (p.ban?.tro === tro ? p.ban : sai("Ván này xong rồi.")) as Extract<NonNullable<Phong["ban"]>, { tro: T }>;
 
@@ -105,8 +112,11 @@ export function xuLy(p: Phong, ai: string, h: Hanh, now: number) {
     case "ve-phong": chu(); return veSanh(p);
     case "van-moi":
       if (!xongVan(p)) sai("Ván này chưa xong.");
-      if (now - lucXong(p) < 3_000) sai("Chờ chút, để cả nhà xem kết quả.");
-      return chiaVan(p, now);
+      // Bấm đúp ở ván trước mà ván này vừa chia đã xong (tới trắng) thì không tính.
+      if (now - lucXong(p) < 800 || p.sanSang?.includes(ai)) return;
+      p.sanSang = [...p.sanSang ?? [], ai];
+      if (duSan(p, now)) chiaVan(p, now);
+      return;
     case "nhuong-cai": if (p.ban && !xongVan(p) && p.ban.giaiDoan !== "dat") sai("Xong ván rồi hãy nhường cái."); if (p.nho.cai !== ai && p.chu !== ai) sai("Bạn đâu có làm cái."); nhuongCai(p, now); bao(p, `${tim(p, p.nho.cai!).ten} làm cái`, now, p.nho.cai); if (p.ban && !xongVan(p)) chiaVan(p, now); return;
     case "cuon-chieu": chu(); veSanh(p); p.dong = true; return;
     case "tl-danh": return danhTienLen(p, lay(p, "tien-len"), ai, Array.isArray(h.la) ? h.la.map(String) : [], now);
@@ -143,6 +153,11 @@ export function nhip(p: Phong, now: number): boolean {
   if (!chu || chu.roi || (now - chu.luc > 90_000 && !chu.may)) { const cu = p.chu; doiChu(p, now); if (p.chu !== cu) return true; }
   const b = p.ban;
   if (!b) return false;
+  // Người cuối cùng còn chờ mà tắt máy hay bỏ về thì chia luôn, khỏi ai phải bấm lại.
+  if (xongVan(p) && duSan(p, now)) {
+    try { chiaVan(p, now); } catch (e) { if (!(e instanceof LoiLuat)) throw e; delete p.sanSang; bao(p, e.message, now); }
+    return true;
+  }
   return b.tro === "tien-len" ? nhipTienLen(p, b, now) : b.tro === "cat-te" ? nhipCatTe(p, b, now) : b.tro === "xi-dach" ? nhipXiDach(p, b, now) : b.tro === "lo-to" ? nhipLoTo(p, b, now) : nhipBauCua(p, b, now);
 }
 
@@ -165,13 +180,13 @@ export type XemBC = Omit<BanBauCua, "tu"> & { han: number };
 export type XemBan = XemTL | XemCT | XemXD | XemLT | XemBC;
 export type XemPhong = {
   v: number; luc: number; ma: string; ten: string; chu: string; toi: string; nguoi: NguoiXem[]; tro: Tro; cuoc: number; khoa: boolean; dong: boolean; soVan: number;
-  cai: string | null; ban: XemBan | null; liXi: TreoLiXi[]; tin: Phong["tin"];
+  cai: string | null; ban: XemBan | null; liXi: TreoLiXi[]; tin: Phong["tin"]; sanSang: string[];
 };
 
 export function xem(p: Phong, toi: string, now: number): XemPhong {
   const mangChu = p.nguoi.find((n) => n.id === p.chu)?.mang;
   return {
-    v: p.v, luc: now, ma: p.ma, ten: p.ten, chu: p.chu, toi, tro: p.tro, cuoc: p.cuoc, khoa: p.khoa, dong: p.dong, soVan: p.soVan, cai: p.nho.cai ?? null, tin: p.tin,
+    v: p.v, luc: now, ma: p.ma, ten: p.ten, chu: p.chu, toi, tro: p.tro, cuoc: p.cuoc, khoa: p.khoa, dong: p.dong, soVan: p.soVan, cai: p.nho.cai ?? null, tin: p.tin, sanSang: p.sanSang ?? [],
     nguoi: p.nguoi.map((n) => ({ id: n.id, ten: n.ten, mat: n.mat, dep: n.dep, mau: n.mau, hat: n.hat, lai: n.lai, may: !!n.may, vang: vang(n, now), roi: !!n.roi, xa: !!mangChu && !!n.mang && n.mang !== mangChu, dem: n.dem })),
     liXi: p.liXi ?? [],
     ban: p.ban && xemBan(p, toi, now),

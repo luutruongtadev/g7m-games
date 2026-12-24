@@ -1,10 +1,11 @@
 "use client";
+import { useEffect } from "react";
 import { MatNguoi } from "@/art/nguoi";
 import type { Kenh } from "@/client/kenh";
 import { PhongProvider, usePhong } from "@/client/phong-ctx";
 import { useUngDung } from "@/client/ung-dung";
 import type { XemBC, XemCT, XemLT, XemTL, XemXD } from "@/game/phong";
-import { ManHinh, Nut } from "@/ui/bits";
+import { choSan, ManHinh, Nut } from "@/ui/bits";
 import { BauCua } from "./bau-cua";
 import { CatTe } from "./cat-te";
 import { KetSo } from "./ket-so";
@@ -30,7 +31,10 @@ export function Chieu({ kenh, cucBo, roi, boGhe, ma }: { kenh: Kenh; cucBo: bool
 }
 
 function TrongChieu() {
-  const { x, nhin } = usePhong();
+  const { x, nhin, nhacNho } = usePhong();
+  // Đang coi lì xì mà cả nhà chỉ còn chờ mình thì nhắc một tiếng.
+  const nho = nhin !== "ban" && x.sanSang.length > 0 && choSan(x).chiCho;
+  useEffect(() => { if (nho) nhacNho("Cả nhà chờ bạn sẵn sàng ván mới"); }, [nho, nhacNho]);
   if (x.dong || nhin === "so") return <KetSo />;
   if (nhin === "hai") return <LiXiTrongChieu />;
   const b = x.ban;

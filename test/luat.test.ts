@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TOI_DA } from "@/game/kieu";
 import { BO_BAI, xao } from "@/game/chung";
-import type { BanCatTe, BanLoTo, BanTienLen, BanXiDach, Phong, Tro } from "@/game/kieu";
+import type { BanCatTe, BanLoTo, BanTienLen, BanXiDach, BanBauCua, Phong, Tro } from "@/game/kieu";
 import { boTienLen, chanDuoc, chiaTienLen, danhTienLen, lietKe, nhanBo, tenBo, toiTrang } from "@/game/tien-len";
 import { chiaXiDach, diem, loai, soBai } from "@/game/xi-dach";
 import { chiaCatTe, danhCatTe, lonNhat, mayCatTe, nhipCatTe, soTung, toiTrangCT } from "@/game/cat-te";
@@ -308,8 +308,31 @@ test("người thật vào thì máy nhường ghế, đang dở ván cũng đư
     const me = vaoPhong(p, hs("Mẹ 9"), now), con = () => p.nguoi.filter((n) => !n.roi); assert.equal(con().length, TOI_DA[tro]); assert.ok(con().some((n) => n.id === me.id)); assert.match(p.tin.at(-1)!.chu, /Mẹ 9 vào thế /);
     for (let i = 0; i < 3_000 && p.ban && p.ban.giaiDoan !== "het" && p.ban.giaiDoan !== "mo"; i++) { now += 900; for (const n of con()) n.luc = now; nhip(p, now); if (p.ban?.tro === "lo-to" && p.ban.keu === toi) try { xuLy(p, toi, { t: "lt-keu" }, now); } catch { /* chưa tới lúc kêu */ } }
     assert.ok(p.ban && ["het", "mo"].includes(p.ban.giaiDoan), `${tro} xong ván`); assert.equal(p.nguoi.reduce((a, n) => a + n.lai, 0), 0, `${tro} cân hạt`);
-    xuLy(p, toi, { t: "van-moi" }, (now += 9_000)); const b = p.ban!; if ("ghe" in b) { assert.ok([...b.ghe, ..."cai" in b ? [b.cai] : []].includes(me.id), `${tro}: ván sau Mẹ có bài`); assert.ok(b.ghe.every((id) => !p.nguoi.find((n) => n.id === id)!.roi)); }
+    now += 9_000; for (const n of p.nguoi) n.luc = now; const cu = p.soVan; xuLy(p, toi, { t: "van-moi" }, now); assert.equal(p.soVan, cu, `${tro}: Mẹ chưa sẵn sàng thì chưa chia`); xuLy(p, me.id, { t: "van-moi" }, now); assert.equal(p.soVan, cu + 1); const b = p.ban!; if ("ghe" in b) { assert.ok([...b.ghe, ..."cai" in b ? [b.cai] : []].includes(me.id), `${tro}: ván sau Mẹ có bài`); assert.ok(b.ghe.every((id) => !p.nguoi.find((n) => n.id === id)!.roi)); }
   }
+});
+
+/** Ba người thật và một máy, ván đầu vừa xong lúc `xong`. */
+function hetVan() {
+  const { p, toi } = phong(1, "bau-cua"), me = vaoPhong(p, hs("Mẹ 9"), 0).id, ti = vaoPhong(p, hs("Tí 9"), 0).id; const co = (now: number, ...ds: string[]) => { for (const n of p.nguoi) if (ds.includes(n.id)) n.luc = now; };
+  let now = 0; xuLy(p, toi, { t: "bat-dau" }, now); assert.throws(() => xuLy(p, me, { t: "van-moi" }, now), /chưa xong/);
+  while (p.ban!.giaiDoan !== "mo") { now += 1_000; co(now, toi, me, ti); if (p.ban!.giaiDoan === "dat") for (const id of [me, ti]) if (id !== (p.ban as BanBauCua).cai) xuLy(p, id, { t: "bc-xong" }, now); nhip(p, now); if (p.ban!.giaiDoan === "dat" && now > 6_000) xuLy(p, (p.ban as BanBauCua).cai, { t: "bc-xoc" }, now); }
+  return { p, toi, me, ti, co, xong: now };
+}
+
+test("hết ván: ai cũng sẵn sàng mới chia ván mới", () => {
+  { const { p, toi, me, ti, co, xong } = hetVan(); const now = xong + 5_000; co(now, toi, me, ti);
+    xuLy(p, me, { t: "van-moi" }, now); xuLy(p, me, { t: "van-moi" }, now); assert.deepEqual(p.sanSang, [me], "bấm hai lần vẫn tính một"); assert.equal(nhip(p, now), false); assert.equal(p.soVan, 1);
+    xuLy(p, toi, { t: "van-moi" }, now); assert.equal(p.soVan, 1, "chủ chiếu bấm cũng phải chờ"); assert.deepEqual(xem(p, ti, now).sanSang, [me, toi]);
+    xuLy(p, ti, { t: "van-moi" }, now); assert.equal(p.soVan, 2); assert.equal(p.ban!.giaiDoan, "dat"); assert.deepEqual(xem(p, ti, now).sanSang, [], "ván mới thì bấm lại từ đầu"); }
+  { const { p, toi, me, ti, co, xong } = hetVan(); xuLy(p, me, { t: "van-moi" }, xong + 500); assert.equal(p.sanSang, undefined, "bấm dính từ ván trước thì không tính");
+    for (const id of [toi, me, ti]) xuLy(p, id, { t: "van-moi" }, xong + 1_000); assert.equal(p.soVan, 1, "kết quả hiện ít nhất 3 giây"); co(xong + 3_000, toi, me, ti); assert.equal(nhip(p, xong + 2_900), false); assert.ok(nhip(p, xong + 3_000)); assert.equal(p.soVan, 2); }
+  { const { p, toi, me, ti, co, xong } = hetVan(); let now = xong + 5_000; for (const id of [toi, me]) xuLy(p, id, { t: "van-moi" }, now); now += 20_000; co(now, toi, me); assert.equal(nhip(p, now), false, "Tí mới im 20 giây thì còn chờ");
+    now += 10_000; co(now, toi, me); assert.ok(nhip(p, now), "Tí tắt máy thì khỏi chờ"); assert.equal(p.soVan, 2); assert.ok(p.nguoi.some((n) => n.id === ti && !n.roi)); }
+  { const { p, toi, me, ti, co, xong } = hetVan(); const now = xong + 5_000; co(now, toi, me, ti); for (const id of [toi, me]) xuLy(p, id, { t: "van-moi" }, now); xuLy(p, ti, { t: "roi" }, now); assert.ok(nhip(p, now), "Tí bỏ về thì chia luôn"); assert.equal(p.soVan, 2); }
+  { const { p, toi, me, co, ti, xong } = hetVan(); const now = xong + 5_000; co(now, toi, me, ti); xuLy(p, me, { t: "van-moi" }, now); xuLy(p, toi, { t: "ve-phong" }, now); assert.equal(p.sanSang, undefined, "đổi trò thì bỏ hết"); assert.equal(nhip(p, now), false); }
+  { const { p, toi } = phong(0, "bau-cua"), me = vaoPhong(p, hs("Mẹ 9"), 0).id; xuLy(p, toi, { t: "bat-dau" }, 0); xuLy(p, me, { t: "bc-dat", con: "cua", so: 5 }, 0); xuLy(p, me, { t: "bc-xong" }, 0); xuLy(p, toi, { t: "bc-xoc" }, 0); nhip(p, 3_000);
+    xuLy(p, toi, { t: "van-moi" }, 8_000); xuLy(p, me, { t: "roi" }, 8_000); assert.ok(nhip(p, 8_000)); assert.equal(p.soVan, 1); assert.match(p.tin.at(-1)!.chu, /ít nhất 2 người/, "còn một mình thì báo, không treo"); assert.equal(nhip(p, 8_100), false); }
 });
 
 test("đổi sang trò ít chỗ hơn: bớt máy, dư người thật thì báo", () => {
@@ -383,7 +406,7 @@ test("xì dách tám người thật cùng rút và nặn: lúc nào cũng đủ
   const { p, toi } = phong(0, "xi-dach"); for (let i = 1; i < 8; i++) vaoPhong(p, { ten: `N${i}`, mat: "me", dep: "lao" }, 0);
   const dem = demBai(); let rut = 0, now = 0;
   for (let van = 0; van < 400; van++) {
-    now += 10_000; for (const n of p.nguoi) n.luc = now; xuLy(p, toi, { t: van ? "van-moi" : "bat-dau" }, now); const x = p.ban as BanXiDach; xuLy(p, x.cai, { t: "xd-chia" }, now); dem(x);
+    now += 10_000; for (const n of p.nguoi) n.luc = now; if (van) for (const n of p.nguoi) xuLy(p, n.id, { t: "van-moi" }, now); else xuLy(p, toi, { t: "bat-dau" }, now); const x = p.ban as BanXiDach; xuLy(p, x.cai, { t: "xd-chia" }, now); dem(x);
     for (let v = 0; v < 6 && x.giaiDoan !== "het"; v++) for (const id of [...x.ghe, x.cai]) {
       if (p.ban!.giaiDoan === "het" || (id === x.cai ? x.giaiDoan !== "cai" : x.xong.includes(id) || x.giaiDoan !== "rut")) continue;
       if (x.tay[id].length < 5 && diem(x.tay[id]) < 20) { xuLy(p, id, { t: "xd-rut" }, now); rut++; dem(x); assert.throws(() => xuLy(p, id, { t: "xd-rut" }, now)); xuLy(p, id, { t: "xd-nan" }, now); }

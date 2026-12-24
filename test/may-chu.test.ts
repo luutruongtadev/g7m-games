@@ -57,6 +57,16 @@ function bo(ten: string) {
     assert.ok(!JSON.stringify(a).includes(me.khoa));
   });
 
+  test(`${ten}: cả nhà bấm sẵn sàng cùng lúc thì chỉ chia một ván`, async () => {
+    const ut = await tao("bau-cua"), con = (await Promise.all(["Ba", "Mẹ", "Tí"].map((t) => vao(ut.ma, t)))).map((r) => r.d), nha = [ut, ...con];
+    await lam(ut, { t: "bat-dau" }); await lam(con[0], { t: "bc-dat", con: "cua", so: 5 }); await lam(ut, { t: "bc-xoc" });
+    for (let i = 0; i < 40 && (await xem(ut)).d.xem!.ban!.giaiDoan !== "mo"; i++) await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => setTimeout(r, 900)); const kq = await Promise.all(nha.map((g) => lam(g, { t: "van-moi" }))); assert.ok(kq.every((r) => r.s === 200));
+    let x = (await xem(ut)).d.xem!; assert.equal(x.soVan, 1); assert.equal(new Set(x.sanSang).size, 4);
+    for (let i = 0; i < 40 && x.soVan === 1; i++) { await new Promise((r) => setTimeout(r, 100)); x = (await Promise.all(nha.map((g) => xem(g))))[0].d.xem!; }
+    assert.equal(x.soVan, 2); assert.equal(x.ban!.giaiDoan, "dat"); assert.deepEqual(x.sanSang, []);
+  });
+
   test(`${ten}: bảy người bấm đúp nút rút cùng lúc, không ai trùng lá ai`, async () => {
     const ut = await tao("xi-dach"), con = (await Promise.all(["Ba", "Mẹ", "Hai", "Tí", "Na", "Ông", "Bà"].map((t) => vao(ut.ma, t)))).map((r) => r.d);
     type Ban = { tay: Record<string, string[] | null>; giaiDoan: string; soLa: Record<string, number> };
