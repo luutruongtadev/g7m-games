@@ -1,0 +1,12 @@
+/* Trang duyệt: máy rộng xem cả bộ, điện thoại xem từng màn */
+.duyet { min-height: 100%; background: #fff; color: var(--muc); }
+.duyet-rong { padding: 36px max(24px, 4vw) 64px; }
+.duyet-rong > h1 { font: 900 clamp(40px, 5vw, 64px)/1.05 var(--chu-to); } .duyet-rong > p { max-width: 62ch; margin: 8px 0 32px; }
+.luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(304px, 1fr)); gap: 44px 32px; justify-items: center; }
+.o-may { width: 304.2px; } .may { width: 390px; height: 844px; zoom: .78; border-radius: 44px; overflow: hidden; box-shadow: 0 0 0 9px var(--muc); }
+.o-may h2 { font: 800 25px/1.15 var(--chu-to); margin: 22px 0 2px; } .o-may p { font-size: 15px; } .o-may .chu-nut { padding: 0; }
+.duyet-hep { display: none; }
+@media (max-width: 759px) {
+  .duyet, .duyet-hep { height: 100%; } .duyet-rong { display: none; } .duyet-hep { display: flex; flex-direction: column; } .duyet-hep .app { flex: 1; min-height: 0; width: 100%; }
+  .thanh-duyet { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; background: var(--muc); color: #fff; font-size: 14px; font-weight: 600; padding-top: var(--an-tren); --an: 0; } .thanh-duyet button { height: 44px; font-size: 24px; } .duyet-hep .man { --an-tren: 0px; }
+}
