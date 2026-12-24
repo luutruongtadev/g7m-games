@@ -38,7 +38,7 @@ export const qrTaiKhoan = (bin: string, stk: string) => dong([["00", "01"], ["01
 export function laVietQR(s: string): boolean {
   if (s.length > 400 || !/^[\x20-\x7e]+$/.test(s) || crc(s.slice(0, -4)) !== s.slice(-4).toUpperCase()) return false;
   const nhan = tach(s)?.find(([k]) => k === "38");
-  return !!nhan && !!tach(nhan[1])?.some(([k, v]) => k === "00" && v === NAPAS) && /^\d{6}:\w+$/.test(taiKhoan(s));
+  return !!nhan && !!tach(nhan[1])?.some(([k, v]) => k === "00" && v === NAPAS) && /^(\d{6}:\w+|momo:MOMOW2W\w+)$/.test(taiKhoan(s));
 }
 
 /** Mã riêng của MoMo, không theo VietQR: dùng nguyên bản, không gắn số tiền vào được. */
@@ -48,10 +48,12 @@ export function laMaMomo(s: string): boolean {
   try { const u = new URL(s); return u.protocol === "https:" && /(^|\.)momo\.vn$/.test(u.hostname); } catch { return false; }
 }
 
-/** Tài khoản sẽ nhận tiền trong một mã VietQR, dạng "mã ngân hàng:số tài khoản". */
+/** Tài khoản sẽ nhận tiền trong một mã VietQR, dạng "mã ngân hàng:số tài khoản".
+    MoMo còn một loại mã chỉ dùng trong MoMo: ngân hàng và số tài khoản để trống, chỉ có mã tham chiếu. Loại đó trả về "momo:mã tham chiếu". */
 export function taiKhoan(qr: string): string {
   const lay = (s: string, k: string) => tach(s)?.find(([x]) => x === k)?.[1] ?? "", b = lay(lay(qr, "38"), "01");
-  return `${lay(b, "00")}:${lay(b, "01")}`;
+  const bin = lay(b, "00"), stk = lay(b, "01");
+  return bin || stk ? `${bin}:${stk}` : `momo:${lay(lay(qr, "62"), "05")}`;
 }
 
 /** Gắn số tiền và nội dung vào một mã VietQR, thay luôn số tiền cũ nếu có. */

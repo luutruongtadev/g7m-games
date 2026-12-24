@@ -97,6 +97,18 @@ test("mã MoMo thật: tài khoản là số điện thoại, giữ nguyên mã 
   assert.throws(() => mo(d, "Tí 2", "0901234567"), /có bao rồi/, "đưa ảnh rồi đưa số thì vẫn là một người");
 });
 
+test("mã chỉ dùng trong MoMo: không có số tài khoản, chỉ có mã tham chiếu", () => {
+  // Cùng cấu trúc với mã tải từ MoMo, mã tham chiếu là giả.
+  const lam = (ref: string) => { const t = `00020101021138380010A0000007270108000001000208QRIBFTTA53037045802VN62450515MOMOW2W${ref}0622E-0aB1cD2eF3gH4iJ5kL6m6304`; return t + crc(t); };
+  const that = lam("12345678"); assert.ok(laVietQR(that)); assert.equal(taiKhoan(that), "momo:MOMOW2W12345678");
+  const g = ganTien(that, 15_000, "Lì xì"); assert.ok(laVietQR(g)); assert.ok(g.includes("5405150005802VN")); assert.equal(taiKhoan(g), taiKhoan(that));
+  const d = dot(), m = (ten: string, qr: string) => moBao(d, { t: "mo", ten, mat: "ti", khoa: maNgau(24), nhan: { kieu: "qr", qr } }, 1).nguoi, a = m("Tí", that), x = xemDot(d, { t: "nhan", id: a.id }).toi!;
+  assert.equal(x.noi, "Mã MoMo"); assert.ok(x.chiMomo); assert.equal(x.momo, undefined); assert.equal(x.goc, that);
+  assert.throws(() => m("Tí 2", that), /có bao rồi/); m("Na", lam("87654321"));
+  // Không có tài khoản lẫn mã tham chiếu thì không biết tiền về đâu.
+  const rong = "00020101021138380010A000000727010800000100" + "0208QRIBFTTA53037045802VN6304"; assert.ok(!laVietQR(rong + crc(rong)));
+});
+
 test("mã riêng của MoMo dùng nguyên bản", () => {
   for (const s of ["2|99|0901234567|TEN||0|0|0||transfer_myqr", "https://me.momo.vn/abc", "https://momo.vn/x"]) assert.ok(laMaMomo(s), s);
   for (const s of ["", "http://me.momo.vn/a", "https://momo.vn.xau.com", "https://xaumomo.vn", "javascript:alert(1)", "2|99|abc|"]) assert.ok(!laMaMomo(s), s);

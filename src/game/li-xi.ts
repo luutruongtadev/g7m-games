@@ -74,7 +74,7 @@ function trung(d: DotLiXi, n: Nhan, tru?: string) {
 function tenNoi(n: Nhan): string {
   if (n.kieu === "sdt") return `MoMo ${n.sdt.replace(/(\d{4})(\d{3})(\d+)/, "$1 $2 $3")}`;
   const [bin, stk] = n.kieu === "nh" ? [n.bin, n.stk] : laVietQR(n.qr) ? taiKhoan(n.qr).split(":") : [BIN_MOMO, ""];
-  return bin === BIN_MOMO || stk.startsWith("99MM") ? "Mã MoMo" : tenNganHang(bin) ?? "Mã ngân hàng";
+  return bin === BIN_MOMO || bin === "momo" || stk.startsWith("99MM") ? "Mã MoMo" : tenNganHang(bin) ?? "Mã ngân hàng";
 }
 
 /** Mở một bao. Gửi lại cùng `khoa` (mạng chập chờn) thì trả đúng bao đã mở, không tốn bao mới. */
@@ -123,7 +123,7 @@ export function xuLyLiXi(d: DotLiXi, vai: Vai, h: Exclude<HanhLiXi, { t: "mo" }>
 }
 
 /** `qr`: mã đã gắn số tiền. `goc`: mã y nguyên người nhận đưa, dùng khi app không chịu mã đã gắn. Bằng nhau nghĩa là không gắn được. */
-export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; daToi: boolean; noi?: string; soNhan?: string; /** Số MoMo, để mở app chuyển thẳng. */ momo?: string; qr?: string; goc?: string };
+export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; daToi: boolean; noi?: string; soNhan?: string; /** Số MoMo, để mở app chuyển thẳng. */ momo?: string; /** Mã chỉ quét được bằng MoMo, app ngân hàng không đọc. */ chiMomo?: boolean; qr?: string; goc?: string };
 export type XemDot = {
   v: number; ma: string; ten: string; mat: Mat; mau: MauBao; loi: string; so: number; con: number; hen: boolean; dong: boolean;
   vai: Vai["t"]; toi: XemNguoi | null; nguoi: XemNguoi[]; tong: number | null; daChuyen: number | null;
@@ -138,7 +138,7 @@ export function xemDot(d: DotLiXi, vai: Vai): XemDot {
     if (h.kieu === "sdt") return { ...x, noi: tenNoi(h), soNhan: h.sdt, momo: h.sdt };
     const goc = h.kieu === "nh" ? qrTaiKhoan(h.bin, h.stk) : h.qr;
     const [bin, stk] = laVietQR(goc) ? taiKhoan(goc).split(":") : ["", ""], momo = (bin === BIN_MOMO && docSdt(stk)) || undefined;
-    return { ...x, noi: tenNoi(h), soNhan: h.kieu === "nh" ? h.stk : momo, momo, goc, qr: laVietQR(goc) ? ganTien(goc, n.so, `Li xi ${d.ten}`) : goc };
+    return { ...x, noi: tenNoi(h), soNhan: h.kieu === "nh" ? h.stk : momo, momo, chiMomo: !laVietQR(goc) || bin === "momo", goc, qr: laVietQR(goc) ? ganTien(goc, n.so, `Li xi ${d.ten}`) : goc };
   };
   const toi = vai.t === "nhan" ? d.nguoi.find((n) => n.id === vai.id) : undefined;
   return {

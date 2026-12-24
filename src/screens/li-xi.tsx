@@ -129,7 +129,7 @@ function BangChuyen({ ai, chu, dang, lam, nhac, dong }: { ai: XemNguoi; chu: str
         <strong>{so}</strong>
         {ma ? <>
           <MaQR chu={ma} nhan={`Mã chuyển ${so} cho ${ai.ten}`} le={4} />
-          <p>{gan && !goc ? <>{ai.soNhan && !ai.momo ? <b>{ai.noi} {ai.soNhan}. </b> : null}Quét bằng MoMo hoặc app ngân hàng. Coi đúng tên người nhận rồi hãy bấm chuyển.</>
+          <p>{gan && !goc ? <>{ai.soNhan && !ai.momo ? <b>{ai.noi} {ai.soNhan}. </b> : null}Quét bằng MoMo{!ai.chiMomo && " hoặc app ngân hàng"}. Coi đúng tên người nhận rồi hãy bấm chuyển.</>
               : <>Mã gốc của {ai.ten}, quét xong bạn tự nhập <b>{so}</b>.</>}</p>
           <div className="lx-hai">
             {gan && <button type="button" className="chu-nut" onClick={() => setGoc(!goc)}>{goc ? "Mã có sẵn tiền" : "Dùng mã gốc"}</button>}
