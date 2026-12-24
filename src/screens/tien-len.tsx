@@ -5,6 +5,7 @@ import { MatNguoi } from "@/art/nguoi";
 import { usePhong } from "@/client/phong-ctx";
 import type { XemTL } from "@/game/phong";
 import { chanDuoc, GIAY_LUOT, lietKe, nhanBo, tenBo } from "@/game/tien-len";
+import { ChoXong, VuaToi } from "./toi-nhat";
 import { BaiNho, DongHo, Ghe, ManHinh, Nut, SoHat, Thanh, VanMoi } from "@/ui/bits";
 
 let daNhac = false;
@@ -20,6 +21,15 @@ export function TienLen({ b }: { b: XemTL }) {
   const vong = ngoi >= 0 ? b.ghe.map((_, k) => b.ghe[(ngoi + k + 1) % b.ghe.length]).slice(0, -1) : b.ghe;
   const [trai, tren, phai, duoi] = vong.length === 1 ? [null, vong[0]] : vong.length === 2 ? [vong[0], null, vong[1]] : vong;
   const luotToi = b.luot === toi.id && !het;
+  // Có người vừa hết bài thì diễn một chút, kể cả khi ván xong ngay lúc đó: bảng kết quả chờ diễn xong mới hiện.
+  const hang = b.xong.indexOf(toi.id);
+  const [soXong, setSoXong] = useState(b.xong.length);
+  const [vua, setVua] = useState<{ ai: string; hang: number } | null>(null);
+  if (b.xong.length !== soXong) {
+    setSoXong(b.xong.length);
+    if (hang >= soXong && (hang === 0 || !het)) setVua({ ai: toi.id, hang }); else if (soXong === 0 && !het) setVua({ ai: b.xong[0], hang: 0 });
+  }
+  useEffect(() => { if (!vua) return; if (vua.ai === toi.id) navigator.vibrate?.(vua.hang ? 60 : [40, 50, 160]); const t = setTimeout(() => setVua(null), 2_400); return () => clearTimeout(t); }, [vua, toi.id]);
   useEffect(() => { if (luotToi) navigator.vibrate?.(60); }, [luotToi]);
 
   const dangChon = chon.filter((l) => tay.includes(l));
@@ -32,7 +42,7 @@ export function TienLen({ b }: { b: XemTL }) {
 
   const ghe = (id: string | null | undefined) => id && (
     <Ghe n={ai(id)} la={b.soLa[id]} dang={b.luot === id} phu={
-      b.xong.includes(id) ? ["Tới rồi!", "Về nhì", "Về ba"][b.xong.indexOf(id)] : b.cong.includes(id) ? "Cóng" : b.soLa[id] === 1 ? <strong>Báo 1 lá!</strong>
+      b.xong.includes(id) ? ["Tới nhất", "Về nhì", "Về ba"][b.xong.indexOf(id)] : b.cong.includes(id) ? "Cóng" : b.soLa[id] === 1 ? <strong>Báo 1 lá!</strong>
         : `${b.soLa[id]} lá${ai(id).vang ? ", đang vắng" : b.boLuot.includes(id) ? ", bỏ lượt" : b.ban?.ai === id ? ", vừa đánh" : ""}`} />
   );
   return (
@@ -50,7 +60,7 @@ export function TienLen({ b }: { b: XemTL }) {
           </div>
           <div>{ghe(phai)}</div>
         </div>
-        {ngoi >= 0 ? <>
+        {hang >= 0 && !tay.length ? <ChoXong b={b} hang={hang} dangDien={vua?.ai === toi.id} /> : ngoi >= 0 ? <>
           <div className="tl-luot">
             <Nut kieu="phu" disabled={!luotToi || !cu || dangGui} onClick={async () => { if (await gui({ t: "tl-bo" })) setChon([]); }}>Bỏ lượt</Nut>
             <div>
@@ -64,7 +74,8 @@ export function TienLen({ b }: { b: XemTL }) {
             {tay.map((l) => <button key={l} type="button" aria-pressed={chon.includes(l)} onClick={() => setChon((c) => (c.includes(l) ? c.filter((y) => y !== l) : [...c, l]))}><LaBai la={la(l)} /></button>)}
           </div>
         </> : <div className="tl-xem">{ghe(duoi)}<p>Ván này chia bài rồi, ván sau bạn vô nhé.</p></div>}
-        {het && b.ket && (
+        {vua && <VuaToi key={vua.ai} {...vua} />}
+        {het && b.ket && !vua && (
           <div className="phu-kin tl-ket" role="dialog" aria-label="Kết quả ván">
             <h2>{b.ket.trang ? `${ten(b.ket.trang.ai)} tới trắng, ${b.ket.trang.ten}!` : `${ten(b.ket.hang[0])} tới nhất!`}</h2>
             <ol>
