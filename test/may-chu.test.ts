@@ -57,6 +57,22 @@ function bo(ten: string) {
     assert.ok(!JSON.stringify(a).includes(me.khoa));
   });
 
+  test(`${ten}: bảy người bấm đúp nút rút cùng lúc, không ai trùng lá ai`, async () => {
+    const ut = await tao("xi-dach"), con = (await Promise.all(["Ba", "Mẹ", "Hai", "Tí", "Na", "Ông", "Bà"].map((t) => vao(ut.ma, t)))).map((r) => r.d);
+    type Ban = { tay: Record<string, string[] | null>; giaiDoan: string; soLa: Record<string, number> };
+    const nhin = async (g: Ghe) => (await xem(g)).d.xem!.ban as unknown as Ban;
+    await lam(ut, { t: "bat-dau" }); await Promise.all(con.map((g) => lam(g, { t: "xd-dat", so: 5 })));
+    for (let v = 0; v < 3; v++) {
+      if ((await nhin(ut)).giaiDoan !== "rut") break;
+      const truoc = await Promise.all(con.map(async (g) => (await nhin(g)).tay[g.id]!.length));
+      const kq = await Promise.all(con.map((g) => Promise.all([lam(g, { t: "xd-rut" }), lam(g, { t: "xd-rut" })])));
+      const tay = await Promise.all([ut, ...con].map(async (g) => (await nhin(g)).tay[g.id]!)), ds = tay.flat();
+      assert.equal(new Set(ds).size, ds.length, `trùng lá: ${ds.join(" ")}`);
+      for (const [i, hai] of kq.entries()) { const trung = hai.filter((r) => r.s === 200).length; assert.ok(trung <= 1, "bấm đúp chỉ được một lá"); assert.equal(tay[i + 1].length, truoc[i] + trung); }
+      await Promise.all(con.map((g) => lam(g, { t: "xd-nan" })));
+    }
+  });
+
   test(`${ten}: tám người bấm cùng lúc không mất thao tác nào`, async () => {
     const ut = await tao("bau-cua"), con: Ghe[] = [];
     const kq = await Promise.all(["Ba", "Mẹ", "Hai", "Tí", "Na", "Ông", "Bà", "Dư"].map((t) => vao(ut.ma, t)));

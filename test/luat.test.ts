@@ -356,7 +356,45 @@ test("khoá chiếu, mời ra, đổi chủ", () => {
 });
 
 /* Cho máy đánh liên tục, thời gian giả, kiểm bất biến sau từng nhịp. */
+/** Đếm bài sau từng nước đi: lá nào cũng có thật, không lá nào có hai bản, đã rời tay thì không quay lại tay ai. */
+function demBai() {
+  let van = -1, goc = new Set<string>(), daRa = new Set<string>();
+  return (x: NonNullable<Phong["ban"]>) => {
+    if (x.tro !== "tien-len" && x.tro !== "cat-te" && x.tro !== "xi-dach") return;
+    if (x.tro === "xi-dach") { if (x.giaiDoan !== "dat") assert.deepEqual([...x.bo, ...Object.values(x.tay).flat()].sort(), [...BO_BAI].sort(), "bài trên tay cộng bộ còn lại phải đúng 52 lá"); return; }
+    const tay = Object.values(x.tay).flat();
+    if (x.van !== van) { van = x.van; goc = new Set(tay); daRa = new Set(); assert.equal(tay.length, x.ghe.length * (x.tro === "cat-te" ? 6 : 13)); for (const l of tay) assert.ok(BO_BAI.includes(l), l); }
+    assert.equal(new Set(tay).size, tay.length, "hai lá trùng nhau");
+    for (const l of tay) assert.ok(goc.has(l) && !daRa.has(l), `${l} ở đâu ra`);
+    for (const l of goc) if (!tay.includes(l)) daRa.add(l);
+    for (const l of x.tro === "cat-te" ? [...x.ra, ...(x.chung ?? [])].map((r) => r.la) : x.ban?.bo.la ?? []) assert.ok(daRa.has(l), `${l} vừa trên chiếu vừa trên tay`);
+  };
+}
+
+test("bộ bài: đúng 52 lá khác nhau, xáo xong vẫn đủ 52", () => {
+  assert.equal(BO_BAI.length, 52); assert.equal(new Set(BO_BAI).size, 52);
+  for (let i = 0; i < 5_000; i++) assert.equal(new Set(xao(BO_BAI)).size, 52);
+  assert.equal(new Set(BO_BAI).size, 52, "xáo không đụng tới bộ gốc");
+});
+
+test("xì dách tám người thật cùng rút và nặn: lúc nào cũng đủ 52 lá", () => {
+  const { p, toi } = phong(0, "xi-dach"); for (let i = 1; i < 8; i++) vaoPhong(p, { ten: `N${i}`, mat: "me", dep: "lao" }, 0);
+  const dem = demBai(); let rut = 0, now = 0;
+  for (let van = 0; van < 400; van++) {
+    now += 10_000; for (const n of p.nguoi) n.luc = now; xuLy(p, toi, { t: van ? "van-moi" : "bat-dau" }, now); const x = p.ban as BanXiDach; xuLy(p, x.cai, { t: "xd-chia" }, now); dem(x);
+    for (let v = 0; v < 6 && x.giaiDoan !== "het"; v++) for (const id of [...x.ghe, x.cai]) {
+      if (p.ban!.giaiDoan === "het" || (id === x.cai ? x.giaiDoan !== "cai" : x.xong.includes(id) || x.giaiDoan !== "rut")) continue;
+      if (x.tay[id].length < 5 && diem(x.tay[id]) < 20) { xuLy(p, id, { t: "xd-rut" }, now); rut++; dem(x); assert.throws(() => xuLy(p, id, { t: "xd-rut" }, now)); xuLy(p, id, { t: "xd-nan" }, now); }
+      else xuLy(p, id, id === x.cai ? { t: "xd-xet", ai: null } : { t: "xd-dan" }, now);
+      dem(x);
+    }
+    assert.equal(x.giaiDoan, "het");
+  }
+  assert.ok(rut > 2_000); assert.equal(tongLai(p), 0);
+});
+
 function cay(tro: Tro, soNguoi: number, soVan: number) {
+  const demLa = demBai();
   const { p, toi } = phong(soNguoi - 1, tro);
   p.nguoi[0].may = true;
   let now = 1_000; xuLy(p, toi, { t: "bat-dau" }, now);
@@ -364,7 +402,7 @@ function cay(tro: Tro, soNguoi: number, soVan: number) {
   for (let buoc = 0; dem.van < soVan; buoc++) {
     assert.ok(buoc < soVan * 3_000, `${tro} ${soNguoi} người bị treo ở ${JSON.stringify(p.ban).slice(0, 400)}`);
     now += 700; nhip(p, now);
-    const x = p.ban!;
+    const x = p.ban!; demLa(x);
     if (x.tro === "tien-len") {
       const la = Object.values(x.tay).flat(); assert.equal(new Set(la).size, la.length, "trùng bài");
       if (x.giaiDoan === "danh") { assert.ok(x.luot && x.tay[x.luot].length, "tới lượt người hết bài"); assert.ok(!x.ban || x.ban.ai !== x.luot, "tự chặn mình"); }
