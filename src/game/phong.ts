@@ -1,7 +1,7 @@
 import type { KieuDep, Mat } from "@/art/nguoi";
 import { chiaTienLen, boTienLen, danhTienLen, hanTienLen, nhipTienLen } from "./tien-len";
 import { chiaXiDach, danXiDach, datXiDach, diem, GIAY, loai, moXiDach, nhipXiDach, rutXiDach, xetXiDach } from "./xi-dach";
-import { choLoTo, doiVe, dungLoTo, keuLoTo, kinhLoTo, moLoTo, nhipLoTo, raLoTo, traVe } from "./lo-to";
+import { choLoTo, doiVe, keuLoTo, kinhLoTo, moLoTo, nhipLoTo, traVe } from "./lo-to";
 import { datBauCua, GIAY_DAT, gomBauCua, moBauCua, nhipBauCua, xocBauCua, xongBauCua } from "./bau-cua";
 import { guiLiXi, haiLiXi, moDuoc, thuHoi } from "./li-xi";
 import { bao, conChoi, maNgau, nhuongCai, tim, vang } from "./chung";
@@ -105,8 +105,6 @@ export function xuLy(p: Phong, ai: string, h: Hanh, now: number) {
     case "xd-xet": return xetXiDach(p, lay(p, "xi-dach"), ai, h.ai ?? null, now);
     case "lt-doi-ve": return doiVe(lay(p, "lo-to"), ai);
     case "lt-keu": return keuLoTo(p, lay(p, "lo-to"), ai, now);
-    case "lt-ra": raLoTo(p, lay(p, "lo-to"), ai, now); nhip(p, now); return;
-    case "lt-dung": return dungLoTo(p, lay(p, "lo-to"), ai, !!h.dung, now);
     case "lt-cho": return choLoTo(p, lay(p, "lo-to"), ai, now);
     case "lt-kinh": return kinhLoTo(p, lay(p, "lo-to"), ai, now);
     case "bc-dat": return datBauCua(p, lay(p, "bau-cua"), ai, h.con, h.so);
@@ -144,7 +142,7 @@ export function diemDanh(p: Phong, id: string, now: number, mang?: string): bool
 export type NguoiXem = HoSo & { id: string; mau: string; hat: number; lai: number; may: boolean; vang: boolean; roi: boolean; xa: boolean; dem: ThongKe };
 export type XemTL = Omit<BanTienLen, "tay" | "luotTu" | "chat"> & { tay: Record<string, string[] | null>; soLa: Record<string, number>; han: number };
 export type XemXD = Omit<BanXiDach, "tay" | "bo" | "mayLuc" | "tu"> & { tay: Record<string, string[] | null>; soLa: Record<string, number>; han: number };
-export type XemLT = Omit<BanLoTo, "tui" | "ve" | "keTiep" | "mau"> & { ve: number[][] | null; mau: number; con: number };
+export type XemLT = Omit<BanLoTo, "tui" | "ve" | "luc" | "mau"> & { ve: number[][] | null; mau: number; con: number };
 export type XemBC = Omit<BanBauCua, "tu"> & { han: number };
 export type XemBan = XemTL | XemXD | XemLT | XemBC;
 export type XemBao = { id: string; tu: string; mau: Phong["bao"][number]["mau"]; loi: string; so: number | null; nguoi?: string; moDuoc: boolean };
@@ -180,7 +178,7 @@ function xemBan(p: Phong, toi: string, now: number): XemBan {
     return { ...con, tay: Object.fromEntries(ds.map((id) => [id, lo(id) ? tay[id] : null])), soLa: Object.fromEntries(ds.map((id) => [id, tay[id].length])), han: gd === "het" ? 0 : tu + GIAY[gd] };
   }
   if (b.tro === "lo-to") {
-    const { tui, ve, keTiep: _k, mau, ...con } = b;
+    const { tui, ve, luc: _k, mau, ...con } = b;
     return { ...con, ve: ve[toi] ?? null, mau: mau[toi] ?? 0, con: tui.length };
   }
   const { tu, ...con } = b;

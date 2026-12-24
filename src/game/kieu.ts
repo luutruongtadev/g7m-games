@@ -41,7 +41,7 @@ export type BanXiDach = {
 /* ---------- Lô tô ---------- */
 export type BanLoTo = {
   tro: "lo-to"; van: number; keu: string; ghe: string[]; ve: Record<string, number[][]>; mau: Record<string, number>;
-  giaiDoan: "ve" | "keu" | "kinh" | "het"; tui: number[]; daKeu: number[]; keTiep: number; dung: boolean; hu: number;
+  giaiDoan: "ve" | "keu" | "kinh" | "het"; tui: number[]; daKeu: number[]; /** Lúc ra con gần nhất. */ luc: number; hu: number;
   cho: string[]; kinh: { ai: string; hang: number[] }[]; kinhToi?: number; phan: Record<string, number>; hetLuc?: number;
 };
 
@@ -71,7 +71,7 @@ export type Hanh =
   | { t: "them-may" } | { t: "bat-dau" } | { t: "ve-phong" } | { t: "van-moi" } | { t: "cuon-chieu" } | { t: "nhuong-cai" }
   | { t: "tl-danh"; la: string[] } | { t: "tl-bo" }
   | { t: "xd-dat"; so: number } | { t: "xd-chia" } | { t: "xd-rut" } | { t: "xd-dan" } | { t: "xd-xet"; ai: string | null }
-  | { t: "lt-doi-ve" } | { t: "lt-keu" } | { t: "lt-ra" } | { t: "lt-dung"; dung: boolean } | { t: "lt-cho" } | { t: "lt-kinh" }
+  | { t: "lt-doi-ve" } | { t: "lt-keu" } | { t: "lt-cho" } | { t: "lt-kinh" }
   | { t: "bc-dat"; con: LinhVat; so: number } | { t: "bc-gom" } | { t: "bc-xong" } | { t: "bc-xoc" }
   | { t: "lx-gui"; mau: MauBao; cho: string[]; so: number; loi: string; henXui: boolean } | { t: "lx-hai"; bao: string };
 

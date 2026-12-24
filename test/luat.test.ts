@@ -7,7 +7,7 @@ import { chiaXiDach, diem, loai, soBai } from "@/game/xi-dach";
 import { hangDu, taoVe } from "@/game/lo-to";
 import { loiBauCua, moTo } from "@/game/bau-cua";
 import { henXui } from "@/game/li-xi";
-import { nhip, taoPhong, xem, xuLy } from "@/game/phong";
+import { nhip, taoPhong, vaoPhong, xem, xuLy } from "@/game/phong";
 
 const b = (s: string) => s.split(" ");
 const bo = (s: string) => nhanBo(b(s));
@@ -172,10 +172,29 @@ test("lô tô: không kinh hụt được, kinh trùng chia hũ", () => {
   assert.deepEqual(x.kinh[0].hang, hangDu(x.ve[a], x.daKeu));
 });
 
-test("lô tô: kêu liền ra đúng một con, bấm dồn không ra thêm", () => {
-  const { p, toi } = phong(1, "lo-to"); xuLy(p, toi, { t: "bat-dau" }, 0); xuLy(p, toi, { t: "lt-keu" }, 0); const x = p.ban as BanLoTo;
-  xuLy(p, toi, { t: "lt-ra" }, 100); assert.equal(x.daKeu.length, 1); xuLy(p, toi, { t: "lt-ra" }, 600); assert.equal(x.daKeu.length, 1); xuLy(p, toi, { t: "lt-ra" }, 1_400); assert.equal(x.daKeu.length, 2);
-  assert.throws(() => xuLy(p, p.nguoi[1].id, { t: "lt-ra" }, 9_000), /Người kêu/);
+test("lô tô: bấm một lần ra một con, không bấm thì không tự kêu", () => {
+  const { p, toi } = phong(2, "lo-to"); xuLy(p, toi, { t: "bat-dau" }, 1); const x = p.ban as BanLoTo;
+  const cho = (tu: number, den: number) => { for (let t = tu; t < den; t += 500) { p.nguoi[0].luc = t; nhip(p, t); } };
+  cho(1, 60_000); assert.equal(x.giaiDoan, "ve", "chưa bấm thì chưa thu tiền vé");
+  xuLy(p, toi, { t: "lt-keu" }, 60_000); assert.equal(x.daKeu.length, 1); assert.equal(x.hu, 30);
+  xuLy(p, toi, { t: "lt-keu" }, 60_300); assert.equal(x.daKeu.length, 1, "bấm nhầm hai cái");
+  cho(60_500, 600_000); assert.equal(x.daKeu.length, 1, "chờ mười phút vẫn không tự kêu");
+  xuLy(p, toi, { t: "lt-keu" }, 600_000); assert.equal(x.daKeu.length, 2); assert.equal(x.hu, 30, "không thu tiền vé lần nữa");
+  assert.throws(() => xuLy(p, p.nguoi[1].id, { t: "lt-keu" }, 602_000), /Người kêu/);
+});
+
+test("lô tô: người kêu vắng thì giao cho người thật khác", () => {
+  const { p, toi } = phong(1, "lo-to"); const me = vaoPhong(p, { ten: "Mẹ", mat: "me", dep: "lao" }, 0);
+  xuLy(p, toi, { t: "bat-dau" }, 1); xuLy(p, toi, { t: "lt-keu" }, 1); const x = p.ban as BanLoTo; assert.equal(x.keu, toi);
+  for (let t = 1; t < 40_000; t += 500) { me.luc = t; nhip(p, t); }
+  assert.equal(x.keu, me.id); assert.equal(x.daKeu.length, 1);
+  xuLy(p, me.id, { t: "lt-keu" }, 40_000); assert.equal(x.daKeu.length, 2);
+});
+
+test("lô tô: kêu dồn dập thì máy vẫn kịp kinh", () => {
+  const { p, toi } = phong(3, "lo-to"); xuLy(p, toi, { t: "bat-dau" }, 1); const x = p.ban as BanLoTo;
+  let t = 1; for (; x.giaiDoan === "ve" || x.giaiDoan === "keu"; t += 1_050) { p.nguoi[0].luc = t; xuLy(p, toi, { t: "lt-keu" }, t); nhip(p, t + 500); assert.ok(x.daKeu.length < 90); }
+  assert.ok(p.nguoi.find((n) => n.id === x.kinh[0].ai)!.may);
 });
 
 test("bầu cua trả đúng số hột", () => {

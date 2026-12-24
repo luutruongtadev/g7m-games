@@ -47,7 +47,7 @@ Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp đư�
 
 **Xì dách**, 2 đến 8 người. Con đủ 16 mới dằn, cái đủ 15 mới xét, tối đa 5 lá. Xì bàng ăn 3 lần, xì dách và ngũ linh ăn 2 lần. Cùng điểm hoặc cùng quắc thì huề.
 
-**Lô tô**, cả nhà. Mỗi vé một lần cược vào hũ, đủ 5 số một hàng thì kinh. Kinh trùng trong 3 giây thì chia hũ.
+**Lô tô**, cả nhà. Chủ chiếu bấm "Kêu số", mỗi lần bấm ra một con; chủ chiếu vắng thì người khác kêu thay. Mỗi vé một lần cược vào hũ, đủ 5 số một hàng thì kinh. Kinh trùng trong 3 giây thì chia hũ.
 
 **Bầu cua**, cả nhà. Ra bao nhiêu hột trùng thì cái trả bấy nhiêu lần.
 
