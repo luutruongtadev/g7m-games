@@ -11,6 +11,7 @@ import { Nan } from "./nan";
 
 const cho = (ms: number) => new Promise((r) => setTimeout(r, ms));
 type P = {
+  /** Bài đang úp: giấu điểm, còn đang nặn thì che hết. */ up: boolean;
   /** Bài đang cầm, chưa kể lá đang nặn. */ tay: string[]; nan: string | null; tuoi: number; phai: boolean;
   /** Hạn rút của ván và hạn nặn của lá này. */ hanRut: number; tongRut: number; hanNan: number; /** Máy chủ đã tự mở giùm vì hết giờ. */ hetGio: boolean;
   rut: () => Promise<boolean>; nanRoi: () => void; xong: () => void; thoi: () => void;
@@ -18,7 +19,7 @@ type P = {
 
 /** Rút một lá: kéo lá trên cùng của bộ bài về phía mình, rồi luồn nó xuống dưới một lá đang cầm mà nặn. */
 export function RutBai(p: P) {
-  const { tay, nan, phai, tuoi, thoi } = p;
+  const { tay, nan, phai, tuoi, thoi, up } = p;
   // nam: bộ bài đang chờ. bay: lá vừa bị kéo ra, đang về tay. toi: về tới nơi, máy chủ nhận rồi.
   const [buoc, setBuoc] = useState<"nam" | "bay" | "toi">("nam");
   const o = useRef<HTMLDivElement>(null), noc = useRef<HTMLDivElement>(null), tren = useRef<HTMLDivElement>(null);
@@ -59,12 +60,13 @@ export function RutBai(p: P) {
         </div>
         <div className="rb-nhac"><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M8 6L20 18L32 6M8 26L20 38L32 26" /></svg><b>Kéo lá bài về phía bạn</b></div>
         <div className="rb-chan">
-          <p>{phai ? `Mới ${diem(tay)} điểm, chưa đủ ${tuoi} nên phải rút` : `Đang có ${diem(tay)} điểm`}</p>
+          <p>{up ? "Bài đang úp, bấm đúp để mở" : phai ? `Mới ${diem(tay)} điểm, chưa đủ ${tuoi} nên phải rút` : `Đang có ${diem(tay)} điểm`}</p>
           <DongHo han={p.hanRut} tong={p.tongRut} />
-          <div><button type="button" className="chu-nut" onClick={() => void layLa()}>Bấm để rút</button>{!phai && <button type="button" className="chu-nut" onClick={thoi}>Thôi, không rút</button>}</div>
+          <div><button type="button" className="chu-nut" onClick={() => void layLa()}>Bấm để rút</button>{(!phai || up) && <button type="button" className="chu-nut" onClick={thoi}>Thôi, không rút</button>}</div>
         </div>
         <div className="rb-o" ref={o} />
       </>}
+      {up && dangNan && <div className="rb-up"><LaBai up /><p>Bấm đúp để mở bài</p></div>}
       <NutTieng />
     </div>
   );

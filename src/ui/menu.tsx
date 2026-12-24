@@ -37,7 +37,7 @@ export function Menu() {
   const lam = (f: () => unknown) => () => { setBang(null); void f(); };
   return (
     <Bang ten={x.ban ? "Luật chơi" : "Tuỳ chọn"}>
-      {x.ban && <ul className="luat">{LUAT[x.tro].map((l) => <li key={l}>{l}</li>)}</ul>}
+      {x.ban && <ul className="luat">{"tay" in x.ban && <li>Bấm đúp vào màn hình để úp bài mình xuống, bấm đúp lần nữa để mở ra.</li>}{LUAT[x.tro].map((l) => <li key={l}>{l}</li>)}</ul>}
       <div className="bang-nut">
         <Nut kieu="phu" onClick={lam(() => setNhin("so"))}>Kết sổ</Nut>
         {nhuongDuoc(x) && <Nut kieu="phu" onClick={() => setBang(<NhuongCai />)}>Nhường cái</Nut>}

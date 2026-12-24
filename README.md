@@ -36,6 +36,7 @@ Máy tính hiện mã QR, cả nhà quét để vào. Tắt cửa sổ đó là 
 
 - Cùng Wi-Fi thì tự thấy chiếu của nhau ở trang đầu. Có từ hai chiếu thì bấm "Chọn" để coi từng chiếu đang chơi trò gì, mấy người, còn chỗ không, rồi chạm vào là vô. Chiếu đang dở ván thì chờ ván sau.
 - Chủ chiếu chọn ai được vào, ngay ở phòng chờ hoặc trong bảng chọn: **người có mã** (mặc định, gồm cả người cùng Wi-Fi), **ai cũng được** (chiếu hiện ra cho mọi người đang mở app, kể cả người lạ), hoặc **không ai nữa**.
+- Bấm đúp vào màn hình để úp bài mình xuống, bấm đúp lần nữa (hoặc nút "Mở bài") để mở ra. Có ở tiến lên, cát tê và xì dách, kể cả khi bàn ở trên TV. Lúc úp thì điểm với gợi ý cũng giấu luôn. Qua ván mới bài lại ngửa.
 - Bấm vô mặt mình trên bàn để thả cảm xúc, cả chiếu cùng thấy hình bay lên. Mỗi người thả được 4 hình trong 5 giây. Chơi một mình với máy thì máy cũng đáp lại.
 - Tiếng bật sẵn, tắt trong bảng chọn của từng trò. iPhone gạt im lặng vẫn nghe được, đổi lại nhạc đang mở ở app khác sẽ dừng khi vào chiếu. Tắt tiếng thì app không đụng tới loa nữa.
 

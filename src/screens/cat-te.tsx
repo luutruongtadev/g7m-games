@@ -14,7 +14,7 @@ import { KetToi } from "@/ui/tay-cam";
 const O_VONG = Array.from({ length: SO_LA }, (_, i) => i);
 
 export function CatTe({ b }: { b: XemCT }) {
-  const { toi, ai, ten, gui, dangGui, tv, nhacNho } = usePhong();
+  const { toi, ai, ten, gui, dangGui, tv, nhacNho, up, latBai } = usePhong();
   const [chon, setChon] = useState<string | null>(null);
   const ngoi = b.ghe.indexOf(toi.id), het = b.giaiDoan === "het", gom = b.giaiDoan === "gom";
   const tay = b.tay[toi.id] ?? [], chet = b.chet.includes(toi.id), vong = Math.min(SO_LA, b.an.length + 1);
@@ -28,11 +28,11 @@ export function CatTe({ b }: { b: XemCT }) {
   const chanDuoc = (l: string) => !lon || deDuoc(l, lon.la), bi = luotToi && !tay.some(chanDuoc);
   const danh = async (la: string, up: boolean) => { const xong = await gui({ t: "ct-danh", la, up }); if (xong) setChon(null); return xong; };
   // Vuốt lên là đánh, lá đó không chặn được thì là úp.
-  const vuot = useVuot({ mo: tv && !chet, chon: (l) => [l], danh: async ([l]) => { if (!luotToi) { nhacNho("Chờ tới lượt"); return false; } return danh(l, !chanDuoc(l)); } });
+  const vuot = useVuot({ mo: tv && !chet && !up, chon: (l) => [l], danh: async ([l]) => { if (!luotToi) { nhacNho("Chờ tới lượt"); return false; } return danh(l, !chanDuoc(l)); } });
   // Vòng vừa đánh xong thì tính luôn, khỏi chờ gom bài.
   const tung = soTung(b, toi.id) + (gom && lon?.ai === toi.id ? 1 : 0), con = VONG_TUNG + 1 - vong - (gom ? 1 : 0);
   const loi = gom ? `${ten(lon!.ai)} ăn vòng ${vong}`
-    : luotToi ? (bi ? "Đành úp một lá" : !lon ? "Bạn đi đầu" : "Chặn hay úp?") : b.luot ? `Chờ ${ten(b.luot)}` : "";
+    : luotToi ? (!lon ? "Bạn đi đầu" : up ? "Tới lượt bạn" : bi ? "Đành úp một lá" : "Chặn hay úp?") : b.luot ? `Chờ ${ten(b.luot)}` : "";
   const phu = (id: string) => { const n = soTung(b, id); return b.chet.includes(id) ? <strong>Chết tùng</strong> : n ? `${n} tùng` : "chưa tùng"; };
   return (
     <ManHinh ten="Cát tê" className={`chieu chieu-man ct ${chung ? "ct-chung" : ""}`}>
@@ -66,11 +66,11 @@ export function CatTe({ b }: { b: XemCT }) {
         </div>
         {ngoi < 0 ? <p className="ct-xem">Ván này chia bài rồi, ván sau bạn vô nhé.</p> : <>
           <div className="tay ct-tay" {...vuot.khay} role="group" aria-label={`Bài của bạn, ${tay.length} lá`}>
-            {tay.map((l) => <button key={l} type="button" data-la={l} className={`${luotToi && !chanDuoc(l) && !bi ? "mo" : ""} ${vuot.lop(l)}`} aria-pressed={dangChon === l} disabled={chet} onClick={() => setChon(dangChon === l ? null : l)}><LaBai la={doc(l)} /></button>)}
+            {tay.map((l) => <button key={l} type="button" data-la={l} className={`${luotToi && !up && !chanDuoc(l) && !bi ? "mo" : ""} ${vuot.lop(l)}`} aria-pressed={dangChon === l} disabled={chet} onClick={() => setChon(dangChon === l ? null : l)}><LaBai la={doc(l)} up={up} /></button>)}
           </div>
           <div className="hai-nut">
-            <Nut kieu="phu" disabled={!luotToi || !lon || !dangChon || dangGui} onClick={() => danh(dangChon!, true)}>Úp bài</Nut>
-            <Nut disabled={!luotToi || !dangChon || !chanDuoc(dangChon) || dangGui} onClick={() => vuot.nem([dangChon!])}>{!luotToi ? "Chờ tới lượt" : !dangChon ? "Chọn một lá" : !chanDuoc(dangChon) ? "Không chặn được" : lon ? "Chặn!" : "Đánh lá này"}</Nut>
+            <Nut kieu="phu" disabled={!luotToi || !lon || !dangChon || dangGui || up} onClick={() => danh(dangChon!, true)}>Úp bài</Nut>
+            {up ? <Nut onClick={latBai}>Mở bài</Nut> : <Nut disabled={!luotToi || !dangChon || !chanDuoc(dangChon) || dangGui} onClick={() => vuot.nem([dangChon!])}>{!luotToi ? "Chờ tới lượt" : !dangChon ? "Chọn một lá" : !chanDuoc(dangChon) ? "Không chặn được" : lon ? "Chặn!" : "Đánh lá này"}</Nut>}
           </div>
         </>}
       </div>

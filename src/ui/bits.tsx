@@ -7,14 +7,15 @@ import { dap, keu } from "@/client/am-thanh";
 import { docDauDot } from "@/client/li-xi";
 import { useConLai, usePhong, usePhongNeu } from "@/client/phong-ctx";
 import { rungMay } from "@/client/rung";
+import { useUpBai } from "@/client/up-bai";
 import { LopCam, NutCam } from "./cam-xuc";
 import { Menu } from "./menu";
 
 /** Khung của mọi màn. Lời nhắc và bảng chọn nằm bên trong để quay ngang theo bàn tiến lên. */
 export function ManHinh({ ten, className = "", children }: { ten: string; className?: string; children: ReactNode }) {
-  const p = usePhongNeu();
+  const p = usePhongNeu(), { lop, khung } = useUpBai(p);
   return (
-    <section className={`man ${className} ${p?.tv && p.x.ban && p.nhin === "ban" && !p.x.dong ? "tc" : ""}`} aria-label={ten}>
+    <section {...khung} className={`man ${className} ${lop} ${p?.tv && p.x.ban && p.nhin === "ban" && !p.x.dong ? "tc" : ""}`} aria-label={ten}>
       {children}
       {p && p.nhin === "ban" && !p.x.dong && <LopCam />}
       {p?.bang}

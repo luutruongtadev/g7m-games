@@ -12,6 +12,7 @@ const BAY_LAU = 2_400;
 type PhongCtx = {
   x: XemPhong; toi: NguoiXem; goc: string | null; matMang: boolean; cucBo: boolean; laChu: boolean;
   /** Bàn đang hiện trên TV: điện thoại chỉ còn bài và nút của mình. */ tv: boolean;
+  /** Mình đang cầm bài, và bài đó đang úp cho khỏi ai ngó. */ coBai: boolean; up: boolean; latBai: () => void;
   ai: (id: string) => NguoiXem; ten: (id: string) => string;
   gui: (h: Hanh) => Promise<boolean>; dangGui: boolean; bayGio: () => number;
   nhin: Nhin; setNhin: (n: Nhin) => void; bang: ReactNode; setBang: (b: ReactNode) => void; nhac: string | null; nhacNho: (chu: string) => void; roi: () => void;
@@ -78,11 +79,14 @@ export function PhongProvider({ kenh, cucBo, roi, children, cho, hong }: { kenh:
     if (vuaTha.current.length >= 4) return setNhac("Từ từ thôi, cả nhà đang coi.");
     vuaTha.current.push(gio); hien(toiId, hinh); kenh.gui({ t: "cam", hinh }).catch((e: Error) => setNhac(e.message));
   }, [toiId, hien, kenh]);
+  // Nhớ theo ván: qua ván mới thì bài lại ngửa, còn đi coi lì xì rồi về thì vẫn úp.
+  const vanBai = x?.ban && "tay" in x.ban && x.ban.giaiDoan !== "het" && x.ban.tay[x.toi]?.length ? x.ban.van : null, [upVan, setUpVan] = useState<number | null>(null);
+  const latBai = useCallback(() => setUpVan((v) => (v === vanBai ? null : vanBai)), [vanBai]);
   const c = useMemo<PhongCtx | null>(() => {
     if (!x) return null;
     const ai = (id: string) => x.nguoi.find((n) => n.id === id) ?? x.nguoi[0];
-    return { x, toi: ai(x.toi), goc: t.goc, matMang: t.matMang, cucBo, laChu: x.chu === x.toi, tv: !!x.toi && x.tv === "co", ai, ten: (id) => (id === x.toi ? "Bạn" : ai(id).ten), gui, dangGui: soGui > 0, bayGio: () => Date.now() + lech.current, nhin, setNhin, bang, setBang, nhac, nhacNho, roi, bay, tha };
-  }, [x, t.goc, t.matMang, cucBo, gui, soGui, nhin, bang, nhac, nhacNho, roi, bay, tha]);
+    return { x, toi: ai(x.toi), goc: t.goc, matMang: t.matMang, cucBo, laChu: x.chu === x.toi, tv: !!x.toi && x.tv === "co", coBai: vanBai !== null, up: vanBai !== null && upVan === vanBai, latBai, ai, ten: (id) => (id === x.toi ? "Bạn" : ai(id).ten), gui, dangGui: soGui > 0, bayGio: () => Date.now() + lech.current, nhin, setNhin, bang, setBang, nhac, nhacNho, roi, bay, tha };
+  }, [vanBai, upVan, latBai, x, t.goc, t.matMang, cucBo, gui, soGui, nhin, bang, nhac, nhacNho, roi, bay, tha]);
   if (t.hong) return <>{hong(t.hong)}</>;
   return c ? <Ctx.Provider value={c}>{children}</Ctx.Provider> : <>{cho}</>;
 }

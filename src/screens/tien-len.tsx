@@ -15,7 +15,7 @@ let daNhac = false;
 
 /** Bàn tiến lên luôn nằm ngang. Máy đang cầm dọc (hoặc khoá xoay) thì cả bàn tự quay 90 độ, xem .khung-ngang. */
 export function TienLen({ b }: { b: XemTL }) {
-  const { x, toi, ai, ten, gui, dangGui, tv, nhacNho } = usePhong();
+  const { x, toi, ai, ten, gui, dangGui, tv, nhacNho, up, latBai } = usePhong();
   const [chon, setChon] = useState<string[]>([]);
   const [nhac, setNhac] = useState(!daNhac);
   useEffect(() => { daNhac = true; const t = setTimeout(() => setNhac(false), 2600); return () => clearTimeout(t); }, []);
@@ -47,7 +47,7 @@ export function TienLen({ b }: { b: XemTL }) {
     const k = xet(la); if (!k.duoc) { setChon(la); nhacNho(k.chu); return false; }
     const xong = await gui({ t: "tl-danh", la }); if (xong) setChon([]); return xong;
   };
-  const vuot = useVuot({ mo: tv && conChoi, chon: (l) => (dangChon.includes(l) ? dangChon : [...dangChon, l]), danh });
+  const vuot = useVuot({ mo: tv && conChoi && !up, chon: (l) => (dangChon.includes(l) ? dangChon : [...dangChon, l]), danh });
   const bi = luotToi && !!cu && !lietKe(tay, cu).length;
 
   const hangToi = b.ket ? b.ket.hang.indexOf(toi.id) : -1;
@@ -77,14 +77,14 @@ export function TienLen({ b }: { b: XemTL }) {
           <div className="tl-luot">
             <Nut kieu="phu" disabled={!luotToi || !cu || dangGui} onClick={async () => { if (await gui({ t: "tl-bo" })) setChon([]); }}>Bỏ lượt</Nut>
             <div>
-              <b aria-live="polite">{luotToi ? (bi ? "Không đỡ được rồi" : "Tới lượt bạn") : b.luot ? `Chờ ${ten(b.luot)}` : ""}</b>
+              <b aria-live="polite">{luotToi ? (bi && !up ? "Không đỡ được rồi" : "Tới lượt bạn") : b.luot ? `Chờ ${ten(b.luot)}` : ""}</b>
               {luotToi && <DongHo han={b.han} tong={GIAY_LUOT / 1000} />}
-              {dangChon.length > 0 && <button type="button" className="chu-nut" onClick={() => setChon([])}>Bỏ chọn</button>}
+              {dangChon.length > 0 && !up && <button type="button" className="chu-nut" onClick={() => setChon([])}>Bỏ chọn</button>}
             </div>
-            <Nut disabled={!duoc || dangGui} onClick={() => vuot.nem(dangChon)}>{chuNut}</Nut>
+            {up ? <Nut onClick={latBai}>Mở bài</Nut> : <Nut disabled={!duoc || dangGui} onClick={() => vuot.nem(dangChon)}>{chuNut}</Nut>}
           </div>
           <div className="tay" {...vuot.khay} role="group" aria-label={`Bài của bạn, ${tay.length} lá`}>
-            {tay.map((l) => <button key={l} type="button" data-la={l} className={vuot.lop(l)} aria-pressed={chon.includes(l)} onClick={() => setChon((c) => (c.includes(l) ? c.filter((y) => y !== l) : [...c, l]))}><LaBai la={la(l)} /></button>)}
+            {tay.map((l) => <button key={l} type="button" data-la={l} className={vuot.lop(l)} aria-pressed={chon.includes(l)} onClick={() => setChon((c) => (c.includes(l) ? c.filter((y) => y !== l) : [...c, l]))}><LaBai la={la(l)} up={up} /></button>)}
           </div>
         </> : <div className="tl-xem">{!tv && ghe(duoi)}<p>Ván này chia bài rồi, ván sau bạn vô nhé.</p></div>}
         {luotToi && !vua && <DenLuot />}
