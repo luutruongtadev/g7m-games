@@ -1,0 +1,191 @@
+import type { KieuDep, Mat } from "@/art/nguoi";
+import { chiaTienLen, boTienLen, danhTienLen, hanTienLen, nhipTienLen } from "./tien-len";
+import { chiaXiDach, danXiDach, datXiDach, diem, GIAY, loai, moXiDach, nhipXiDach, rutXiDach, xetXiDach } from "./xi-dach";
+import { choLoTo, doiVe, dungLoTo, keuLoTo, kinhLoTo, moLoTo, nhipLoTo, raLoTo, traVe } from "./lo-to";
+import { datBauCua, GIAY_DAT, gomBauCua, moBauCua, nhipBauCua, xocBauCua, xongBauCua } from "./bau-cua";
+import { guiLiXi, haiLiXi, moDuoc, thuHoi } from "./li-xi";
+import { bao, conChoi, maNgau, nhuongCai, tim, vang } from "./chung";
+import { LoiLuat, sai, type BanBauCua, type BanLoTo, type BanTienLen, type BanXiDach, type Hanh, type HoSo, type KetXD, type NguoiChoi, type Phong, type ThongKe, type Tro } from "./kieu";
+
+export const HAT_DAU = 300, TOI_DA = 8;
+export const DS_MAT: Mat[] = ["ong", "ba", "bo", "me", "chi", "anh", "ti", "na"];
+export const TEN_MAT: Record<Mat, string> = { ong: "Ông Ngoại", ba: "Bà Ngoại", bo: "Ba", me: "Mẹ", chi: "Chị Hai", anh: "Cậu Út", ti: "Cu Tí", na: "Bé Na" };
+export const DS_DEP: KieuDep[] = ["lao", "toong", "ngang", "guoc"];
+export const DS_TRO: Tro[] = ["tien-len", "bau-cua", "lo-to", "xi-dach"];
+const MAU_DEP: Record<KieuDep, string[]> = { lao: ["#1D5FD1", "#17855F", "#D6202A"], toong: ["#E9D3A0", "#F3C9A0", "#CFE3B4"], ngang: ["#1D5FD1", "#D81E5B", "#F29A0E"], guoc: ["#D6202A", "#5B2A6E", "#17855F"] };
+
+export function docHoSo(x: unknown): HoSo {
+  const h = (x ?? {}) as Partial<HoSo>;
+  const ten = String(h.ten ?? "").replace(/\s+/g, " ").trim().slice(0, 14);
+  if (!ten) sai("Cho cả nhà biết tên bạn đã.");
+  if (!DS_MAT.includes(h.mat!) || !DS_DEP.includes(h.dep!)) sai("Chọn mặt và dép đã.");
+  return { ten, mat: h.mat!, dep: h.dep! };
+}
+/** Bỏ tên người đã về mà không dính tới ván, bao lì xì hay sổ nợ nào, để phòng không phình ra mãi. */
+function donNguoi(p: Phong) {
+  if (p.nguoi.length < 16) return;
+  const con = JSON.stringify([p.ban, p.bao]);
+  p.nguoi = p.nguoi.filter((n) => !n.roi || n.lai || con.includes(n.id));
+}
+const demMoi = (): ThongKe => ({ nhat: 0, chat: 0, biChat: 0, cong: 0, nguLinh: 0, xiDach: 0, quac: 0, kinh: 0, bauCua: 0 });
+function taoNguoi(p: Phong | null, h: HoSo, now: number, mang?: string, may?: boolean): NguoiChoi {
+  const trung = p?.nguoi.filter((n) => n.dep === h.dep).length ?? 0;
+  return { ...h, id: maNgau(8), khoa: maNgau(24), mau: MAU_DEP[h.dep][trung % 3], hat: HAT_DAU, lai: 0, may, luc: now, mang, vanCuoi: 0, dem: demMoi() };
+}
+
+export function taoPhong(ma: string, hoSo: HoSo, tro: Tro, now: number, mang?: string): { p: Phong; toi: NguoiChoi } {
+  const toi = taoNguoi(null, hoSo, now, mang);
+  return { toi, p: { ma, v: 1, ten: `Chiếu ${toi.ten}`, chu: toi.id, nguoi: [toi], tro: DS_TRO.includes(tro) ? tro : "tien-len", cuoc: 10, khoa: false, dong: false, ban: null, bao: [], tin: [], soTin: 0, soVan: 0, nho: { datXD: {} }, tao: now } };
+}
+export function vaoPhong(p: Phong, hoSo: HoSo, now: number, mang?: string): NguoiChoi {
+  if (p.dong) sai("Chiếu này cuốn rồi.");
+  if (p.khoa) sai("Chủ chiếu đang khoá, chưa vào được.");
+  if (conChoi(p).length >= TOI_DA) sai("Chiếu đủ 8 người rồi.");
+  let ten = hoSo.ten;
+  for (let i = 2; conChoi(p).some((n) => n.ten.toLowerCase() === ten.toLowerCase()); i++) ten = `${hoSo.ten.slice(0, 11)} ${i}`;
+  donNguoi(p);
+  const n = taoNguoi(p, { ...hoSo, ten }, now, mang);
+  p.nguoi.push(n); bao(p, `${n.ten} vào chiếu`, now, n.id);
+  return n;
+}
+
+function chiaVan(p: Phong, now: number) {
+  if (p.tro === "tien-len") chiaTienLen(p, now); else if (p.tro === "xi-dach") moXiDach(p, now); else if (p.tro === "lo-to") moLoTo(p, now); else moBauCua(p, now);
+}
+const xongVan = (p: Phong) => !!p.ban && (p.ban.giaiDoan === "het" || p.ban.giaiDoan === "mo");
+const lucXong = (p: Phong) => (p.ban?.tro === "bau-cua" ? p.ban.tu : p.ban?.hetLuc ?? 0);
+
+function roiPhong(p: Phong, id: string, now: number) {
+  const n = tim(p, id);
+  if (n.roi) return;
+  n.roi = true; thuHoi(p);
+  if (p.nho.cai === id) nhuongCai(p, now);
+  if (p.chu === id) doiChu(p, now);
+}
+function doiChu(p: Phong, now: number) {
+  const moi = conChoi(p).find((n) => !n.may && !vang(n, now));
+  if (moi && moi.id !== p.chu) { p.chu = moi.id; bao(p, `${moi.ten} giữ chiếu`, now, moi.id); }
+}
+function veSanh(p: Phong) { if (p.ban?.tro === "lo-to") traVe(p, p.ban); p.ban = null; }
+
+const lay = <T extends Tro>(p: Phong, tro: T) => (p.ban?.tro === tro ? p.ban : sai("Ván này xong rồi.")) as Extract<NonNullable<Phong["ban"]>, { tro: T }>;
+
+/** Áp một hành động lên phòng. Ném LoiLuat nếu sai luật; người gọi phải bỏ bản nháp khi lỗi. */
+export function xuLy(p: Phong, ai: string, h: Hanh, now: number) {
+  if (p.dong) sai("Chiếu này cuốn rồi.");
+  const n = tim(p, ai);
+  const chu = () => { if (p.chu !== ai) sai("Chỉ chủ chiếu làm được việc này."); };
+  switch (h.t) {
+    case "roi": return roiPhong(p, ai, now);
+    case "duoi": chu(); if (h.ai === ai) sai("Không mời mình ra được."); bao(p, `${tim(p, h.ai).ten} rời chiếu`, now); tim(p, h.ai).khoa = maNgau(24); return roiPhong(p, h.ai, now);
+    case "tro": chu(); if (!DS_TRO.includes(h.tro)) sai("Không có trò này."); if (p.ban) sai("Đang chơi dở ván."); p.tro = h.tro; return;
+    case "cuoc": chu(); if (!Number.isInteger(h.cuoc) || h.cuoc < 5 || h.cuoc > 50) sai("Mỗi ván từ 5 tới 50 hạt."); if (p.ban) sai("Đang chơi dở ván."); p.cuoc = h.cuoc; return;
+    case "khoa": chu(); p.khoa = !!h.bat; return;
+    case "them-may": {
+      chu(); if (conChoi(p).length >= TOI_DA) sai("Chiếu đủ 8 người rồi.");
+      const mat = DS_MAT.find((m) => !conChoi(p).some((x) => x.mat === m || x.ten === TEN_MAT[m])) ?? "ti";
+      let ten = TEN_MAT[mat]; for (let i = 2; conChoi(p).some((x) => x.ten === ten); i++) ten = `${TEN_MAT[mat]} ${i}`;
+      donNguoi(p);
+      p.nguoi.push(taoNguoi(p, { ten, mat, dep: DS_DEP[p.nguoi.length % 4] }, now, n.mang, true)); return;
+    }
+    case "bat-dau": chu(); if (p.ban) sai("Đang chơi rồi."); return chiaVan(p, now);
+    case "ve-phong": chu(); return veSanh(p);
+    case "van-moi":
+      if (!xongVan(p)) sai("Ván này chưa xong.");
+      if (now - lucXong(p) < 3_000) sai("Chờ chút, để cả nhà xem kết quả.");
+      return chiaVan(p, now);
+    case "nhuong-cai": if (p.ban && !xongVan(p) && p.ban.giaiDoan !== "dat") sai("Xong ván rồi hãy nhường cái."); if (p.nho.cai !== ai && p.chu !== ai) sai("Bạn đâu có làm cái."); nhuongCai(p, now); bao(p, `${tim(p, p.nho.cai!).ten} làm cái`, now, p.nho.cai); if (p.ban && !xongVan(p)) chiaVan(p, now); return;
+    case "cuon-chieu": chu(); veSanh(p); p.dong = true; return;
+    case "tl-danh": return danhTienLen(p, lay(p, "tien-len"), ai, Array.isArray(h.la) ? h.la.map(String) : [], now);
+    case "tl-bo": return boTienLen(p, lay(p, "tien-len"), ai, now);
+    case "xd-dat": return datXiDach(p, lay(p, "xi-dach"), ai, h.so, now);
+    case "xd-chia": { const b = lay(p, "xi-dach"); if (b.cai !== ai) sai("Nhà cái mới được chia bài."); return chiaXiDach(p, b, now); }
+    case "xd-rut": return rutXiDach(p, lay(p, "xi-dach"), ai, now);
+    case "xd-dan": return danXiDach(p, lay(p, "xi-dach"), ai, now);
+    case "xd-xet": return xetXiDach(p, lay(p, "xi-dach"), ai, h.ai ?? null, now);
+    case "lt-doi-ve": return doiVe(lay(p, "lo-to"), ai);
+    case "lt-keu": return keuLoTo(p, lay(p, "lo-to"), ai, now);
+    case "lt-ra": raLoTo(p, lay(p, "lo-to"), ai, now); nhip(p, now); return;
+    case "lt-dung": return dungLoTo(p, lay(p, "lo-to"), ai, !!h.dung, now);
+    case "lt-cho": return choLoTo(p, lay(p, "lo-to"), ai, now);
+    case "lt-kinh": return kinhLoTo(p, lay(p, "lo-to"), ai, now);
+    case "bc-dat": return datBauCua(p, lay(p, "bau-cua"), ai, h.con, h.so);
+    case "bc-gom": return gomBauCua(lay(p, "bau-cua"), ai);
+    case "bc-xong": return xongBauCua(p, lay(p, "bau-cua"), ai, now);
+    case "bc-xoc": return xocBauCua(lay(p, "bau-cua"), ai, now);
+    case "lx-gui": return guiLiXi(p, ai, h, now);
+    case "lx-hai": return haiLiXi(p, ai, String(h.bao));
+    default: sai("Không hiểu thao tác này.");
+  }
+}
+
+/** Đẩy phòng đi một nhịp: máy đánh, hết giờ, kêu số, mở tô. Trả về true nếu có gì đổi. */
+export function nhip(p: Phong, now: number): boolean {
+  if (p.dong) return false;
+  const chu = p.nguoi.find((n) => n.id === p.chu);
+  if (!chu || chu.roi || (now - chu.luc > 90_000 && !chu.may)) { const cu = p.chu; doiChu(p, now); if (p.chu !== cu) return true; }
+  // Máy mở bao lì xì được tặng, sau vài giây.
+  for (const n of conChoi(p)) if (n.may) { const b = moDuoc(p, n.id).find((x) => now - x.luc > 2_500); if (b) { haiLiXi(p, n.id, b.id); return true; } }
+  const b = p.ban;
+  if (!b) return false;
+  return b.tro === "tien-len" ? nhipTienLen(p, b, now) : b.tro === "xi-dach" ? nhipXiDach(p, b, now) : b.tro === "lo-to" ? nhipLoTo(p, b, now) : nhipBauCua(p, b, now);
+}
+
+/** Điểm danh. Chỉ ghi khi cách lần trước trên 10 giây để đỡ ghi kho. */
+export function diemDanh(p: Phong, id: string, now: number, mang?: string): boolean {
+  const n = tim(p, id);
+  if (now - n.luc < 10_000) return false;
+  n.luc = now; if (mang) n.mang = mang;
+  return true;
+}
+
+/* ---------- Góc nhìn của từng người: giấu bài người khác, nọc bài, số sắp kêu ---------- */
+
+export type NguoiXem = HoSo & { id: string; mau: string; hat: number; lai: number; may: boolean; vang: boolean; roi: boolean; xa: boolean; dem: ThongKe };
+export type XemTL = Omit<BanTienLen, "tay" | "luotTu" | "chat"> & { tay: Record<string, string[] | null>; soLa: Record<string, number>; han: number };
+export type XemXD = Omit<BanXiDach, "tay" | "bo" | "mayLuc" | "tu"> & { tay: Record<string, string[] | null>; soLa: Record<string, number>; han: number };
+export type XemLT = Omit<BanLoTo, "tui" | "ve" | "keTiep" | "mau"> & { ve: number[][] | null; mau: number; con: number };
+export type XemBC = Omit<BanBauCua, "tu"> & { han: number };
+export type XemBan = XemTL | XemXD | XemLT | XemBC;
+export type XemBao = { id: string; tu: string; mau: Phong["bao"][number]["mau"]; loi: string; so: number | null; nguoi?: string; moDuoc: boolean };
+export type XemPhong = {
+  v: number; luc: number; ma: string; ten: string; chu: string; toi: string; nguoi: NguoiXem[]; tro: Tro; cuoc: number; khoa: boolean; dong: boolean; soVan: number;
+  cai: string | null; ban: XemBan | null; bao: XemBao[]; tin: Phong["tin"];
+};
+
+export function xem(p: Phong, toi: string, now: number): XemPhong {
+  const mangChu = p.nguoi.find((n) => n.id === p.chu)?.mang;
+  const bao = [...p.bao].sort((a, b) => Number(!!a.nguoi) - Number(!!b.nguoi) || b.luc - a.luc);
+  const cuaToi = new Set(moDuoc(p, toi).map((b) => b.id));
+  return {
+    v: p.v, luc: now, ma: p.ma, ten: p.ten, chu: p.chu, toi, tro: p.tro, cuoc: p.cuoc, khoa: p.khoa, dong: p.dong, soVan: p.soVan, cai: p.nho.cai ?? null, tin: p.tin,
+    nguoi: p.nguoi.map((n) => ({ id: n.id, ten: n.ten, mat: n.mat, dep: n.dep, mau: n.mau, hat: n.hat, lai: n.lai, may: !!n.may, vang: vang(n, now), roi: !!n.roi, xa: !!mangChu && !!n.mang && n.mang !== mangChu, dem: n.dem })),
+    bao: bao.filter((b) => b.cho.includes(toi) || b.tu === toi || b.nguoi).slice(0, 24).map((b) => ({ id: b.id, tu: b.tu, mau: b.mau, loi: b.loi, so: b.nguoi ? b.so : null, nguoi: b.nguoi, moDuoc: cuaToi.has(b.id) })),
+    ban: p.ban && xemBan(p, toi, now),
+  };
+}
+
+function xemBan(p: Phong, toi: string, now: number): XemBan {
+  const b = p.ban!;
+  if (b.tro === "tien-len") {
+    const { tay, luotTu: _l, chat: _c, ...con } = b;
+    return { ...con, tay: Object.fromEntries(b.ghe.map((id) => [id, id === toi || b.giaiDoan === "het" ? tay[id] : null])), soLa: Object.fromEntries(b.ghe.map((id) => [id, tay[id].length])), han: hanTienLen(p, b, now) };
+  }
+  if (b.tro === "xi-dach") {
+    const { tay, bo: _b, mayLuc: _m, tu, ...con } = b;
+    const ds = Object.keys(tay);
+    // Bài lật ra khi hết ván, khi đã bị xét, hoặc là bài của chính mình. Cái chỉ lộ bài khi hết ván.
+    const lo = (id: string) => id === toi || b.giaiDoan === "het" || (id !== b.cai && !!b.ket[id]);
+    const gd = b.giaiDoan;
+    return { ...con, tay: Object.fromEntries(ds.map((id) => [id, lo(id) ? tay[id] : null])), soLa: Object.fromEntries(ds.map((id) => [id, tay[id].length])), han: gd === "het" ? 0 : tu + GIAY[gd] };
+  }
+  if (b.tro === "lo-to") {
+    const { tui, ve, keTiep: _k, mau, ...con } = b;
+    return { ...con, ve: ve[toi] ?? null, mau: mau[toi] ?? 0, con: tui.length };
+  }
+  const { tu, ...con } = b;
+  return { ...con, han: b.giaiDoan === "dat" ? tu + GIAY_DAT : 0 };
+}
+
+export { diem, loai, LoiLuat };
+export type { KetXD };

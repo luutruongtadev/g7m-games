@@ -6,6 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "lan": "node scripts/lan.mjs",
+    "test": "node scripts/test.mjs",
     "typecheck": "tsc --noEmit",
     "preview:html": "node scripts/preview.mjs"
   },
@@ -23,5 +25,8 @@
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

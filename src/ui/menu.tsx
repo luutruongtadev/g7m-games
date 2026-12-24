@@ -1,0 +1,39 @@
+"use client";
+import { usePhong } from "@/client/phong-ctx";
+import type { Tro } from "@/game/kieu";
+import { Bang, Nut } from "./bits";
+
+export const LUAT: Record<Tro, string[]> = {
+  "tien-len": [
+    "Luật miền Nam: 3 nhỏ nhất, 2 (heo) lớn nhất; bích, chuồn, rô, cơ. Ván đầu ai có lá nhỏ nhất thì đi trước.",
+    "3 đôi thông chặt 1 heo. Tứ quý chặt 1 heo, đôi heo, 3 đôi thông. 4 đôi thông chặt hết các bộ đó, không cần vòng.",
+    "Bét trả nhất 2 lần cược (2 người chơi thì 1 lần). Bốn người thì ba trả nhì 1 lần.",
+    "Heo đen 1 lần, heo đỏ 2 lần, 3 đôi thông 3 lần, tứ quý 4 lần, 4 đôi thông 5 lần, tính cho cả chặt lẫn thối. Chặt chồng thì người bị chặt sau cùng trả hết.",
+    "Cóng (chưa ra lá nào) trả nhất 3 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý heo, sảnh rồng, 5 đôi thông, 6 đôi.",
+  ],
+  "xi-dach": [
+    "J, Q, K tính 10. Át tính 1, 10 hoặc 11; từ bốn lá trở lên chỉ tính 1. Quá 21 là quắc.",
+    "Con phải đủ 16 mới dằn, cái đủ 15 mới xét. Rút tối đa 5 lá.",
+    "Xì bàng (2 át) ăn 3 lần. Xì dách và ngũ linh ăn 2 lần. Cùng điểm hay cùng quắc thì huề.",
+  ],
+  "lo-to": ["Mỗi vé một lần cược bỏ vào hũ. Ai đủ 5 số trên một hàng thì bấm Kinh.", "Kinh trùng trong 3 giây thì chia đều hũ."],
+  "bau-cua": ["Đặt hạt lên con nào cũng được. Ra bao nhiêu hột trùng thì ăn bấy nhiêu lần, không ra thì cái ăn.", "Người làm cái không đặt, chỉ xốc và chung hạt."],
+};
+
+export function Menu() {
+  const { x, laChu, gui, setBang, setNhin, roi, cucBo } = usePhong();
+  const lam = (f: () => unknown) => () => { setBang(null); void f(); };
+  const dangLamCai = x.cai === x.toi && (x.tro === "xi-dach" || x.tro === "bau-cua") && !!x.ban;
+  return (
+    <Bang ten={x.ban ? "Luật chơi" : "Tuỳ chọn"}>
+      {x.ban && <ul className="luat">{LUAT[x.tro].map((l) => <li key={l}>{l}</li>)}</ul>}
+      <div className="bang-nut">
+        <Nut kieu="phu" onClick={lam(() => setNhin("so"))}>Kết sổ</Nut>
+        {dangLamCai && <Nut kieu="phu" onClick={lam(() => gui({ t: "nhuong-cai" }))}>Nhường cái</Nut>}
+        {laChu && x.ban && <Nut kieu="phu" onClick={lam(() => gui({ t: "ve-phong" }))}>Nghỉ ván, đổi trò</Nut>}
+        {laChu && !cucBo && <Nut kieu="phu" onClick={lam(() => gui({ t: "khoa", bat: !x.khoa }))}>{x.khoa ? "Mở khoá chiếu" : "Khoá chiếu"}</Nut>}
+        <Nut kieu="phu" className="nut-do" onClick={lam(roi)}>Rời chiếu</Nut>
+      </div>
+    </Bang>
+  );
+}

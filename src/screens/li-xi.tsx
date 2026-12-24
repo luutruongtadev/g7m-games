@@ -1,25 +1,41 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { BAO, BaoLiXi, BongMai, type MauBao } from "@/art/do";
-import { MatNguoi, type Mat } from "@/art/nguoi";
-import { NHA } from "@/data/mau";
-import { Lui, ManHinh, Nut, SoHat, useDi } from "@/ui/bits";
+import { MatNguoi } from "@/art/nguoi";
+import { usePhong } from "@/client/phong-ctx";
+import type { XemBao } from "@/game/phong";
+import { Lui, ManHinh, Nut, SoHat } from "@/ui/bits";
 
-type Treo = { mau: MauBao; x: number; y: number; day: number; tay?: Mat; so: number };
-const CANH: Treo[] = [
-  { mau: "hen", x: 13, y: 34, day: 9, so: 68 }, { mau: "lon", x: 38, y: 26, day: 12, tay: "ti", so: 88 }, { mau: "luong", x: 63, y: 18.500, day: 10, so: 36 },
-  { mau: "loc", x: 87, y: 11.500, day: 9, so: 50 }, { mau: "lon", x: 27, y: 57, day: 8, so: 20 }, { mau: "hen", x: 52, y: 49, day: 12, tay: "na", so: 45 }, { mau: "luong", x: 77, y: 43, day: 9, so: 90 },
-];
+const CANH = [{ x: 13, y: 34, day: 9 }, { x: 38, y: 26, day: 12 }, { x: 63, y: 18.5, day: 10 }, { x: 87, y: 11.5, day: 9 }, { x: 27, y: 57, day: 8 }, { x: 52, y: 49, day: 12 }, { x: 77, y: 43, day: 9 }];
 const HOA = [[8, 30, 16], [22, 33, 12], [31, 22, 18], [47, 25, 13], [55, 15, 19], [70, 18, 13], [79, 8, 17], [94, 10, 14], [18, 50, 14], [40, 48, 17], [60, 45, 13], [68, 38, 15], [88, 37, 16], [4, 58, 12]];
 
-export function LiXi() {
-  const di = useDi();
-  const [mo, setMo] = useState<number | null>(null);
-  const [cuaToi, setCuaToi] = useState<number | null>(null);
-  const bao = mo === null ? null : CANH[mo];
+/** Xếp bao lên bảy chỗ trên cành. Bao đã treo thì đứng yên, bao mới lấp chỗ trống trước rồi mới thế bao đã mở. */
+function xepCanh(cu: (string | null)[], bao: XemBao[]): (string | null)[] {
+  const theo = new Map(bao.map((b) => [b.id, b]));
+  const cho = cu.map((id) => (id && theo.has(id) ? id : null));
+  const uuTien = (b: XemBao) => (b.moDuoc ? 0 : b.nguoi ? 2 : 1);
+  for (const b of [...bao].sort((a, c) => uuTien(a) - uuTien(c))) {
+    if (cho.includes(b.id)) continue;
+    let i = cho.indexOf(null);
+    if (i < 0 && b.moDuoc) i = cho.findIndex((id) => !theo.get(id!)!.moDuoc);
+    if (i < 0) break;
+    cho[i] = b.id;
+  }
+  return cho;
+}
+
+export function HaiLoc() {
+  const { x, toi, ai, ten, gui, dangGui, setNhin } = usePhong();
+  const cho = useRef<(string | null)[]>(CANH.map(() => null));
+  const [mo, setMo] = useState<string | null>(null);
+  cho.current = xepCanh(cho.current, x.bao);
+  const duoc = x.bao.filter((b) => b.moDuoc);
+  const cuaToi = x.bao.filter((b) => b.tu === toi.id && !b.nguoi).length;
+  const vua = mo ? x.bao.find((b) => b.id === mo && b.nguoi === toi.id) : undefined;
   return (
     <ManHinh ten="Hái lộc" className="hai-loc">
-      <header className="hl-dau"><Lui ve="phong" /><div><h1>Hái lộc</h1><p>{cuaToi === null ? "Bà Ngoại treo 7 bao. Bạn được hái một." : `Bạn hái được ${CANH[cuaToi].so} hạt từ Bà Ngoại.`}</p></div></header>
+      <header className="hl-dau"><Lui onClick={() => setNhin("ban")} /><div><h1>Hái lộc</h1><p aria-live="polite">{
+        duoc.length ? `Có ${duoc.length} bao bạn hái được. Chạm vào bao để mở.` : cuaToi ? `Bao bạn treo còn ${cuaToi} cái chưa ai hái.` : x.bao.length ? "Hết bao cho bạn rồi. Chờ đợt sau nhé." : "Cành chưa có bao nào. Ai mở hàng đây?"}</p></div></header>
       <div className="canh">
         <svg viewBox="0 0 390 520" preserveAspectRatio="none" className="may-troi" aria-hidden="true"><path d="M-20 74C0 40 46 44 56 66C80 48 118 60 116 88H-20ZM250 470C252 440 292 428 310 448C330 424 380 430 386 456C400 452 420 462 420 486H250ZM-30 520V462C-4 440 40 446 48 470C70 462 92 474 92 496C130 490 150 504 152 520Z" fill="#fff" /></svg>
         <svg viewBox="0 0 390 520" preserveAspectRatio="none" aria-hidden="true">
@@ -30,21 +46,25 @@ export function LiXi() {
             <path d="M-20 185C60 177 120 145 190 115C260 87 320 65 420 29" stroke="#8A3322" strokeWidth="5" />
           </g>
         </svg>
-        {HOA.map(([x, y, r], i) => <span key={i} className="hoa" style={{ left: `${x}%`, top: `${y}%`, width: `${r * 2.4}px`, rotate: `${i * 37}deg` }}><BongMai mau={i % 4 === 3 ? "#FFE27A" : "#FFC61A"} /></span>)}
-        {CANH.map((b, i) => {
-          const da = b.tay || i === cuaToi;
+        {HOA.map(([hx, y, r], i) => <span key={i} className="hoa" style={{ left: `${hx}%`, top: `${y}%`, width: `${r * 2.4}px`, rotate: `${i * 37}deg` }}><BongMai mau={i % 4 === 3 ? "#FFE27A" : "#FFC61A"} /></span>)}
+        {cho.current.map((id, i) => {
+          const b = id && x.bao.find((y) => y.id === id);
+          if (!b) return null;
+          const vt = CANH[i];
           return (
-            <button key={i} type="button" className={`treo ${da ? "da-hai" : ""}`} style={{ left: `${b.x}%`, top: `${b.y}%`, ["--day" as string]: `${b.day * 2}px`, ["--tre" as string]: `${i * -0.7}s` }} disabled={!!da || cuaToi !== null} onClick={() => setMo(i)} aria-label={da ? `${b.tay ? NHA[b.tay].ten : "Bạn"} đã hái` : `Hái bao ${BAO[b.mau].ten}`}>
-              {da ? <span className="nguoi-hai"><MatNguoi ai={b.tay ?? "anh"} /><small>{b.so}</small></span> : <BaoLiXi mau={b.mau} />}
+            <button key={b.id} type="button" className={`treo ${b.nguoi ? "da-hai" : ""} ${b.moDuoc ? "" : "cua-khac"}`} style={{ left: `${vt.x}%`, top: `${vt.y}%`, "--day": `${vt.day * 2}px`, "--tre": `${i * -0.7}s` } as CSSProperties}
+              disabled={!b.moDuoc || dangGui} onClick={async () => { if (await gui({ t: "lx-hai", bao: b.id })) setMo(b.id); }}
+              aria-label={b.nguoi ? `${ten(b.nguoi)} hái được ${b.so} hạt` : b.moDuoc ? `Hái ${BAO[b.mau].ten} của ${ten(b.tu)}` : `${BAO[b.mau].ten}, để dành người khác`}>
+              {b.nguoi ? <span className="nguoi-hai"><MatNguoi ai={ai(b.nguoi).mat} /><small>{b.so}</small></span> : <BaoLiXi mau={b.mau} />}
             </button>
           );
         })}
       </div>
-      <footer className="hl-chan"><Nut onClick={() => di("gui-li-xi")}>Lì xì cho cả nhà</Nut></footer>
-      {bao && (
+      <footer className="hl-chan"><Nut onClick={() => setNhin("gui")}>Lì xì cho cả nhà</Nut></footer>
+      {vua && (
         <div className="phu-kin mo-bao-ra" role="dialog" aria-modal="true" aria-label="Mở bao lì xì">
-          <div className="ruot"><div className="thiep"><MatNguoi ai="ba" /><p>Con ráng học, ráng ăn, mau lớn nghe con.</p><strong><SoHat so={bao.so} /></strong><small>Bà Ngoại lì xì</small></div><BaoLiXi mau={bao.mau} /></div>
-          <Nut onClick={() => { setCuaToi(mo); setMo(null); }}>Dạ, con cảm ơn Bà</Nut>
+          <div className="ruot"><div className="thiep"><MatNguoi ai={ai(vua.tu).mat} /><p>{vua.loi}</p><strong><SoHat so={vua.so ?? 0} /></strong><small>{ten(vua.tu)} lì xì</small></div><BaoLiXi mau={vua.mau} /></div>
+          <Nut autoFocus onClick={() => setMo(null)}>Cảm ơn {ten(vua.tu)}</Nut>
         </div>
       )}
     </ManHinh>
@@ -52,32 +72,38 @@ export function LiXi() {
 }
 
 const LOI_CHUC = ["Mau ăn chóng lớn nghe con", "Năm mới bớt thức khuya", "Sống lâu trăm tuổi", "Tiền vô như nước"];
-const NHAN: Mat[] = ["ba", "bo", "me", "chi", "ti", "na"];
+const DS: MauBao[] = ["lon", "hen", "luong", "loc"];
 
 export function GuiLiXi() {
-  const di = useDi();
-  const ds = ["lon", "hen", "luong", "loc"] as MauBao[];
+  const { x, toi, gui, dangGui, setNhin } = usePhong();
+  const khac = x.nguoi.filter((n) => !n.roi && n.id !== toi.id);
   const cuon = useRef<HTMLDivElement>(null);
   const [mau, setMau] = useState(0);
-  const [nhan, setNhan] = useState<Mat[]>(["ti", "na"]);
-  const [so, setSo] = useState(68);
+  const [nhan, setNhan] = useState<string[]>(() => khac.filter((n) => !n.may).map((n) => n.id));
+  const [so, setSo] = useState(20);
+  const [hen, setHen] = useState(false);
   const [loi, setLoi] = useState(LOI_CHUC[0]);
-  const [gui, setGui] = useState(false);
-  const toi = (i: number) => cuon.current?.scrollTo({ left: i * (cuon.current.scrollWidth - cuon.current.clientWidth) / (ds.length - 1), behavior: "smooth" });
+  const chon = nhan.filter((id) => khac.some((n) => n.id === id)), tong = chon.length * so, thieu = tong > toi.hat;
+  const toiBao = (i: number) => cuon.current?.scrollTo({ left: i * (cuon.current.scrollWidth - cuon.current.clientWidth) / (DS.length - 1), behavior: "smooth" });
   return (
     <ManHinh ten="Gửi lì xì" className="gui">
-      <header className="hl-dau"><Lui ve="li-xi" /><div><h1>Gửi lì xì</h1></div></header>
-      <div className="gui-bao" ref={cuon} onScroll={(e) => { const t = e.currentTarget; setMau(Math.round((t.scrollLeft / Math.max(1, t.scrollWidth - t.clientWidth)) * (ds.length - 1))); }}>
-        {ds.map((m, i) => <button key={m} type="button" aria-label={`Chọn bao ${BAO[m].ten}`} aria-pressed={i === mau} onClick={() => toi(i)}><BaoLiXi mau={m} /></button>)}
+      <header className="hl-dau"><Lui onClick={() => setNhin("hai")} /><div><h1>Gửi lì xì</h1></div><span className="tui"><SoHat so={toi.hat} /></span></header>
+      <div className="gui-bao" ref={cuon} onScroll={(e) => { const t = e.currentTarget; setMau(Math.round((t.scrollLeft / Math.max(1, t.scrollWidth - t.clientWidth)) * (DS.length - 1))); }}>
+        {DS.map((m, i) => <button key={m} type="button" aria-label={`Chọn ${BAO[m].ten}`} aria-pressed={i === mau} onClick={() => toiBao(i)}><BaoLiXi mau={m} /></button>)}
       </div>
       <div className="gui-duoi">
-        <div className="gui-nhan" role="group" aria-label="Lì xì cho ai">
-          {NHAN.map((a) => <button key={a} type="button" aria-pressed={nhan.includes(a)} onClick={() => { setGui(false); setNhan((n) => (n.includes(a) ? n.filter((x) => x !== a) : [...n, a])); }}><MatNguoi ai={a} /><span>{NHA[a].ten}</span></button>)}
+        <div className="gui-nhan" role="group" aria-label="Lì xì cho ai" style={{ "--n": Math.max(4, khac.length) } as CSSProperties}>
+          {khac.map((n) => <button key={n.id} type="button" aria-pressed={chon.includes(n.id)} onClick={() => setNhan((d) => (d.includes(n.id) ? d.filter((y) => y !== n.id) : [...d, n.id]))}><MatNguoi ai={n.mat} /><span>{n.ten}</span></button>)}
+          {!khac.length && <p>Chờ cả nhà vào chiếu rồi hãy phát lì xì nhé.</p>}
         </div>
-        <div className="gui-so" role="radiogroup" aria-label="Số hạt mỗi bao">{[20, 50, 68, 100].map((n) => <button key={n} type="button" role="radio" aria-checked={n === so} onClick={() => { setGui(false); setSo(n); }}><SoHat so={n} /></button>)}</div>
+        <div className="gui-so" role="radiogroup" aria-label="Số hạt mỗi bao">{[20, 50, 68, 100].map((n) => <button key={n} type="button" role="radio" aria-checked={n === so} onClick={() => setSo(n)}><SoHat so={n} /></button>)}</div>
+        <div className="chon-tro chia" role="radiogroup" aria-label="Cách chia">
+          <button type="button" role="radio" aria-checked={!hen} onClick={() => setHen(false)}>Bao nào cũng {so}</button>
+          <button type="button" role="radio" aria-checked={hen} onClick={() => setHen(true)}>Hên xui</button>
+        </div>
         <label className="o-nhap"><span>Lời chúc</span><input id="loi-chuc" value={loi} maxLength={48} autoComplete="off" onChange={(e) => setLoi(e.target.value)} /></label>
-        <div className="gui-loi">{LOI_CHUC.slice(1).map((l) => <button key={l} type="button" onClick={() => setLoi(l)}>{l}</button>)}</div>
-        <Nut disabled={!nhan.length} onClick={() => (gui ? di("li-xi") : setGui(true))}>{gui ? "Đã gửi, xem cành lộc" : nhan.length ? `Gửi ${nhan.length} bao, ${nhan.length * so} hạt` : "Chọn người nhận"}</Nut>
+        <div className="gui-loi">{LOI_CHUC.filter((l) => l !== loi).map((l) => <button key={l} type="button" onClick={() => setLoi(l)}>{l}</button>)}</div>
+        <Nut disabled={!chon.length || thieu || dangGui} onClick={async () => { if (await gui({ t: "lx-gui", mau: DS[mau], cho: chon, so, loi, henXui: hen })) setNhin("hai"); }}>{!chon.length ? "Chọn người nhận" : thieu ? `Thiếu ${tong - toi.hat} hạt` : `Gửi ${chon.length} bao, ${tong} hạt`}</Nut>
       </div>
     </ManHinh>
   );

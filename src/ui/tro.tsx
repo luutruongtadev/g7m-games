@@ -1,10 +1,9 @@
 "use client";
 import { LaBai, la, HatDua } from "@/art/do";
 import { ToUp } from "@/art/linhvat";
-import type { Man } from "@/data/mau";
+import type { Tro } from "@/game/kieu";
 
 /* Bốn trò, vẽ bằng chính món đồ của trò đó. Dùng ở Nhà và Phòng chờ. */
-export type Tro = Extract<Man, "tien-len" | "xi-dach" | "lo-to" | "bau-cua">;
 export const TRO: { id: Tro; ten: string; ghi: string }[] = [
   { id: "tien-len", ten: "Tiến lên", ghi: "2 đến 4 người" },
   { id: "bau-cua", ten: "Bầu cua", ghi: "Cả nhà" },

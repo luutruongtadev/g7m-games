@@ -1,10 +1,11 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import qrcode from "qrcode-generator";
-import { Dep, MatNguoi, type Mat } from "@/art/nguoi";
-import { MA_CHIEU, NHA, TOI } from "@/data/mau";
-import { Lui, ManHinh, Nut, SoHat, useDi } from "@/ui/bits";
-import { DoTro, TRO, type Tro } from "@/ui/tro";
+import { Dep, MatNguoi } from "@/art/nguoi";
+import { usePhong } from "@/client/phong-ctx";
+import type { NguoiXem } from "@/game/phong";
+import { Bang, ManHinh, Nut, NutMenu, SoHat } from "@/ui/bits";
+import { DoTro, TRO } from "@/ui/tro";
 
 function MaQR({ chu }: { chu: string }) {
   const { d, n } = useMemo(() => {
@@ -16,41 +17,56 @@ function MaQR({ chu }: { chu: string }) {
   return <svg viewBox={`0 0 ${n} ${n}`} className="qr" role="img" aria-label="Mã QR vào chiếu" shapeRendering="crispEdges"><path d={d} fill="#2A1030" /></svg>;
 }
 
-const NGOI: { ai: Mat; x: number; y: number }[] = [
-  { ai: "ba", x: 22, y: 8 }, { ai: "bo", x: 50, y: 2 }, { ai: "me", x: 78, y: 8 },
-  { ai: "ti", x: 5, y: 50 }, { ai: "chi", x: 95, y: 50 }, { ai: TOI, x: 50, y: 84 },
-];
+const T = [50, 2], TT = [22, 8], TP = [78, 8], L = [5, 50], R = [95, 50], DT = [18, 86], DP = [82, 86];
+const CHO: number[][][] = [[], [T], [TT, TP], [TT, T, TP], [L, TT, TP, R], [L, TT, T, TP, R], [DT, L, TT, TP, R, DP], [DT, L, TT, T, TP, R, DP]];
 
 export function Phong() {
-  const di = useDi();
-  const [tro, setTro] = useState<Tro>("tien-len");
-  const [cuoc, setCuoc] = useState(10);
+  const { x, toi, laChu, gui, dangGui, goc, cucBo, setBang, setNhin, nhacNho, ten, ai } = usePhong();
+  const con = x.nguoi.filter((n) => !n.roi);
+  const khac = con.filter((n) => n.id !== toi.id);
+  const link = `${goc ?? location.origin}/vao/${x.ma}`;
+  const guiLink = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: "Trải Chiếu", text: `Vào ${x.ten} chơi nè, mã ${x.ma}`, url: link });
+      else { await navigator.clipboard.writeText(link); nhacNho("Chép link rồi, dán gửi cả nhà nhé"); }
+    } catch (e) { if ((e as Error).name !== "AbortError") nhacNho(`Gửi cả nhà mã ${x.ma} nhé`); }
+  };
+  const moiRa = (n: NguoiXem) => setBang(
+    <Bang ten={n.ten}><p>{n.may ? "Người chơi máy." : n.xa ? "Đang chơi từ xa." : "Đang ở cùng Wi-Fi."}</p>
+      <div className="bang-nut"><Nut kieu="phu" className="nut-do" onClick={() => { setBang(null); void gui({ t: "duoi", ai: n.id }); }}>Mời {n.ten} ra khỏi chiếu</Nut></div></Bang>);
   return (
     <ManHinh ten="Phòng chờ" className="gach phong">
-      <header className="phong-dau"><Lui ve="nha" nhan="Rời chiếu" /><h1>Nhà Ngoại</h1></header>
-      <div className="ma-phong">
-        <MaQR chu={`CHIEU ${MA_CHIEU}`} />
-        <div><span>Quét mã, hoặc nhập số</span><b>{MA_CHIEU}</b></div>
-      </div>
+      <header className="phong-dau"><NutMenu /><h1>{x.ten}</h1><button type="button" className="chu-nut" onClick={() => setNhin("hai")}>Lì xì{x.bao.some((b) => b.moDuoc) ? ` (${x.bao.filter((b) => b.moDuoc).length})` : ""}</button></header>
+      {!cucBo && (
+        <div className="ma-phong">
+          <MaQR chu={link} />
+          <div><span>{x.khoa ? "Chiếu đang khoá" : "Quét, hoặc nhập mã"}</span><b>{x.ma}</b></div>
+          <button type="button" className="gui-link" onClick={guiLink} aria-label="Gửi link cho cả nhà"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M12 3.500L7.500 8M12 3.500L16.500 8M4.500 13V18.500C4.500 19.600 5.400 20.500 6.500 20.500H17.500C18.600 20.500 19.500 19.600 19.500 18.500V13" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round" /></svg>Gửi link</button>
+        </div>
+      )}
       <div className="phong-san">
-        <div className="chieu-hoa"><span className="giua"><DoTro tro={tro} /></span></div>
-        {NGOI.map((n) => (
-          <span key={n.ai} className="nguoi-ngoi" style={{ left: `${n.x}%`, top: `${n.y}%` }}>
-            <MatNguoi ai={n.ai} /><b>{n.ai === TOI ? "Bạn" : NHA[n.ai].ten}</b>{NHA[n.ai].xa && <small>ở xa</small>}
-          </span>
-        ))}
+        <div className="chieu-hoa"><span className="giua"><DoTro tro={x.tro} /></span></div>
+        {khac.map((n, i) => {
+          const [l, t] = (CHO[khac.length] ?? CHO[7])[i] ?? T;
+          return (
+            <button key={n.id} type="button" className={`nguoi-ngoi ${n.vang ? "ghe-vang" : ""}`} style={{ left: `${l}%`, top: `${t}%` }} disabled={!laChu} onClick={() => moiRa(n)} aria-label={laChu ? `${n.ten}, mời ra` : n.ten}>
+              <MatNguoi ai={n.mat} /><b>{n.ten}</b>{n.may ? <small>máy</small> : n.xa ? <small>ở xa</small> : null}
+            </button>
+          );
+        })}
+        <span className="nguoi-ngoi" style={{ left: "50%", top: "84%" }}><MatNguoi ai={toi.mat} /><b>Bạn</b></span>
       </div>
       <div className="hang-dep">
-        {NGOI.map((n) => <Dep key={n.ai} kieu={NHA[n.ai].dep} mau={NHA[n.ai].mau} />)}
-        <span>6 đôi dép,<br />còn chỗ cho 2</span>
+        {con.map((n) => <Dep key={n.id} kieu={n.dep} mau={n.mau} />)}
+        {laChu && con.length < 8 ? <button type="button" className="chu-nut" disabled={dangGui} onClick={() => gui({ t: "them-may" })}>Thêm máy</button> : <span>{con.length} đôi dép</span>}
       </div>
       <footer className="phong-chan">
         <div className="chon-tro" role="radiogroup" aria-label="Chọn trò">
-          {TRO.map((t) => <button key={t.id} type="button" role="radio" aria-checked={t.id === tro} onClick={() => setTro(t.id)}>{t.ten}</button>)}
+          {TRO.map((t) => <button key={t.id} type="button" role="radio" aria-checked={t.id === x.tro} disabled={!laChu} onClick={() => gui({ t: "tro", tro: t.id })}>{t.ten}</button>)}
         </div>
         <div className="phong-cuoi">
-          <div className="buoc"><button type="button" aria-label="Bớt hạt mỗi ván" disabled={cuoc <= 5} onClick={() => setCuoc(cuoc - 5)}>−</button><span><SoHat so={cuoc} /><small>mỗi ván</small></span><button type="button" aria-label="Thêm hạt mỗi ván" disabled={cuoc >= 50} onClick={() => setCuoc(cuoc + 5)}>+</button></div>
-          <Nut onClick={() => di(tro)}>Bắt đầu</Nut>
+          <div className="buoc"><button type="button" aria-label="Bớt hạt mỗi ván" disabled={!laChu || x.cuoc <= 5} onClick={() => gui({ t: "cuoc", cuoc: x.cuoc - 5 })}>−</button><span><SoHat so={x.cuoc} /><small>mỗi ván</small></span><button type="button" aria-label="Thêm hạt mỗi ván" disabled={!laChu || x.cuoc >= 50} onClick={() => gui({ t: "cuoc", cuoc: x.cuoc + 5 })}>+</button></div>
+          {laChu ? <Nut disabled={con.length < 2 || dangGui} onClick={() => gui({ t: "bat-dau" })}>{con.length < 2 ? "Chờ thêm người" : "Bắt đầu"}</Nut> : <p className="cho-chu">Chờ {ai(x.chu).id === toi.id ? "bạn" : ten(x.chu)} bắt đầu</p>}
         </div>
       </footer>
     </ManHinh>

@@ -1,14 +1,76 @@
 # Trải Chiếu
 
-Bộ trò chơi Tết cho cả nhà: tiến lên, xì dách, lô tô, bầu cua và lì xì. Mỗi người một điện thoại, vào chung một chiếu bằng mã bốn số.
+Trò chơi Tết cho cả nhà: tiến lên miền Nam, xì dách, lô tô, bầu cua và lì xì. Chơi bằng hạt dưa, không dính tới tiền thật. Mỗi người một điện thoại, vào chung chiếu bằng mã 4 số hoặc mã QR.
 
-**Hiện trạng: bản duyệt giao diện.** Mười màn hình chạm thử được với dữ liệu mẫu trong `src/data/mau.ts`. Chưa có luật chơi đầy đủ, chưa nối mạng.
+## Chơi online, đưa lên Vercel
+
+1. Vào [vercel.com/new](https://vercel.com/new), chọn repo này rồi bấm Deploy.
+2. Trong project vừa tạo, mở **Storage**, thêm **Upstash for Redis** (có gói miễn phí), chọn vùng Singapore rồi nối vào project. Vercel tự điền `KV_REST_API_URL` và `KV_REST_API_TOKEN`.
+3. Mở **Deployments** và bấm **Redeploy** để bản đang chạy nhận hai biến đó.
+
+Chưa làm bước 2 thì trang vẫn mở được nhưng báo "Máy chủ chưa nối kho Redis" khi trải chiếu.
+
+`vercel.json` đặt máy chủ ở Singapore (`sin1`) cho gần Việt Nam. Nhà ở nơi khác thì đổi vùng, và đặt Redis cùng vùng đó.
+
+## Chơi trong nhà, không cần internet
+
+Cần một máy tính có Node 20.9 trở lên, nối cùng Wi-Fi với điện thoại. Cài một lần lúc còn mạng:
 
 ```bash
 npm install
+```
+
+```bash
+npm run build
+```
+
+Mỗi lần chơi:
+
+```bash
+npm run lan
+```
+
+Máy tính hiện mã QR, cả nhà quét để vào. Tắt cửa sổ đó là mất ván đang chơi. Điện thoại không vào được thì xem tường lửa của máy tính có chặn cổng 3000 không.
+
+## Luật đang dùng
+
+Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp được, số âm là đang nợ. "Lần" bên dưới là số lần tiền cược.
+
+**Tiến lên miền Nam**, 2 đến 4 người; đông hơn thì người về bét đứng dậy cho người chờ vào.
+
+- Ván đầu ai có lá nhỏ nhất đi trước và phải đánh kèm lá đó. Các ván sau người tới nhất đi trước.
+- 3 đôi thông chặt 1 heo. Tứ quý chặt 1 heo, đôi heo, 3 đôi thông. 4 đôi thông chặt tất cả các bộ đó và không cần vòng.
+- Bét trả nhất 2 lần (hai người chơi thì 1 lần). Bốn người thì ba trả nhì 1 lần.
+- Heo đen 1 lần, heo đỏ 2 lần, 3 đôi thông 3 lần, tứ quý 4 lần, 4 đôi thông 5 lần; tính cho cả bị chặt lẫn thối. Chặt chồng thì người bị chặt sau cùng trả hết.
+- Cóng trả nhất 3 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý heo, sảnh rồng, 5 đôi thông, 6 đôi.
+- Mỗi lượt 30 giây, hết giờ thì tự bỏ lượt.
+
+**Xì dách**, 2 đến 8 người. Con đủ 16 mới dằn, cái đủ 15 mới xét, tối đa 5 lá. Xì bàng ăn 3 lần, xì dách và ngũ linh ăn 2 lần. Cùng điểm hoặc cùng quắc thì huề.
+
+**Lô tô**, cả nhà. Mỗi vé một lần cược vào hũ, đủ 5 số một hàng thì kinh. Kinh trùng trong 3 giây thì chia hũ.
+
+**Bầu cua**, cả nhà. Ra bao nhiêu hột trùng thì cái trả bấy nhiêu lần.
+
+**Lì xì.** Chọn bao, người nhận, số hạt và lời chúc. Có thể chia đều hoặc hên xui. Bao gửi cho người đã rời chiếu thì trả lại người gửi. Lì xì không tính vào kết sổ thắng thua.
+
+## Trong repo có gì
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `src/game` | Luật chơi, thuần TypeScript, không dính giao diện hay mạng |
+| `src/server` | API và kho phòng (Redis hoặc bộ nhớ) |
+| `src/client` | Kênh nối phòng, trạng thái ứng dụng, câu hò lô tô |
+| `src/screens`, `src/ui`, `src/art` | Màn hình, thành phần chung, hình vẽ SVG |
+| `test` | Kiểm thử luật và máy chủ |
+
+Bài được giữ ở máy chủ. Mỗi điện thoại chỉ nhận bài của người cầm nó, nên mở công cụ nhà phát triển cũng không xem được bài người khác. Phòng tự xoá sau 12 giờ không ai chơi.
+
+```bash
+npm test
+```
+
+```bash
 npm run dev
 ```
 
-- `/` là app, `/duyet` bày cả mười màn cạnh nhau.
-- `npm run preview:html` đóng trang duyệt thành một file `preview/index.html`.
-- `src/art` hình vẽ SVG, `src/screens` từng màn, `src/ui` thành phần chung và CSS.
+`npm run preview:html` đóng bản chơi với máy thành một file `preview/index.html`.

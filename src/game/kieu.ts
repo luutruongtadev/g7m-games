@@ -1,0 +1,80 @@
+import type { LinhVat } from "@/art/linhvat";
+import type { KieuDep, Mat } from "@/art/nguoi";
+
+export type Tro = "tien-len" | "xi-dach" | "lo-to" | "bau-cua";
+export type MauBao = "hen" | "lon" | "luong" | "loc";
+export type HoSo = { ten: string; mat: Mat; dep: KieuDep };
+
+export type ThongKe = { nhat: number; chat: number; biChat: number; cong: number; nguLinh: number; xiDach: number; quac: number; kinh: number; bauCua: number };
+
+export type NguoiChoi = HoSo & {
+  id: string; mau: string;
+  /** Hạt đang có, gồm cả lì xì. */ hat: number;
+  /** Lời lỗ từ các ván, không tính lì xì. Cộng cả phòng luôn bằng 0. */ lai: number;
+  khoa: string; may?: boolean; luc: number; mang?: string; roi?: boolean; vanCuoi: number; dem: ThongKe;
+};
+
+/* ---------- Tiến lên ---------- */
+export type BoKieu = "rac" | "doi" | "ba" | "tuquy" | "sanh" | "thong";
+/** `dai`: số lá của sảnh, số đôi của đôi thông. `cao`: trị giá lá lớn nhất. */
+export type Bo = { kieu: BoKieu; dai: number; cao: number; la: string[] };
+export type KetTienLen = { hang: string[]; cong: string[]; trang?: { ai: string; ten: string }; thu: Record<string, number>; ghi: Record<string, string> };
+export type BanTienLen = {
+  tro: "tien-len"; van: number; ghe: string[]; tay: Record<string, string[]>;
+  luot: string | null; luotTu: number;
+  ban: { bo: Bo; ai: string } | null; cu: Bo | null;
+  boLuot: string[]; xong: string[]; cong: string[]; phaiCo: string | null;
+  chat: { tu: string; den: string; tien: number } | null;
+  thu: Record<string, number>;
+  giaiDoan: "danh" | "het"; ket?: KetTienLen; hetLuc?: number;
+};
+
+/* ---------- Xì dách ---------- */
+export type LoaiXD = "quac" | "diem" | "ngu-linh" | "xi-dach" | "xi-bang";
+export type KetXD = { ket: "an" | "thua" | "hue"; so: number; loai: LoaiXD; diem: number };
+export type BanXiDach = {
+  tro: "xi-dach"; van: number; cai: string; ghe: string[]; giaiDoan: "dat" | "rut" | "cai" | "het";
+  dat: Record<string, number>; san: string[]; bo: string[]; tay: Record<string, string[]>; xong: string[];
+  ket: Record<string, KetXD>; tu: number; mayLuc: number; hetLuc?: number;
+};
+
+/* ---------- Lô tô ---------- */
+export type BanLoTo = {
+  tro: "lo-to"; van: number; keu: string; ghe: string[]; ve: Record<string, number[][]>; mau: Record<string, number>;
+  giaiDoan: "ve" | "keu" | "kinh" | "het"; tui: number[]; daKeu: number[]; keTiep: number; dung: boolean; hu: number;
+  cho: string[]; kinh: { ai: string; hang: number[] }[]; kinhToi?: number; phan: Record<string, number>; hetLuc?: number;
+};
+
+/* ---------- Bầu cua ---------- */
+export type Dat = Partial<Record<LinhVat, number>>;
+export type BanBauCua = {
+  tro: "bau-cua"; van: number; cai: string; giaiDoan: "dat" | "xoc" | "mo"; dat: Record<string, Dat>; san: string[];
+  hot: LinhVat[] | null; ket: Record<string, number>; tu: number;
+};
+
+export type Ban = BanTienLen | BanXiDach | BanLoTo | BanBauCua;
+
+/* ---------- Lì xì ---------- */
+export type Bao = { id: string; dot: string; tu: string; mau: MauBao; loi: string; so: number; /** Những người được mở bao này. */ cho: string[]; nguoi?: string; luc: number };
+
+export type Tin = { id: number; chu: string; ai?: string; luc: number };
+
+export type Phong = {
+  ma: string; v: number; ten: string; chu: string; nguoi: NguoiChoi[]; tro: Tro; cuoc: number; khoa: boolean; dong: boolean;
+  ban: Ban | null; bao: Bao[]; tin: Tin[]; soTin: number; soVan: number;
+  nho: { tl?: { ghe: string[]; nhat?: string; bet?: string }; cai?: string; datXD: Record<string, number> };
+  tao: number;
+};
+
+export type Hanh =
+  | { t: "roi" } | { t: "duoi"; ai: string } | { t: "tro"; tro: Tro } | { t: "cuoc"; cuoc: number } | { t: "khoa"; bat: boolean }
+  | { t: "them-may" } | { t: "bat-dau" } | { t: "ve-phong" } | { t: "van-moi" } | { t: "cuon-chieu" } | { t: "nhuong-cai" }
+  | { t: "tl-danh"; la: string[] } | { t: "tl-bo" }
+  | { t: "xd-dat"; so: number } | { t: "xd-chia" } | { t: "xd-rut" } | { t: "xd-dan" } | { t: "xd-xet"; ai: string | null }
+  | { t: "lt-doi-ve" } | { t: "lt-keu" } | { t: "lt-ra" } | { t: "lt-dung"; dung: boolean } | { t: "lt-cho" } | { t: "lt-kinh" }
+  | { t: "bc-dat"; con: LinhVat; so: number } | { t: "bc-gom" } | { t: "bc-xong" } | { t: "bc-xoc" }
+  | { t: "lx-gui"; mau: MauBao; cho: string[]; so: number; loi: string; henXui: boolean } | { t: "lx-hai"; bao: string };
+
+/** Lỗi do người chơi làm sai luật, chữ hiện thẳng lên màn hình. */
+export class LoiLuat extends Error {}
+export const sai = (chu: string): never => { throw new LoiLuat(chu); };

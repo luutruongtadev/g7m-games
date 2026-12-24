@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import { spawn, type ChildProcess } from "node:child_process";
+import { createServer, type Server } from "node:http";
+import { connect } from "node:net";
+import { after, before, describe, test } from "node:test";
+import { apiGanDay, apiHanh, apiTao, apiVao, apiXem, chay } from "@/server/api";
+import { ChuaCoKho, dauMang, layKho } from "@/server/kho";
+import type { Hanh } from "@/game/kieu";
+import type { XemPhong } from "@/game/phong";
+
+const G = globalThis as unknown as { __khoTraiChieu?: unknown };
+const hs = (ten: string, mat = "anh") => ({ ten, mat, dep: "lao" });
+type Ghe = { ma: string; id: string; khoa: string };
+const yc = (d?: unknown, h: Record<string, string> = {}, url = "http://x/api") => new Request(url, d === undefined ? { headers: h } : { method: "POST", body: JSON.stringify(d), headers: h });
+const goi = async <T = Record<string, never>>(f: () => Promise<Response>) => { const r = await chay(f); return { s: r.status, d: (await r.json()) as T }; };
+const dau = (g: Ghe) => ({ "x-ghe": `${g.id}.${g.khoa}` });
+const tao = async (tro = "tien-len", h = {}) => (await goi<Ghe>(() => apiTao(yc({ hoSo: hs("Út"), tro }, h)))).d;
+const vao = (ma: string, ten: string, h = {}) => goi<Ghe & { loi?: string }>(() => apiVao(yc({ hoSo: hs(ten, "ba") }, h), ma));
+const lam = (g: Ghe, hanh: Hanh) => goi<{ xem: XemPhong; loi?: string }>(() => apiHanh(yc({ hanh }, dau(g)), g.ma));
+const xem = (g: Ghe, v = -1) => goi<{ xem?: XemPhong; v?: number; loi?: string }>(() => apiXem(yc(undefined, dau(g), `http://x/api?v=${v}`), g.ma));
+
+function bo(ten: string) {
+  test(`${ten}: vào chiếu, sai mã, sai khoá`, async () => {
+    const ut = await tao();
+    assert.match(ut.ma, /^\d{4}$/);
+    assert.equal((await vao("12a4", "Mẹ")).s, 404);
+    assert.equal((await vao("0000", "Mẹ")).s, 404);
+    const me = (await vao(ut.ma, "Mẹ")).d;
+    assert.equal((await xem(me)).d.xem!.nguoi.length, 2);
+    assert.equal((await xem({ ...me, khoa: ut.khoa })).s, 403);
+    assert.equal((await xem({ ...me, khoa: "" })).s, 403);
+    assert.deepEqual(await xem({ ...ut, ma: "0000" }), await xem({ ...ut, khoa: "sai" }), "không dò được mã phòng");
+    assert.equal((await lam(me, { t: "bat-dau" })).s, 400);
+    assert.equal((await goi(() => apiVao(yc({ hoSo: { ten: "  ", mat: "anh", dep: "lao" } }), ut.ma))).s, 400);
+    assert.equal((await goi(() => apiVao(yc({ hoSo: { ten: "x", mat: "__proto__", dep: "lao" } }), ut.ma))).s, 400);
+    assert.equal((await goi(() => apiVao(new Request("http://x", { method: "POST", body: "{hỏng" }), ut.ma))).s, 400);
+    const v = (await xem(me)).d.xem!.v;
+    assert.deepEqual(Object.keys((await xem(me, v)).d).sort(), ["luc", "v"], "không đổi gì thì chỉ trả phiên bản");
+  });
+
+  test(`${ten}: không ai thấy bài người khác`, async () => {
+    const ut = await tao(), me = (await vao(ut.ma, "Mẹ")).d;
+    let a: XemPhong;
+    do { await lam(ut, { t: "ve-phong" }); a = (await lam(ut, { t: "bat-dau" })).d.xem; } while (a.ban!.giaiDoan === "het");
+    type Tay = { tay: Record<string, string[] | null> };
+    const c = (await xem(me)).d.xem!, ta = (a.ban as unknown as Tay).tay, tc = (c.ban as unknown as Tay).tay;
+    assert.equal(ta[ut.id]!.length, 13);
+    assert.equal(ta[me.id], null);
+    assert.equal(tc[me.id]!.length, 13);
+    assert.equal(tc[ut.id], null);
+    // Lá nhỏ nhất (phaiCo) là thông tin công khai của ván đầu nên không tính là lộ.
+    const chu = JSON.stringify({ ...c, ban: { ...c.ban, phaiCo: null } });
+    for (const l of ta[ut.id]!) assert.ok(!chu.includes(`"${l}"`), `lộ lá ${l}`);
+    assert.ok(!chu.includes(ut.khoa) && !chu.includes(me.khoa));
+    assert.ok(!JSON.stringify(a).includes(me.khoa));
+  });
+
+  test(`${ten}: tám người bấm cùng lúc không mất thao tác nào`, async () => {
+    const ut = await tao("bau-cua"), con: Ghe[] = [];
+    const kq = await Promise.all(["Ba", "Mẹ", "Hai", "Tí", "Na", "Ông", "Bà", "Dư"].map((t) => vao(ut.ma, t)));
+    for (const k of kq) if (k.s === 200) con.push(k.d);
+    assert.equal(con.length, 7, "chiếu chỉ chứa 8 người");
+    assert.equal(new Set(con.map((g) => g.id)).size, 7);
+    await lam(ut, { t: "bat-dau" });
+    for (let v = 0; v < 4; v++) {
+      const r = await Promise.all(con.map((g) => lam(g, { t: "bc-dat", con: "cua", so: 5 })));
+      assert.ok(r.every((x) => x.s === 200), JSON.stringify(r.map((x) => x.d.loi)));
+    }
+    const b = (await xem(ut)).d.xem!.ban as unknown as { dat: Record<string, { cua: number }> };
+    assert.deepEqual(con.map((g) => b.dat[g.id].cua), con.map(() => 20));
+  });
+
+  test(`${ten}: hai người tranh một bao lì xì, chỉ một người được`, async () => {
+    const ut = await tao(), [a, c] = [(await vao(ut.ma, "A")).d, (await vao(ut.ma, "C")).d];
+    const x = (await lam(ut, { t: "lx-gui", mau: "hen", cho: [a.id, c.id], so: 50, loi: "", henXui: true })).d.xem;
+    const r = await Promise.all([a, c].map((g) => lam(g, { t: "lx-hai", bao: x.bao[0].id })));
+    assert.deepEqual(r.map((k) => k.s).sort(), [200, 400]);
+    const n = (await xem(ut)).d.xem!;
+    const daMo = n.bao.filter((k) => k.nguoi);
+    assert.equal(daMo.length, 1);
+    assert.equal(n.nguoi.reduce((t, k) => t + k.hat, 0), 900 - 100 + daMo[0].so!);
+  });
+
+  test(`${ten}: rời chiếu thì mất ghế, cuốn chiếu thì hết vào`, async () => {
+    const ut = await tao(), me = (await vao(ut.ma, "Mẹ")).d;
+    assert.equal((await lam(me, { t: "roi" })).s, 200);
+    assert.equal((await xem(me)).s, 403);
+    await lam(ut, { t: "cuon-chieu" });
+    assert.equal((await vao(ut.ma, "Mẹ")).s, 400);
+    assert.equal((await xem(ut)).d.xem!.dong, true);
+    assert.equal((await lam(ut, { t: "bat-dau" })).s, 400);
+  });
+
+  test(`${ten}: gần đây chỉ hiện chiếu còn mở`, async () => {
+    const ut = await tao();
+    const co = async () => (await goi<{ ma: string }[]>(() => apiGanDay(yc()))).d.some((x) => x.ma === ut.ma);
+    assert.ok(await co());
+    await lam(ut, { t: "khoa", bat: true });
+    assert.ok(!(await co()));
+  });
+}
+
+describe("kho trong bộ nhớ", () => {
+  before(() => { G.__khoTraiChieu = undefined; });
+  bo("bộ nhớ");
+});
+
+/* Cổng REST kiểu Upstash đặt trước một redis-server thật. */
+type Kq = string | number | null | Kq[];
+function doc(b: Buffer, i = 0): [Kq, number] | null {
+  const e = b.indexOf("\r\n", i);
+  if (e < 0) return null;
+  const k = String.fromCharCode(b[i]), s = b.toString("utf8", i + 1, e);
+  let p = e + 2;
+  if (k === "+" || k === "-") return [k === "-" ? `!${s}` : s, p];
+  if (k === ":") return [+s, p];
+  if (k === "$") {
+    if (+s < 0) return [null, p];
+    return b.length < p + +s + 2 ? null : [b.toString("utf8", p, p + +s), p + +s + 2];
+  }
+  const ra: Kq[] = [];
+  for (let n = +s; n > 0; n--) { const x = doc(b, p); if (!x) return null; ra.push(x[0]); p = x[1]; }
+  return [ra, p];
+}
+const coRedis = await new Promise<boolean>((r) => { const c = spawn("redis-server", ["--version"]); c.on("error", () => r(false)); c.on("exit", (m) => r(m === 0)); });
+
+describe("kho Redis", { skip: !coRedis && "máy này không có redis-server" }, () => {
+  let redis: ChildProcess, cong: Server, soLenh = 0;
+  before(async () => {
+    redis = spawn("redis-server", ["--port", "6399", "--save", "", "--appendonly", "no"], { stdio: "ignore" });
+    const lenh = (l: string[]) => new Promise<Kq>((ok, hong) => {
+      const c = connect(6399, "127.0.0.1");
+      let b = Buffer.alloc(0);
+      c.on("error", hong);
+      c.on("data", (d) => { b = Buffer.concat([b, d]); const x = doc(b); if (x) { c.end(); ok(x[0]); } });
+      c.write(`*${l.length}\r\n${l.map((s) => `$${Buffer.byteLength(s)}\r\n${s}\r\n`).join("")}`);
+    });
+    for (let i = 0; i < 50; i++) { try { await lenh(["PING"]); break; } catch { await new Promise((r) => setTimeout(r, 60)); } }
+    cong = createServer(async (q, r) => {
+      let s = "";
+      soLenh++;
+      for await (const x of q) s += x;
+      const kq = q.headers.authorization === "Bearer thu" ? await lenh(JSON.parse(s)) : "!UNAUTHORIZED";
+      const hong = typeof kq === "string" && kq[0] === "!";
+      r.writeHead(hong ? 400 : 200, { "content-type": "application/json" }).end(JSON.stringify(hong ? { error: (kq as string).slice(1) } : { result: kq }));
+    }).listen(6398);
+    G.__khoTraiChieu = undefined;
+    Object.assign(process.env, { KV_REST_API_URL: "http://127.0.0.1:6398", KV_REST_API_TOKEN: "thu" });
+    layKho();
+    Object.assign(process.env, { KV_REST_API_URL: "", KV_REST_API_TOKEN: "" });
+  });
+  after(() => { redis.kill(); cong.close(); cong.closeAllConnections(); G.__khoTraiChieu = undefined; });
+  bo("Redis");
+  test("Redis: tám máy hỏi liên tục mà không tốn lệnh", async (t) => {
+    const ut = await tao("lo-to"), ds = [ut];
+    for (const n of ["A", "B", "C", "D", "E", "F", "G"]) ds.push((await vao(ut.ma, n)).d);
+    await lam(ut, { t: "bat-dau" }); await lam(ut, { t: "lt-keu" });
+    const dau = soLenh; let hoi = 0;
+    await Promise.all(ds.map(async (g, i) => {
+      await new Promise((r) => setTimeout(r, i * 130));
+      for (let k = 0, v = -1; k < 8; k++) { const d = (await xem(g, v)).d; hoi++; v = d.xem?.v ?? d.v!; await new Promise((r) => setTimeout(r, 1_000)); }
+    }));
+    t.diagnostic(`${hoi} lần hỏi, ${soLenh - dau} lệnh Redis`);
+    assert.ok(soLenh - dau < hoi * 0.6);
+  });
+  test("Redis: chặn dò mã theo mạng", async () => {
+    process.env.VERCEL = "1";
+    try {
+      let s = 0;
+      for (let i = 0; i < 45; i++) s = (await vao("0000", "Lạ", { "x-real-ip": "203.0.113.9" })).s;
+      assert.equal(s, 429);
+      assert.equal((await vao("0000", "Lạ", { "x-real-ip": "203.0.113.10" })).s, 404, "mạng khác không bị vạ lây");
+    } finally { process.env.VERCEL = ""; }
+  });
+});
+
+test("trên Vercel mà chưa nối kho thì báo rõ", async () => {
+  G.__khoTraiChieu = undefined;
+  process.env.VERCEL = "1";
+  try {
+    assert.throws(() => layKho(), ChuaCoKho);
+    const r = await goi<{ ma: string }>(() => apiTao(yc({ hoSo: hs("Út") })));
+    assert.equal(r.s, 503);
+    assert.equal(r.d.ma, "chua-co-kho");
+    assert.ok(!dauMang(new Headers({ "x-real-ip": "203.0.113.9" })).includes("203.0"));
+  } finally { process.env.VERCEL = ""; }
+});

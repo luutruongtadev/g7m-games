@@ -1,61 +1,105 @@
 "use client";
-import { createContext, useContext, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
-import { BaoLiXi, HatDua } from "@/art/do";
-import { MatNguoi, type Mat } from "@/art/nguoi";
-import { MA_CHIEU, NHA, TUI, type Man } from "@/data/mau";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { BaoLiXi, HatDua, LaBai } from "@/art/do";
+import { MatNguoi } from "@/art/nguoi";
+import type { NguoiXem } from "@/game/phong";
+import { useConLai, usePhong, usePhongNeu } from "@/client/phong-ctx";
+import { Menu } from "./menu";
 
-const Di = createContext<(man: Man) => void>(() => {});
-export const DiProvider = Di.Provider;
-export const useDi = () => useContext(Di);
-
+/** Khung của mọi màn. Lời nhắc và bảng chọn nằm bên trong để quay ngang theo bàn tiến lên. */
 export function ManHinh({ ten, className = "", children }: { ten: string; className?: string; children: ReactNode }) {
-  return <section className={`man ${className}`} aria-label={ten}>{children}</section>;
+  const p = usePhongNeu();
+  return (
+    <section className={`man ${className}`} aria-label={ten}>
+      {children}
+      {p?.bang}
+      <div className="nhac" role="status" aria-live="polite">{p?.matMang ? <span className="mat-mang">Mất mạng, đang nối lại…</span> : p?.nhac && <span key={p.nhac}>{p.nhac}</span>}</div>
+    </section>
+  );
 }
 
-export function Nut({ kieu = "chinh", className = "", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { kieu?: "chinh" | "phu" | "chu" }) {
+export function Nut({ kieu = "chinh", className = "", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { kieu?: "chinh" | "phu" }) {
   return <button type="button" className={`nut nut-${kieu} ${className}`} {...p} />;
 }
-
-export function Lui({ ve, nhan = "Quay lại" }: { ve: Man; nhan?: string }) {
-  const di = useDi();
+export function Lui({ onClick, nhan = "Quay lại" }: { onClick: () => void; nhan?: string }) {
   return (
-    <button type="button" className="lui" onClick={() => di(ve)} aria-label={nhan}>
+    <button type="button" className="lui" onClick={onClick} aria-label={nhan}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.500L7.500 12L15 19.500" fill="none" stroke="currentColor" strokeWidth="3.400" strokeLinecap="round" strokeLinejoin="round" /></svg>
     </button>
   );
 }
-
 export function SoHat({ so, dau }: { so: number; dau?: boolean }) {
   return <span className="so-hat"><HatDua />{dau && so > 0 && <u>+</u>}{so < 0 && <u>−</u>}{Math.abs(so)}</span>;
 }
 
-/** Thanh trên của mọi bàn chơi: rời chiếu, túi hạt, và bao lì xì luôn nằm trong tầm tay. */
-export function Thanh({ tro, tui = TUI }: { tro: string; tui?: number }) {
-  const di = useDi();
+/** Bảng trượt lên từ dưới, bấm ra ngoài thì đóng. */
+export function Bang({ ten, children }: { ten: string; children: ReactNode }) {
+  const { setBang } = usePhong();
   return (
-    <header className="thanh">
-      <Lui ve="phong" nhan="Về phòng chờ" />
-      <div className="thanh-ten"><h1>{tro}</h1><span>Chiếu {MA_CHIEU}</span></div>
-      <span className="tui" aria-label={`Túi còn ${tui} hạt`}><SoHat so={tui} /></span>
-      <button type="button" className="mo-bao" onClick={() => di("li-xi")} aria-label="Lì xì"><BaoLiXi mau="hen" /></button>
-    </header>
-  );
-}
-
-export function Ghe({ ai, phu, dang, children, style }: { ai: Mat; phu?: ReactNode; dang?: boolean; children?: ReactNode; style?: CSSProperties }) {
-  return (
-    <div className={`ghe ${dang ? "ghe-dang" : ""}`} style={style}>
-      <span className="ghe-mat"><MatNguoi ai={ai} />{children}</span>
-      <b>{NHA[ai].ten}</b>
-      {phu && <span className="ghe-phu">{phu}</span>}
+    <div className="bang-nen" onClick={(e) => { if (e.target === e.currentTarget) setBang(null); }}>
+      <div className="bang" role="dialog" aria-modal="true" aria-label={ten} onKeyDown={(e) => { if (e.key === "Escape") setBang(null); }}>
+        <header><h2>{ten}</h2><button type="button" className="dong" autoFocus onClick={() => setBang(null)} aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" strokeWidth="3.400" strokeLinecap="round" /></svg></button></header>
+        {children}
+      </div>
     </div>
   );
 }
 
+export function NutMenu() {
+  const { x, setBang } = usePhong();
+  return (
+    <button type="button" className="lui" aria-label={x.ban ? "Luật chơi và tuỳ chọn" : "Tuỳ chọn"} onClick={() => setBang(<Menu />)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H14" stroke="currentColor" strokeWidth="3.400" strokeLinecap="round" /></svg>
+    </button>
+  );
+}
+
+/** Bài đã lật của người khác, ghi gọn bằng số và màu. */
+export function BaiNho({ tay, heo }: { tay: string[]; heo?: boolean }) {
+  return <span className="con-lai">{tay.map((l) => <i key={l} className={"rh".includes(l.slice(-1)) ? "do" : ""}>{heo && l[0] === "2" ? "heo" : l.slice(0, -1)}</i>)}</span>;
+}
+
+/** Cuối ván: ai cũng chia được ván mới, chủ chiếu có thêm nút đổi trò. */
+export function VanMoi({ chu }: { chu: string }) {
+  const { laChu, gui, dangGui } = usePhong();
+  const nut = <Nut disabled={dangGui} onClick={() => gui({ t: "van-moi" })}>{chu}</Nut>;
+  return laChu ? <div className="hai-nut"><Nut kieu="phu" disabled={dangGui} onClick={() => gui({ t: "ve-phong" })}>Đổi trò</Nut>{nut}</div> : nut;
+}
+
+/** Thanh trên của mọi bàn chơi: bảng chọn, túi hạt, và bao lì xì luôn nằm trong tầm tay. */
+export function Thanh({ tro, giu = 0 }: { tro: string; /** Hạt đang đặt trên chiếu, chưa trừ ở máy chủ. */ giu?: number }) {
+  const { x, toi, setNhin, cucBo } = usePhong();
+  const cho = x.bao.filter((b) => b.moDuoc).length;
+  return (
+    <header className="thanh">
+      <NutMenu />
+      <div className="thanh-ten"><h1>{tro}</h1><span>{cucBo ? "Chơi với máy" : `Chiếu ${x.ma}`}</span></div>
+      <span className="tui" aria-label={`Túi còn ${toi.hat - giu} hạt`}><SoHat so={toi.hat - giu} /></span>
+      <button type="button" className="mo-bao" onClick={() => setNhin("hai")} aria-label={cho ? `Lì xì, ${cho} bao chờ bạn` : "Lì xì"}><BaoLiXi mau="hen" />{cho > 0 && <em>{cho}</em>}</button>
+    </header>
+  );
+}
+
+export function Ghe({ n, phu, dang, la = 0, onClick, nhan }: { n: NguoiXem; phu?: ReactNode; dang?: boolean; la?: number; onClick?: () => void; nhan?: string }) {
+  const trong = (
+    <>
+      <span className="ghe-mat"><MatNguoi ai={n.mat} />{la > 0 && <span className="so-la-con">{Array.from({ length: Math.min(la, 3) }, (_, i) => <LaBai key={i} up />)}</span>}</span>
+      <b>{n.ten}</b>
+      {phu && <span className="ghe-phu">{phu}</span>}
+    </>
+  );
+  const lop = `ghe ${dang ? "ghe-dang" : ""} ${n.vang ? "ghe-vang" : ""}`;
+  return onClick ? <button type="button" className={`${lop} ghe-bam`} onClick={onClick} aria-label={nhan}>{trong}</button> : <div className={lop}>{trong}</div>;
+}
+
+export function DongHo({ han, tong }: { han: number; tong: number }) {
+  const con = useConLai(han);
+  return <span className={`dong-ho ${con <= 6 ? "gap" : ""}`} role="timer" aria-label={`Còn ${Math.ceil(con)} giây`}><i style={{ width: `${Math.min(100, (con / tong) * 100)}%` }} /><em>{Math.ceil(con)}<span> giây</span></em></span>;
+}
+
 const MAU_PHINH: Record<number, [string, string]> = { 5: ["#17855F", "#0B5D45"], 10: ["#1D5FD1", "#154AA6"], 20: ["#D81E5B", "#A81046"], 50: ["#5B2A6E", "#431C54"] };
 export function Phinh({ so, className }: { so: number; className?: string }) {
-  const bac = so >= 50 ? 50 : so >= 20 ? 20 : so >= 10 ? 10 : 5;
-  const [a, b] = MAU_PHINH[bac];
+  const [a, b] = MAU_PHINH[so >= 50 ? 50 : so >= 20 ? 20 : so >= 10 ? 10 : 5];
   return (
     <svg viewBox="0 0 60 60" className={`phinh ${className ?? ""}`} aria-hidden="true">
       <circle cx="30" cy="33" r="27" fill="#2A1030" opacity=".3" /><circle cx="30" cy="30" r="27" fill={a} />
