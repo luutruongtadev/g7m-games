@@ -2,6 +2,7 @@
 import { usePhong } from "@/client/phong-ctx";
 import type { Tro } from "@/game/kieu";
 import { Bang, Nut } from "./bits";
+import { NhuongCai, nhuongDuoc } from "./nhuong-cai";
 
 export const LUAT: Record<Tro, string[]> = {
   "tien-len": [
@@ -31,13 +32,12 @@ export const LUAT: Record<Tro, string[]> = {
 export function Menu() {
   const { x, laChu, gui, setBang, setNhin, roi, cucBo } = usePhong();
   const lam = (f: () => unknown) => () => { setBang(null); void f(); };
-  const dangLamCai = x.cai === x.toi && (x.tro === "xi-dach" || x.tro === "bau-cua") && !!x.ban;
   return (
     <Bang ten={x.ban ? "Luật chơi" : "Tuỳ chọn"}>
       {x.ban && <ul className="luat">{LUAT[x.tro].map((l) => <li key={l}>{l}</li>)}</ul>}
       <div className="bang-nut">
         <Nut kieu="phu" onClick={lam(() => setNhin("so"))}>Kết sổ</Nut>
-        {dangLamCai && <Nut kieu="phu" onClick={lam(() => gui({ t: "nhuong-cai" }))}>Nhường cái</Nut>}
+        {nhuongDuoc(x) && <Nut kieu="phu" onClick={() => setBang(<NhuongCai />)}>Nhường cái</Nut>}
         {laChu && x.ban && <Nut kieu="phu" onClick={lam(() => gui({ t: "ve-phong" }))}>Nghỉ ván, đổi trò</Nut>}
         {laChu && !cucBo && <Nut kieu="phu" onClick={lam(() => gui({ t: "khoa", bat: !x.khoa }))}>{x.khoa ? "Mở khoá chiếu" : "Khoá chiếu"}</Nut>}
         <Nut kieu="phu" className="nut-do" onClick={lam(roi)}>Rời chiếu</Nut>

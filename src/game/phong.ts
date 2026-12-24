@@ -117,7 +117,16 @@ export function xuLy(p: Phong, ai: string, h: Hanh, now: number) {
       p.sanSang = [...p.sanSang ?? [], ai];
       if (duSan(p, now)) chiaVan(p, now);
       return;
-    case "nhuong-cai": if (p.ban && !xongVan(p) && p.ban.giaiDoan !== "dat") sai("Xong ván rồi hãy nhường cái."); if (p.nho.cai !== ai && p.chu !== ai) sai("Bạn đâu có làm cái."); nhuongCai(p, now); bao(p, `${tim(p, p.nho.cai!).ten} làm cái`, now, p.nho.cai); if (p.ban && !xongVan(p)) chiaVan(p, now); return;
+    case "nhuong-cai": {
+      if (p.ban && !xongVan(p) && p.ban.giaiDoan !== "dat") sai("Xong ván rồi hãy nhường cái.");
+      if (p.nho.cai !== ai && p.chu !== ai) sai("Bạn đâu có làm cái.");
+      const den = p.nguoi.find((x) => x.id === h.ai) ?? sai("Chọn người để nhường cái.");
+      if (den.id === p.nho.cai) sai(`${den.ten} đang làm cái rồi.`);
+      if (vang(den, now)) sai(`${den.ten} đang vắng, chọn người khác nhé.`);
+      p.nho.cai = den.id; bao(p, `${n.ten} nhường cái cho ${den.ten}`, now, den.id);
+      if (p.ban && !xongVan(p)) chiaVan(p, now);
+      return;
+    }
     case "cuon-chieu": chu(); veSanh(p); p.dong = true; return;
     case "tl-danh": return danhTienLen(p, lay(p, "tien-len"), ai, Array.isArray(h.la) ? h.la.map(String) : [], now);
     case "tl-bo": return boTienLen(p, lay(p, "tien-len"), ai, now);

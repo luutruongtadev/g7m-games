@@ -86,7 +86,7 @@ export type Phong = {
 
 export type Hanh =
   | { t: "roi" } | { t: "duoi"; ai: string } | { t: "tro"; tro: Tro } | { t: "cuoc"; cuoc: number } | { t: "khoa"; bat: boolean }
-  | { t: "them-may" } | { t: "bat-dau" } | { t: "ve-phong" } | /** Sẵn sàng cho ván sau. Ai cũng bấm rồi mới chia. */ { t: "van-moi" } | { t: "cuon-chieu" } | { t: "nhuong-cai" }
+  | { t: "them-may" } | { t: "bat-dau" } | { t: "ve-phong" } | /** Sẵn sàng cho ván sau. Ai cũng bấm rồi mới chia. */ { t: "van-moi" } | { t: "cuon-chieu" } | { t: "nhuong-cai"; ai: string }
   | { t: "tl-danh"; la: string[] } | { t: "tl-bo" }
   | { t: "ct-danh"; la: string; up: boolean }
   | { t: "xd-dat"; so: number } | { t: "xd-chia" } | { t: "xd-rut" } | { t: "xd-nan" } | { t: "xd-dan" } | { t: "xd-xet"; ai: string | null }

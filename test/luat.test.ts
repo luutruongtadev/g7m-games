@@ -335,6 +335,20 @@ test("hết ván: ai cũng sẵn sàng mới chia ván mới", () => {
     xuLy(p, toi, { t: "van-moi" }, 8_000); xuLy(p, me, { t: "roi" }, 8_000); assert.ok(nhip(p, 8_000)); assert.equal(p.soVan, 1); assert.match(p.tin.at(-1)!.chu, /ít nhất 2 người/, "còn một mình thì báo, không treo"); assert.equal(nhip(p, 8_100), false); }
 });
 
+test("nhường cái thì phải chọn người", () => {
+  for (const tro of ["bau-cua", "xi-dach"] as const) {
+    const { p, toi } = phong(1, tro), me = vaoPhong(p, hs("Mẹ 9"), 0).id, ti = vaoPhong(p, hs("Tí 9"), 0).id, may = p.nguoi.find((n) => n.may)!.id; xuLy(p, toi, { t: "bat-dau" }, 0); const cai = () => (p.ban as BanXiDach).cai, gd = (): string => p.ban!.giaiDoan; assert.equal(cai(), toi);
+    for (const ai of [undefined, "la", ""]) assert.throws(() => xuLy(p, toi, { t: "nhuong-cai", ai: ai as string }, 0), /Chọn người/);
+    assert.throws(() => xuLy(p, toi, { t: "nhuong-cai", ai: toi }, 0), /đang làm cái rồi/); assert.throws(() => xuLy(p, me, { t: "nhuong-cai", ai: ti }, 0), /đâu có làm cái/);
+    p.nguoi.find((n) => n.id === toi)!.luc = 30_000; assert.throws(() => xuLy(p, toi, { t: "nhuong-cai", ai: me }, 30_000), /đang vắng/); for (const n of p.nguoi) n.luc = 30_000;
+    xuLy(p, toi, { t: "nhuong-cai", ai: ti }, 30_000); assert.equal(cai(), ti, `${tro}: đúng người được chọn, không phải người kế`); assert.match(p.tin.at(-1)!.chu, /Út nhường cái cho Tí 9/); assert.equal(p.ban!.giaiDoan, "dat"); assert.equal(xem(p, ti, 30_000).cai, ti);
+    xuLy(p, ti, { t: "nhuong-cai", ai: may }, 30_000); assert.equal(cai(), may, "nhường cho máy cũng được"); xuLy(p, toi, { t: "nhuong-cai", ai: me }, 30_000); assert.equal(cai(), me, "chủ chiếu đổi được cái");
+    if (tro === "bau-cua") { xuLy(p, toi, { t: "bc-dat", con: "cua", so: 5 }, 30_000); xuLy(p, me, { t: "bc-xoc" }, 30_000); assert.throws(() => xuLy(p, me, { t: "nhuong-cai", ai: ti }, 30_000), /Xong ván rồi/); nhip(p, 33_000); assert.equal(p.ban!.giaiDoan, "mo"); }
+    else { xuLy(p, me, { t: "xd-chia" }, 30_000); if (gd() !== "het") assert.throws(() => xuLy(p, me, { t: "nhuong-cai", ai: ti }, 30_000), /Xong ván rồi/); let now = 30_000; while (gd() !== "het") { now += 1_200; for (const n of p.nguoi) n.luc = now; nhip(p, now); assert.ok(now < 900_000); } }
+    const now = 1_000_000; for (const n of p.nguoi) n.luc = now; xuLy(p, me, { t: "nhuong-cai", ai: ti }, now); assert.equal(cai(), me, "ván vừa xong vẫn ghi đúng cái cũ"); for (const id of [toi, me, ti]) xuLy(p, id, { t: "van-moi" }, now); assert.equal(cai(), ti, `${tro}: ván sau người được chọn làm cái`);
+  }
+});
+
 test("đổi sang trò ít chỗ hơn: bớt máy, dư người thật thì báo", () => {
   const { p, toi } = phong(5, "bau-cua"); vaoPhong(p, hs("Mẹ 9"), 0); xuLy(p, toi, { t: "tro", tro: "tien-len" }, 0);
   assert.equal(p.tro, "tien-len"); const con = p.nguoi.filter((n) => !n.roi); assert.equal(con.length, 4); assert.equal(con.filter((n) => !n.may).length, 2);

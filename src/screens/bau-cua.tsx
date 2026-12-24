@@ -6,11 +6,12 @@ import { usePhong } from "@/client/phong-ctx";
 import { CON, GIAY_DAT, tongDat } from "@/game/bau-cua";
 import type { XemBC } from "@/game/phong";
 import { choSan, DenLuot, DongHo, MatGio, ManHinh, Nut, Phinh, SoHat, Thanh, VanMoi } from "@/ui/bits";
+import { NhuongCai, nhuongDuoc } from "@/ui/nhuong-cai";
 
 const NEN: Record<LinhVat, string> = { nai: "#8FD8C8", bau: "#FFE27A", ga: "#9CCBFF", ca: "#0F7FA8", cua: "#FFF0CF", tom: "#CDE88A" };
 
 export function BauCua({ b }: { b: XemBC }) {
-  const { x, toi, ai, ten, gui, dangGui } = usePhong();
+  const { x, toi, ai, ten, gui, dangGui, setBang } = usePhong();
   const [phinh, setPhinh] = useState(10);
   const laCai = b.cai === toi.id, dat = b.dat[toi.id] ?? {}, tong = tongDat(dat);
   const mo = b.giaiDoan === "mo", dangDat = b.giaiDoan === "dat", san = b.san.includes(toi.id);
@@ -44,7 +45,7 @@ export function BauCua({ b }: { b: XemBC }) {
         })}
       </div>
       <footer className="bc-chan">
-        {laCai ? <div className="bc-phinh bc-cai">{luotCai && gio ? <DongHo {...gio} /> : dangDat && chua.length ? <p>{dangCho} đang đặt</p> : null}{!x.ban || !dangDat ? <button type="button" className="chu-nut" disabled={!mo || dangGui} onClick={() => gui({ t: "nhuong-cai" })}>Nhường cái cho người kế</button> : null}</div> : !(mo && choSan(x).ds.length > 1) && (
+        {laCai ? <div className="bc-phinh bc-cai">{luotCai && gio ? <DongHo {...gio} /> : dangDat && chua.length ? <p>{dangCho} đang đặt</p> : null}{mo && (nhuongDuoc(x) ? <button type="button" className="chu-nut" disabled={dangGui} onClick={() => setBang(<NhuongCai />)}>Nhường cái</button> : <p>Ván sau {ten(x.cai ?? b.cai)} làm cái</p>)}</div> : !(mo && choSan(x).ds.length > 1) && (
           <div className="bc-phinh" role="radiogroup" aria-label="Chọn phỉnh">
             {[5, 10, 20, 50].map((p) => <button key={p} type="button" role="radio" aria-checked={p === phinh} aria-label={`${p} hạt`} disabled={!dangDat} onClick={() => setPhinh(p)}><Phinh so={p} /></button>)}
             {dangDat && !san && gio && <DongHo {...gio} />}

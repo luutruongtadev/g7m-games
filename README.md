@@ -64,6 +64,8 @@ Mỗi chiếu chứa đúng số người tối đa của trò đang chọn: ti�
 
 **Bầu cua**, cả nhà. Ra bao nhiêu hột trùng thì cái trả bấy nhiêu lần.
 
+Xì dách và bầu cua: người làm cái bấm "Nhường cái" rồi chọn người làm thay, lúc chưa chia bài hoặc khi hết ván.
+
 **Lì xì (tiền thật, qua MoMo).** Đặt tổng tiền và số bao, chọn chia đều hoặc hên xui. Cả nhà quét chung một mã QR, mỗi người vuốt tờ tiền ra khỏi bao, thấy số tiền kèm mã nhận tiền của mình để người lì xì quét và chuyển. App không giữ và không tự chuyển tiền.
 
 - Người nhận mở bao trước, rồi chọn chỗ nhận tiền. App gắn sẵn số tiền vào mã:
