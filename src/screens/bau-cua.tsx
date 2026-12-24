@@ -5,7 +5,7 @@ import { MatNguoi } from "@/art/nguoi";
 import { usePhong } from "@/client/phong-ctx";
 import { CON, GIAY_DAT, tongDat } from "@/game/bau-cua";
 import type { XemBC } from "@/game/phong";
-import { DongHo, ManHinh, Nut, Phinh, SoHat, Thanh, VanMoi } from "@/ui/bits";
+import { DenLuot, DongHo, MatGio, ManHinh, Nut, Phinh, SoHat, Thanh, VanMoi } from "@/ui/bits";
 
 const NEN: Record<LinhVat, string> = { nai: "#8FD8C8", bau: "#FFE27A", ga: "#9CCBFF", ca: "#0F7FA8", cua: "#FFF0CF", tom: "#CDE88A" };
 
@@ -17,12 +17,16 @@ export function BauCua({ b }: { b: XemBC }) {
   const hot = b.hot ?? [], lan = (c: LinhVat) => hot.filter((h) => h === c).length;
   const con = x.nguoi.filter((n) => !n.roi && !n.vang && n.id !== b.cai), loi = b.ket[toi.id];
   const tran = Math.max(toi.hat, 50), coDat = Object.values(b.dat).some((d) => tongDat(d));
+  // Có người đặt rồi mới tính giờ. Đặt đủ thì tới lượt cái xốc.
+  const chua = con.filter((n) => !b.san.includes(n.id)), gio = coDat && { han: b.han, tong: GIAY_DAT / 1000 }, luotCai = dangDat && coDat && !chua.length;
+  const dangCho = <>{chua.slice(0, 4).map((n) => <MatGio key={n.id} mat={n.mat} gio={gio} />)}{chua.length > 4 && <i>+{chua.length - 4}</i>}</>;
   return (
     <ManHinh ten="Bầu cua" className="chieu chieu-quat bc">
       <Thanh tro="Bầu cua" giu={mo ? 0 : tong} />
       <div className="bc-to">
         <ToUp mo={mo} xoc={b.giaiDoan === "xoc"} hot={mo ? hot : ["cua", "ga", "bau"]} />
-        <p aria-live="polite">{dangDat ? <><MatNguoi ai={ai(b.cai).mat} /> {laCai ? (coDat && b.san.length >= con.length ? "Đặt xong hết rồi, xốc đi!" : `Bạn làm cái, ${b.san.length}/${con.length} đặt xong`) : `${ten(b.cai)} làm cái, đặt đi cả nhà!`}</>
+        <p aria-live="polite">{dangDat ? laCai ? <><MatGio mat={toi.mat} /> {luotCai ? "Đặt xong hết rồi, xốc đi!" : `Bạn làm cái, ${con.length - chua.length}/${con.length} đặt xong`}</>
+          : san && chua.length ? <>{dangCho} đang đặt</> : <><MatGio mat={ai(b.cai).mat} gio={luotCai && gio} /> {luotCai ? `Chờ ${ten(b.cai)} xốc tô` : `${ten(b.cai)} làm cái, đặt đi cả nhà!`}</>
           : !mo ? "Lắc lắc lắc…" : <>{hot.map((h) => TEN_LINH_VAT[h]).join(", ")}{loi !== undefined && <>: {loi === 0 ? "huề vốn" : <SoHat so={loi} dau />}</>}</>}</p>
       </div>
       <div className="bc-ban">
@@ -40,18 +44,19 @@ export function BauCua({ b }: { b: XemBC }) {
         })}
       </div>
       <footer className="bc-chan">
-        {laCai ? <div className="bc-phinh bc-cai">{dangDat && coDat ? <DongHo han={b.han} tong={GIAY_DAT / 1000} /> : null}{!x.ban || !dangDat ? <button type="button" className="chu-nut" disabled={!mo || dangGui} onClick={() => gui({ t: "nhuong-cai" })}>Nhường cái cho người kế</button> : null}</div> : (
+        {laCai ? <div className="bc-phinh bc-cai">{luotCai && gio ? <DongHo {...gio} /> : dangDat && chua.length ? <p>{dangCho} đang đặt</p> : null}{!x.ban || !dangDat ? <button type="button" className="chu-nut" disabled={!mo || dangGui} onClick={() => gui({ t: "nhuong-cai" })}>Nhường cái cho người kế</button> : null}</div> : (
           <div className="bc-phinh" role="radiogroup" aria-label="Chọn phỉnh">
             {[5, 10, 20, 50].map((p) => <button key={p} type="button" role="radio" aria-checked={p === phinh} aria-label={`${p} hạt`} disabled={!dangDat} onClick={() => setPhinh(p)}><Phinh so={p} /></button>)}
-            {dangDat && coDat && <DongHo han={b.han} tong={GIAY_DAT / 1000} />}
+            {dangDat && !san && gio && <DongHo {...gio} />}
             <button type="button" className="chu-nut" disabled={!dangDat || !tong} onClick={() => gui({ t: "bc-gom" })}>Gom lại</button>
           </div>
         )}
         {mo ? <VanMoi chu="Ván mới" />
           : !dangDat ? <Nut disabled>Đang xốc</Nut>
           : laCai ? <Nut disabled={!coDat || dangGui} onClick={() => gui({ t: "bc-xoc" })}>{coDat ? "Xốc tô" : "Chờ cả nhà đặt"}</Nut>
-          : <Nut disabled={san || dangGui} onClick={() => gui({ t: "bc-xong" })}>{san ? (b.san.length >= con.length ? `Chờ ${ten(b.cai)} xốc tô` : "Chờ cả nhà đặt xong") : tong ? `Đặt xong ${tong} hạt` : "Bỏ qua ván này"}</Nut>}
+          : <Nut disabled={san || dangGui} onClick={() => gui({ t: "bc-xong" })}>{san ? (!chua.length ? `Chờ ${ten(b.cai)} xốc tô` : "Chờ cả nhà đặt xong") : tong ? `Đặt xong ${tong} hạt` : "Bỏ qua ván này"}</Nut>}
       </footer>
+      {laCai && luotCai && <DenLuot />}
     </ManHinh>
   );
 }

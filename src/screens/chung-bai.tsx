@@ -5,7 +5,7 @@ import { MatNguoi } from "@/art/nguoi";
 import { usePhong } from "@/client/phong-ctx";
 import { deDuoc, GIAY_CT, GIAY_SO, lonNhat, SO_LA, tenLa, VONG_TUNG, xepCT } from "@/game/cat-te";
 import type { XemCT } from "@/game/phong";
-import { DongHo, Nut } from "@/ui/bits";
+import { DongHo, MatGio, Nut } from "@/ui/bits";
 
 /** Chỗ ngồi quanh chiếu theo chiều kim đồng hồ, tính từ người bên trái mình. */
 const CHO: string[][] = [[], ["tren"], ["trai", "phai"], ["trai", "tren", "phai"], ["trai", "tren", "phai", "duoi"]];
@@ -24,7 +24,7 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
   const lonDua = lonNhat(dua), lonCuoi = lonNhat(cuoi);
   const giu = b.an[VONG_TUNG] ?? lonDua?.ai ?? b.an[VONG_TUNG - 1], an = lonCuoi?.ai;
   const quanh = khac.filter((id) => !b.chet.includes(id)), nghi = b.ghe.filter((id) => b.chet.includes(id));
-  const conToi = b.ghe.includes(toi.id) && !b.chet.includes(toi.id), luotToi = b.luot === toi.id;
+  const conToi = b.ghe.includes(toi.id) && !b.chet.includes(toi.id), luotToi = b.luot === toi.id, gio = { han: b.han, tong: (so ? GIAY_SO : GIAY_CT) / 1000 };
   const tay = b.tay[toi.id] ?? [], duaToi = dua.find((r) => r.ai === toi.id)?.la, cuoiToi = cuoi.find((r) => r.ai === toi.id)?.la;
   const bai = xepCT([duaToi, cuoiToi, ...tay].filter((l): l is string => !!l));
 
@@ -51,7 +51,7 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
                 <span key={l ?? "up"} className={l ? `ra ${!so && lonDua?.ai === id ? "lon" : ""}` : ""}>{l ? <LaBai la={doc(l)} /> : <LaBai up />}</span>
                 <span className={an === id ? "lon" : ""}><LatLa la={c} /></span>
               </div>
-              <div className="cb-ten"><MatNguoi ai={ai(id).mat} /><span><b>{ten(id)}</b>{!cho && giu === id && <em>giữ chưng</em>}</span></div>
+              <div className="cb-ten"><MatGio mat={ai(id).mat} gio={b.luot === id && gio} /><span><b>{ten(id)}</b>{!cho && giu === id && <em>giữ chưng</em>}</span></div>
             </div>
           );
         })}
@@ -60,7 +60,7 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
       <div className="ct-toi">
         <div className="ct-nhac">
           <div><b aria-live="polite">{loi}</b><small>{them}</small></div>
-          {b.luot && <DongHo key={`${b.an.length}${b.luot}`} han={b.han} tong={(so ? GIAY_SO : GIAY_CT) / 1000} />}
+          {luotToi && <DongHo key={b.an.length} {...gio} />}
         </div>
         {conToi && <>
           <div className={`cb-tay ${so && gom ? "cb-so" : ""}`} role="group" aria-label="Hai lá của bạn">
@@ -77,10 +77,10 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
 }
 
 /** Màn đổi cảnh: hai tấm chiếu đỏ khép lại, hô "Chưng bài" rồi mở ra. Chạy hết dù máy chủ đã qua lượt, và không chạy lại khi vào lại giữa chừng. */
-export function DoiCanh({ b }: { b: XemCT }) {
+export function DoiCanh({ b, xong }: { b: XemCT; xong: (x: true) => void }) {
   const { ai, ten } = usePhong();
   const [hien, setHien] = useState(b.giaiDoan === "chung");
-  useEffect(() => { if (!hien) return; navigator.vibrate?.([50, 60, 50, 60, 140]); const h = setTimeout(() => setHien(false), 3_000); return () => clearTimeout(h); }, [hien]);
+  useEffect(() => { if (!hien) return xong(true); navigator.vibrate?.([50, 60, 50, 60, 140]); const h = setTimeout(() => setHien(false), 3_000); return () => clearTimeout(h); }, [hien, xong]);
   if (!hien) return null;
   return (
     <div className="doi-canh" role="status">

@@ -144,7 +144,17 @@ svg { display: block; width: 100%; height: auto; }
 .ghe { display: grid; justify-items: center; text-align: center; font-size: 14px; line-height: 1.25; }
 .ghe-mat { position: relative; width: 62px; } .ghe-mat > svg { border-radius: 50%; border: 3px solid #fff; }
 .ghe b { font-weight: 700; margin-top: 3px; } .ghe-phu { font-size: 14px; } .ghe-phu strong { background: var(--do); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
-.ghe-dang .ghe-mat > svg { border-color: var(--mai); box-shadow: 0 0 0 4px var(--mai); }
+/* Giờ của người khác: viền quanh mặt họ */
+@property --p { syntax: "<number>"; inherits: false; initial-value: 100; }
+.vong-gio { position: absolute; inset: -5px; border-radius: 50%; pointer-events: none; background: conic-gradient(rgb(20 0 20 / .5) calc(100% - var(--p) * 1%), var(--mai) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5.500px), #000 calc(100% - 5px)); mask: radial-gradient(closest-side, transparent calc(100% - 5.500px), #000 calc(100% - 5px)); transition: --p .25s linear; } .vong-gio.gap { background: conic-gradient(rgb(20 0 20 / .5) calc(100% - var(--p) * 1%), #ff9db1 0); }
+.mat-gio { position: relative; display: block; flex: none; } .mat-gio > svg { display: block; border-radius: 50%; }
+/* Tới lượt mình: dải chữ chạy ngang, viền vàng quanh màn hình */
+.den-luot { --cho: 20%; position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; animation: dl-vien 2s both; } @keyframes dl-vien { 0%, 100% { box-shadow: inset 0 0 0 0 var(--mai); } 12%, 84% { box-shadow: inset 0 0 0 7px var(--mai); } }
+.den-luot b { position: absolute; left: -8%; width: 116%; top: var(--cho); translate: 0 -50%; rotate: -3deg; padding: .24em 0 .1em; text-align: center; background: var(--mai); color: var(--muc); font: 900 min(14cqw, 17cqh, 76px)/1 var(--chu-to); white-space: nowrap; box-shadow: 0 6px 0 rgb(0 0 0 / .28); animation: dl-lao 2s both; } @keyframes dl-lao { 0% { transform: translateX(-105%); animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 14% { transform: none; } 86% { transform: none; animation-timing-function: ease-in; } 100% { transform: translateX(105%); } }
+/* Chỗ chạy của dải chữ: chừa bài trên chiếu và bài của mình ra */
+.bc .den-luot { --cho: 27%; } .ct-chung .den-luot { --cho: 7%; } .tl .den-luot { --cho: 34px; } .tl .den-luot b { font-size: min(11.500cqh, 52px); rotate: -1deg; box-shadow: 0 6px 0 rgb(0 0 0 / .28), 0 -16px 0 var(--mai); } .xd:has(.am-nho) .den-luot { --cho: 62%; } .xd:has(.rb) .den-luot { display: none; }
+.bc-to .mat-gio, .bc-cai .mat-gio { width: 32px; margin-right: 4px; } .bc-cai p { display: flex; align-items: center; gap: 8px; font: 800 19px/1.15 var(--chu-to); } .bc-cai i:not(.vong-gio), .bc-to p i:not(.vong-gio) { font-style: normal; }
+@container (max-width: 345px) { .man.bc .bc-phinh [role=radio] { width: 43px; } }
 .so-la-con { position: absolute; right: -16px; bottom: -3px; display: flex; } .so-la-con .la { width: 21px; } .so-la-con .la + .la { margin-left: -13px; transform: rotate(8deg); }
 
 /* Tiến lên: bàn nằm ngang để 13 lá vừa một hàng.

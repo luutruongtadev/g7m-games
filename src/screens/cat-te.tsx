@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LaBai, la as doc } from "@/art/do";
 import { MatNguoi } from "@/art/nguoi";
 import { usePhong } from "@/client/phong-ctx";
 import { deDuoc, GIAY_CT, lonNhat, SO_LA, soTung, VONG_TUNG } from "@/game/cat-te";
 import type { XemCT } from "@/game/phong";
 import { ChungBai, DoiCanh } from "./chung-bai";
-import { DongHo, Ghe, ManHinh, Nut, SoHat, Thanh, VanMoi } from "@/ui/bits";
+import { DenLuot, DongHo, Ghe, ManHinh, Nut, SoHat, Thanh, VanMoi } from "@/ui/bits";
 
 const O_VONG = Array.from({ length: SO_LA }, (_, i) => i);
 
@@ -17,7 +17,7 @@ export function CatTe({ b }: { b: XemCT }) {
   const tay = b.tay[toi.id] ?? [], chet = b.chet.includes(toi.id), vong = Math.min(SO_LA, b.an.length + 1);
   const khac = ngoi >= 0 ? b.ghe.map((_, k) => b.ghe[(ngoi + k + 1) % b.ghe.length]).slice(0, -1) : b.ghe;
   const luotToi = b.luot === toi.id && !het;
-  useEffect(() => { if (luotToi) navigator.vibrate?.(60); }, [luotToi]);
+  const [xongCanh, setXongCanh] = useState(false);
 
   // Hết bốn vòng tùng mà còn ít nhất hai người thì đổi sang cảnh chưng bài.
   const chung = b.an.length >= VONG_TUNG && b.ghe.length - b.chet.length > 1;
@@ -32,7 +32,7 @@ export function CatTe({ b }: { b: XemCT }) {
   return (
     <ManHinh ten="Cát tê" className={`chieu chieu-man ct ${chung ? "ct-chung" : ""}`}>
       <Thanh tro="Cát tê" />
-      {chung ? <><ChungBai b={b} khac={khac} /><DoiCanh b={b} /></> : <>
+      {chung ? <><ChungBai b={b} khac={khac} /><DoiCanh b={b} xong={setXongCanh} /></> : <>
       <ol className="ct-vong" aria-label="Người ăn từng vòng">
         {O_VONG.map((i) => (
           <li key={i} className={`${i === b.an.length && !het ? "dang" : ""} ${i >= VONG_TUNG ? "chung" : ""}`} aria-label={b.an[i] ? `Vòng ${i + 1}, ${ten(b.an[i])} ăn` : `Vòng ${i + 1}`}>
@@ -42,7 +42,7 @@ export function CatTe({ b }: { b: XemCT }) {
         <span>Tùng</span><span>Chưng</span>
       </ol>
       <div className="ct-tu">
-        {khac.map((id) => <div key={id} className={b.chet.includes(id) ? "ct-nghi" : ""}><Ghe n={ai(id)} la={b.soLa[id]} dang={b.luot === id} phu={phu(id)} /></div>)}
+        {khac.map((id) => <div key={id} className={b.chet.includes(id) ? "ct-nghi" : ""}><Ghe n={ai(id)} la={b.soLa[id]} gio={b.luot === id && { han: b.han, tong: GIAY_CT / 1000 }} phu={phu(id)} /></div>)}
       </div>
       <div className="ct-ban" aria-label="Bài trên chiếu">
         {b.ra.length ? b.ra.map((r) => (
@@ -57,7 +57,7 @@ export function CatTe({ b }: { b: XemCT }) {
         <div className="ct-nhac">
           <div><b aria-live="polite">{loi}</b>
             {ngoi >= 0 && <small className={!tung && con <= 1 && !chet ? "gap" : ""}>{tung ? `Bạn có ${tung} tùng` : chet || con < 1 ? "Bạn chết tùng, ván sau gỡ" : con === 1 ? "Không ăn là chết tùng!" : `Chưa có tùng, còn ${con} vòng`}</small>}</div>
-          {b.luot && <DongHo han={b.han} tong={GIAY_CT / 1000} />}
+          {luotToi && <DongHo han={b.han} tong={GIAY_CT / 1000} />}
         </div>
         {ngoi < 0 ? <p className="ct-xem">Ván này chia bài rồi, ván sau bạn vô nhé.</p> : <>
           <div className="tay ct-tay" role="group" aria-label={`Bài của bạn, ${tay.length} lá`}>
@@ -70,6 +70,7 @@ export function CatTe({ b }: { b: XemCT }) {
         </>}
       </div>
       </>}
+      {luotToi && (!chung || xongCanh) && <DenLuot />}
       {het && b.ket && (
         <div className="phu-kin ct-ket" role="dialog" aria-label="Kết quả ván">
           <MatNguoi ai={ai(b.ket.hang[0]).mat} />

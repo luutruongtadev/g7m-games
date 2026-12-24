@@ -1,7 +1,7 @@
 "use client";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { BaoLiXi, HatDua, LaBai } from "@/art/do";
-import { MatNguoi } from "@/art/nguoi";
+import { MatNguoi, type Mat } from "@/art/nguoi";
 import type { NguoiXem, XemPhong } from "@/game/phong";
 import { docDauDot } from "@/client/li-xi";
 import { useConLai, usePhong, usePhongNeu } from "@/client/phong-ctx";
@@ -88,19 +88,39 @@ export function Thanh({ tro, giu = 0 }: { tro: string; /** Hạt đang đặt tr
   );
 }
 
-export function Ghe({ n, phu, dang, la = 0, onClick, nhan }: { n: NguoiXem; phu?: ReactNode; dang?: boolean; la?: number; onClick?: () => void; nhan?: string }) {
+/** Giờ của một lượt: hạn chót (theo giờ máy chủ) và cả lượt dài mấy giây. */
+export type Gio = { han: number; tong: number };
+/** Giờ của người khác: viền chạy quanh mặt họ, vơi dần theo chiều kim đồng hồ. Giờ của mình thì dùng DongHo. */
+function VongGio({ han, tong }: Gio) {
+  const con = useConLai(han);
+  return <i className={`vong-gio ${con <= 6 ? "gap" : ""}`} style={{ "--p": Math.min(100, (con / tong) * 100).toFixed(1) } as CSSProperties} aria-hidden="true" />;
+}
+export function MatGio({ mat, gio }: { mat: Mat; gio?: Gio | null | false }) {
+  return <span className="mat-gio"><MatNguoi ai={mat} />{gio && <VongGio {...gio} />}</span>;
+}
+
+/** Vừa tới lượt mình thì dải chữ chạy ngang màn hình 2 giây. Không chặn tay: đang hiện vẫn bấm bài được. */
+export function DenLuot() {
+  const [hien, setHien] = useState(true);
+  useEffect(() => { navigator.vibrate?.([70, 50, 70]); const t = setTimeout(() => setHien(false), 2_000); return () => clearTimeout(t); }, []);
+  return hien ? <div className="den-luot" role="status"><b>Đến lượt bạn</b></div> : null;
+}
+
+/** `gio`: đang tới lượt người này. */
+export function Ghe({ n, phu, gio, la = 0, onClick, nhan }: { n: NguoiXem; phu?: ReactNode; gio?: Gio | null | false; la?: number; onClick?: () => void; nhan?: string }) {
   const trong = (
     <>
-      <span className="ghe-mat"><MatNguoi ai={n.mat} />{la > 0 && <span className="so-la-con">{Array.from({ length: Math.min(la, 3) }, (_, i) => <LaBai key={i} up />)}</span>}</span>
+      <span className="ghe-mat"><MatNguoi ai={n.mat} />{gio && <VongGio {...gio} />}{la > 0 && <span className="so-la-con">{Array.from({ length: Math.min(la, 3) }, (_, i) => <LaBai key={i} up />)}</span>}</span>
       <b>{n.ten}</b>
       {phu && <span className="ghe-phu">{phu}</span>}
     </>
   );
-  const lop = `ghe ${dang ? "ghe-dang" : ""} ${n.vang ? "ghe-vang" : ""}`;
+  const lop = `ghe ${n.vang ? "ghe-vang" : ""}`;
   return onClick ? <button type="button" className={`${lop} ghe-bam`} onClick={onClick} aria-label={nhan}>{trong}</button> : <div className={lop}>{trong}</div>;
 }
 
-export function DongHo({ han, tong }: { han: number; tong: number }) {
+/** Giờ của chính mình, chỉ hiện khi tới lượt mình. */
+export function DongHo({ han, tong }: Gio) {
   const con = useConLai(han);
   return <span className={`dong-ho ${con <= 6 ? "gap" : ""}`} role="timer" aria-label={`Còn ${Math.ceil(con)} giây`}><i style={{ width: `${Math.min(100, (con / tong) * 100)}%` }} /><em>{Math.ceil(con)}<span> giây</span></em></span>;
 }

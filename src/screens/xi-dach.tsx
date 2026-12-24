@@ -7,7 +7,7 @@ import type { XemXD } from "@/game/phong";
 import { diem, GIAY, loai, TUOI_CAI, TUOI_CON } from "@/game/xi-dach";
 import { AnMung, MungNguoi, NHIP, type BoDacBiet } from "./an-mung";
 import { RutBai } from "./rut-bai";
-import { BaiNho, DongHo, Ghe, ManHinh, Nut, Phinh, SoHat, Thanh, VanMoi } from "@/ui/bits";
+import { BaiNho, DenLuot, DongHo, Ghe, ManHinh, Nut, Phinh, SoHat, Thanh, VanMoi } from "@/ui/bits";
 
 const goiLoai = (tay: string[]) => ({ quac: "Quắc!", "ngu-linh": "Ngũ linh!", "xi-dach": "Xì dách!", "xi-bang": "Xì bàng!", diem: "" })[loai(tay)];
 const goiKet = (k: KetXD) => (k.loai === "quac" ? "Quắc" : k.loai === "ngu-linh" ? "Ngũ linh" : k.loai === "xi-dach" ? "Xì dách" : k.loai === "xi-bang" ? "Xì bàng" : `${k.diem} điểm`);
@@ -29,8 +29,11 @@ export function XiDach({ b }: { b: XemXD }) {
   const tuoi = laCai ? TUOI_CAI : TUOI_CON;
   const dangRut = b.giaiDoan === "rut" && laCon && !xongToi, dangCai = b.giaiDoan === "cai" && laCai;
   const phai = d < tuoi, rutDuoc = (dangRut || dangCai) && rutTiep && !nan;
-  // Chưa đủ tuổi thì bộ bài tự hiện ra, chừa một chút để nhìn bài mình trước đã.
-  useEffect(() => { if (!rutDuoc || !phai || mo) return; const t = setTimeout(() => setMo(true), 1_300); return () => clearTimeout(t); }, [rutDuoc, phai, mo, tay.length]);
+  // Ai chưa đặt thì tới lượt người đó đặt, đặt đủ rồi thì tới lượt cái chia.
+  const datXong = (id: string) => b.san.includes(id) || ai(id).vang, dangChia = b.giaiDoan === "dat" && b.ghe.every(datXong);
+  const gio = b.giaiDoan !== "het" && { han: b.han, tong: GIAY[b.giaiDoan] / 1000 };
+  // Chưa đủ tuổi thì bộ bài tự hiện ra, chừa một chút để nhìn bài mình (và chữ "Đến lượt bạn") trước đã.
+  useEffect(() => { if (!rutDuoc || !phai || mo) return; const t = setTimeout(() => setMo(true), tay.length === 2 ? 2_300 : 1_300); return () => clearTimeout(t); }, [rutDuoc, phai, mo, tay.length]);
   // Ai vừa có xì dách, xì bàng, ngũ linh mà mình nhìn thấy được thì mừng một lần. Mở lại trang giữa ván thì thôi.
   const coBo = [b.cai, ...b.ghe].filter((id) => dacBiet(id === toi.id ? (laMoi || nan ? null : tay) : b.tay[id]));
   const [daMung, setDaMung] = useState<string[]>(b.giaiDoan === "dat" ? [] : coBo), [cuaToi, setCuaToi] = useState<{ bo: BoDacBiet; tre: boolean } | null>(null), [cuaAi, setCuaAi] = useState<{ ds: string[]; tre: boolean } | null>(null);
@@ -52,10 +55,10 @@ export function XiDach({ b }: { b: XemXD }) {
       <Thanh tro="Xì dách" />
       <div className="xd-tren">
       <div className="xd-tu">
-        {!laCai && <Ghe n={ai(b.cai)} la={cai ? 0 : b.soLa[b.cai] ?? 0} dang={b.giaiDoan === "cai"} phu={<>{chipCai} {cai ? <>{goiLoai(cai) || `${diem(cai)} điểm`}<br /><SoHat so={loiCai} dau /><BaiNho tay={cai} /></> : b.giaiDoan === "cai" ? (b.nan?.[b.cai] ? "Đang nặn…" : "Đang rút") : b.soLa[b.cai] ? `${b.soLa[b.cai]} lá` : ""}</>} />}
+        {!laCai && <Ghe n={ai(b.cai)} la={cai ? 0 : b.soLa[b.cai] ?? 0} gio={(b.giaiDoan === "cai" || dangChia) && gio} phu={<>{chipCai} {cai ? <>{goiLoai(cai) || `${diem(cai)} điểm`}<br /><SoHat so={loiCai} dau /><BaiNho tay={cai} /></> : b.giaiDoan === "cai" ? (b.nan?.[b.cai] ? "Đang nặn…" : "Đang rút") : b.soLa[b.cai] ? `${b.soLa[b.cai]} lá` : ""}</>} />}
         {b.ghe.filter((id) => id !== toi.id).map((id) => {
           const k = b.ket[id], xong = b.xong.includes(id), n = b.soLa[id] ?? 0;
-          return <Ghe key={id} n={ai(id)} la={b.tay[id] ? 0 : n} dang={b.giaiDoan === "rut" ? !xong : dangCai && !k} nhan={`Xét ${ten(id)}`}
+          return <Ghe key={id} n={ai(id)} la={b.tay[id] ? 0 : n} gio={(b.giaiDoan === "rut" ? !xong : b.giaiDoan === "dat" && !datXong(id)) && gio} nhan={`Xét ${ten(id)}`}
             onClick={dangCai && !k && d >= TUOI_CAI && !nan ? () => void gui({ t: "xd-xet", ai: id }) : undefined}
             phu={k ? <>{goiKet(k)}<br /><SoHat so={k.so} dau />{b.tay[id] && b.ghe.length <= 3 && <BaiNho tay={b.tay[id]} />}</> : b.giaiDoan === "dat" ? (b.san.includes(id) ? <SoHat so={b.dat[id]} /> : "Đang đặt") : xong ? `Xong, ${n} lá` : b.nan?.[id] ? "Đang nặn…" : "Đang nghĩ"} />;
         })}
@@ -64,7 +67,7 @@ export function XiDach({ b }: { b: XemXD }) {
       </div>
       {b.giaiDoan === "dat" ? (
         <div className="xd-toi xd-dat">
-          <DongHo han={b.han} tong={GIAY.dat / 1000} />
+          {gio && (laCai ? dangChia : laCon && !b.san.includes(toi.id)) && <DongHo {...gio} />}
           {laCon ? <>
             <h2>Đặt mấy hạt?</h2>
             <div className="bc-phinh" role="radiogroup" aria-label="Số hạt đặt">{[5, 10, 20, 50].map((p) => <button key={p} type="button" role="radio" aria-checked={p === so} aria-label={`${p} hạt`} onClick={() => setSo(p)}><Phinh so={p} /></button>)}</div>
@@ -80,7 +83,7 @@ export function XiDach({ b }: { b: XemXD }) {
                 <b>{laCai && !het && chipCai}{het || ket ? (laCai ? (loiCai > 0 ? "Cái ăn" : loiCai < 0 ? "Cái chung" : "Huề vốn") : ket ? { an: "Ăn nhà cái", thua: "Thua nhà cái", hue: "Huề" }[ket.ket] : "") : tinh}</b>
                 <span>{het || ket ? <><SoHat so={laCai ? loiCai : ket?.so ?? 0} dau /> {goiLoai(tay)}</> : laCai ? (dangCai ? "Chạm người để xét" : "Xét bài khi mọi người xong") : <>Đặt <SoHat so={b.dat[toi.id]} /></>}</span>
               </div>
-              {(dangRut || dangCai) && !nan && <DongHo han={b.han} tong={GIAY[dangRut ? "rut" : "cai"] / 1000} />}
+              {(dangRut || dangCai) && !nan && gio && <DongHo {...gio} />}
             </div>
             <div className="xd-tay" style={{ "--ngang": 1 + Math.max(...xep.map((v) => v[0])), "--cao": 1 + Math.max(...xep.map((v) => v[1])) } as CSSProperties}>{tay.map((l, i) => <span key={l} style={{ "--x": xep[i][0], "--y": xep[i][1] } as CSSProperties}><LaBai la={la(l)} /></span>)}</div>
           </> : <h2>Bạn ngồi xem, ván sau vô nhé</h2>}
@@ -91,6 +94,7 @@ export function XiDach({ b }: { b: XemXD }) {
           </div>}
         </div>
       )}
+      {(dangRut || dangCai || (laCai && dangChia)) && <DenLuot key={b.giaiDoan} />}
       {cuaToi && <AnMung bo={cuaToi.bo} tay={tay} tre={cuaToi.tre} tat={() => setCuaToi(null)} phu={duocMay === null ? `Ăn ${gap}!` : duocMay > 0 ? `Ăn ${gap}: ${duocMay} hạt` : duocMay === 0 ? "Huề với nhà" + (laCai ? " con" : " cái") : laCai ? "Mà có nhà còn lớn hơn!" : "Mà nhà cái còn lớn hơn!"} />}
       {(nan || (mo && rutDuoc)) && (
         <RutBai key={tay.length} tay={tay} nan={nan?.la ?? null} tuoi={tuoi} phai={phai} hanRut={b.han} tongRut={GIAY[dangCai ? "cai" : "rut"] / 1000} hanNan={nan?.han ?? 0} hetGio={!!nan && laMoi !== nan.la}
