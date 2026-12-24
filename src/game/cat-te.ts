@@ -2,7 +2,7 @@ import { bao, BO_BAI, chung, ngau, tim, vang, xao, xepGhe } from "./chung";
 import { sai, type BanCatTe, type KetCatTe, type Phong } from "./kieu";
 
 /* Cát tê (bài tùng). Mỗi người 6 lá, át lớn nhất, 2 nhỏ nhất, không có chất chủ.
-   Bốn vòng đầu ai ăn được vòng nào thì có tùng, trắng tay là chết tùng.
+   Bốn vòng đầu ai ăn được vòng nào thì có tùng, trắng tay là gục tùng.
    Còn 2 lá thì chưng: vòng 5 lần lượt đưa ra một lá ngửa để giành quyền chưng.
    Vòng 6 người giữ chưng sổ là xong ván: ai cũng chỉ còn một lá, không có gì để chọn nên lật ra so luôn. */
 
@@ -10,7 +10,7 @@ const BAC = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
 export const SO_LA = 6, VONG_TUNG = 4;
 export const GIAY_CT = 30_000, GIAY_SO = 8_000;
 /** Để bài nằm trên chiếu một lúc cho cả nhà coi ai ăn. Lúc sổ thì đủ cho các lá cuối lật xong. */
-const GOM = 1_600, GOM_CHUNG = 2_200, GOM_CUOI = 2_000;
+const GOM = 1_600, GOM_CHUNG = 2_200, GOM_CUOI = 2_000, GOM_GUC = 2_900;
 /** Thời gian đổi cảnh sang chưng bài. */
 export const DOI_CANH = 3_000;
 
@@ -30,6 +30,12 @@ export function lonNhat<T extends { la: string | null; up: boolean }>(ra: T[]): 
   return m;
 }
 export const soTung = (b: { an: string[] }, id: string) => b.an.slice(0, VONG_TUNG).filter((x) => x === id).length;
+/** Ai đã chắc chắn gục tùng: bỏ lá vòng bốn rồi mà không giữ được vòng đó, và chưa có tùng nào. Biết liền, không cần đợi hết vòng. */
+export function gucTung(b: { an: string[]; chet: string[]; ra: { ai: string; la: string | null; up: boolean }[] }): string[] {
+  if (b.an.length !== VONG_TUNG - 1) return b.chet;
+  const lon = lonNhat(b.ra)?.ai;
+  return b.ra.filter((r) => r.ai !== lon && !soTung(b, r.ai)).map((r) => r.ai);
+}
 const conBai = (b: BanCatTe) => b.ghe.filter((id) => !b.chet.includes(id));
 
 export function toiTrangCT(tay: string[]): { hang: number; cao: number; ten: string } | null {
@@ -86,7 +92,7 @@ function sangVong(p: Phong, b: BanCatTe, now: number) {
   if (b.an.length === VONG_TUNG) {
     b.chet = b.ghe.filter((id) => !soTung(b, id));
     for (const id of b.chet) { const d = tim(p, id).dem; d.chetTung = (d.chetTung ?? 0) + 1; }
-    if (b.chet.length) bao(p, `${b.chet.map((id) => tim(p, id).ten).join(", ")} chết tùng`, now, b.chet[0]);
+    if (b.chet.length) bao(p, `${b.chet.map((id) => tim(p, id).ten).join(", ")} gục tùng`, now, b.chet[0]);
   }
   if (b.an.length === SO_LA || conBai(b).length === 1) return ket(p, b, an, now);
   if (b.an.length === SO_LA - 1) b.chung = b.ra;
@@ -100,7 +106,7 @@ function ket(p: Phong, b: BanCatTe, nhat: string, now: number, trang?: string) {
     const lan = trang ? 3 : b.chet.includes(id) ? 2 : 1, so = lan * p.cuoc;
     chung(p, id, nhat, so);
     k.thu[id] = -so; k.thu[nhat] = (k.thu[nhat] ?? 0) + so;
-    k.ghi[id] = trang ? "" : lan === 2 ? "chết tùng" : "thua chưng";
+    k.ghi[id] = trang ? "" : lan === 2 ? "gục tùng" : "thua chưng";
   }
   tim(p, nhat).dem.nhat++;
   b.giaiDoan = "het"; b.luot = null; b.hetLuc = now; b.ket = k;
@@ -126,7 +132,7 @@ export function mayCatTe(b: BanCatTe, ai: string): { la: string; up: boolean } {
 export function nhipCatTe(p: Phong, b: BanCatTe, now: number): boolean {
   if (b.giaiDoan === "het") return false;
   if (b.giaiDoan === "gom") {
-    if (now - b.luotTu < (b.an.length === SO_LA - 1 ? GOM_CUOI : b.an.length === VONG_TUNG ? GOM_CHUNG : GOM)) return false;
+    if (now - b.luotTu < (b.an.length === SO_LA - 1 ? GOM_CUOI : b.an.length === VONG_TUNG ? GOM_CHUNG : gucTung(b).length ? GOM_GUC : GOM)) return false;
     sangVong(p, b, now); return true;
   }
   if (b.giaiDoan === "chung") {

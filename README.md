@@ -74,10 +74,10 @@ Mỗi chiếu chứa đúng số người tối đa của trò đang chọn: ti�
 **Cát tê** (bài tùng), 2 đến 6 người.
 
 - Mỗi người 6 lá, át lớn nhất, 2 nhỏ nhất, không có chất chủ. Muốn chặn thì ra lá cùng chất lớn hơn, không thì úp một lá.
-- Ai ăn vòng thì có tùng và đi đầu vòng sau. Hết 4 vòng mà chưa có tùng là chết tùng, nghỉ luôn. Chỉ còn một người có tùng thì người đó ăn ván.
+- Ai ăn vòng thì có tùng và đi đầu vòng sau. Hết 4 vòng mà chưa có tùng là gục tùng, nghỉ luôn. Chỉ còn một người có tùng thì người đó ăn ván.
 - Còn 2 lá thì chưng. Người ăn vòng 4 đưa ra một lá ngửa, rồi lần lượt theo chiều kim đồng hồ, ai ra lá cùng chất lớn hơn thì giành quyền chưng. Không giành được, hoặc không muốn giành, cũng phải đưa ra một lá ngửa và giữ lại một lá.
 - Lá cuối thì sổ. Người giữ quyền chưng sổ là hết ván: lá cuối của những người còn lại tự lật theo, ai có lá cùng chất lớn hơn thì ăn, không ai có thì người giữ chưng ăn. Người giữ chưng 8 giây không bấm thì tự sổ.
-- Thua chưng trả 1 lần, chết tùng trả 2 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý, 6 lá cùng chất, 6 lá đều dưới 6; trùng thì xét theo thứ tự đó.
+- Thua chưng trả 1 lần, gục tùng trả 2 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý, 6 lá cùng chất, 6 lá đều dưới 6; trùng thì xét theo thứ tự đó.
 - Ván đầu bốc thăm người đi trước, các ván sau người thắng đi trước. Mỗi lượt 30 giây, hết giờ thì tự bỏ ra lá nhỏ nhất.
 
 **Xì dách**, 2 đến 8 người. Rút bằng cách kéo lá từ bộ bài về phía mình, rồi nặn: lá mới nằm úp dưới lá cũ, kéo lá trên ra từ từ theo hướng nào cũng được. Chưa nặn xong (tối đa 20 giây) thì chưa ai thấy kết quả. Con đủ 16 mới dằn, cái đủ 15 mới xét, tối đa 5 lá. Xì bàng ăn 3 lần, xì dách và ngũ linh ăn 2 lần. Cùng điểm hoặc cùng quắc thì huề.

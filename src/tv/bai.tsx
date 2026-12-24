@@ -3,10 +3,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { MatNguoi } from "@/art/nguoi";
 import { cach, dan, dap, keu, lat, trong, xoet } from "@/client/am-thanh";
 import { usePhong } from "@/client/phong-ctx";
-import { GIAY_CT, GIAY_SO, lonNhat, SO_LA, soTung, VONG_TUNG } from "@/game/cat-te";
+import { gucTung, GIAY_CT, GIAY_SO, lonNhat, SO_LA, soTung, VONG_TUNG } from "@/game/cat-te";
 import type { XemCT, XemTL, XemXD } from "@/game/phong";
 import { GIAY_LUOT } from "@/game/tien-len";
 import { diem, GIAY, loai } from "@/game/xi-dach";
+import { GucTung } from "@/screens/guc-tung";
 import { AnMung, NHIP, type BoDacBiet } from "@/screens/an-mung";
 import { DoiCanh } from "@/screens/chung-bai";
 import { Phinh, SoHat } from "@/ui/bits";
@@ -86,7 +87,7 @@ export function CatTeTV({ b }: { b: XemCT }) {
     ds.push({ k: `${id}:so`, w: 118, x: d.x + 65 + (s ? toi.x : 0), y: d.y + (s ? toi.y : 0), g: 3, z: 1, tu: truoc(c, 0), lop: `${s ? "ra" : ""} ${anCuoi === id ? "lon" : ""} ${id === giu ? "" : "sau"}`, noi: <LaHaiMat la={s} /> });
   }
   if (lo && ket?.trang) (b.tay[ket.hang[0]] ?? []).forEach((l, i, t) => { const c = cho[ket.hang[0]], d = truoc(c, laNgang(c) ? 330 : 190); ds.push({ k: `t${l}`, w: 112, z: i, x: d.x + (i - (t.length - 1) / 2) * 60, y: d.y, tu: truoc(c, 0), tre: i * 60, noi: <LaNgua la={l} /> }); });
-  const phu = (id: string): ReactNode => { const n = soTung(b, id); return het && ket ? <><SoHat so={ket.thu[id] ?? 0} dau />{ket.ghi[id] && <small>{ket.ghi[id]}</small>}</> : b.chet.includes(id) ? <strong>Chết tùng</strong> : chung && id === giu ? <strong className="vang">Giữ chưng</strong> : n ? `${n} tùng` : "chưa tùng"; };
+  const phu = (id: string): ReactNode => { const n = soTung(b, id); return het && ket ? <><SoHat so={ket.thu[id] ?? 0} dau />{ket.ghi[id] && <small>{ket.ghi[id]}</small>}</> : gucTung(b).includes(id) ? <strong>Gục tùng</strong> : chung && id === giu ? <strong className="vang">Giữ chưng</strong> : n ? `${n} tùng` : "chưa tùng"; };
   const loi = gom ? (so ? `${ai(anCuoi!).ten} ăn ván!` : chung ? `${ai(giu).ten} giữ chưng` : `${ai(lon!.ai).ten} ăn vòng ${vong}`)
     : chung && dua.length > 1 && !so && dua[dua.length - 1].ai === giu ? `${ai(giu).ten} giành chưng!` : b.luot ? `${ai(b.luot).ten} ${so ? "sổ bài" : b.ra.length ? "tới lượt" : chung ? "chưng trước" : "đi đầu"}` : "";
   return (
@@ -98,6 +99,7 @@ export function CatTeTV({ b }: { b: XemCT }) {
       {b.ghe.map((id) => <GheTV key={id} n={ai(id)} cho={cho[id]} gio={!het && b.luot === id && { han: b.han, tong: (so ? GIAY_SO : GIAY_CT) / 1000 }} mo={!het && b.chet.includes(id)} phu={phu(id)} lop={lo && ket?.hang[0] === id ? "an" : ""} />)}
       {!chung && !lo && b.ghe.map((id) => <QuatBai key={id} cho={cho[id]} n={b.soLa[id]} />)}
       <LopVat ds={ds} />
+      <GucTung b={b} laTV />
       {chung && !canh && <DoiCanh b={b} xong={setCanh} />}
       {lo && ket && <KetGiua tua={`${ai(ket.hang[0]).ten} ${ket.trang ? "tới trắng!" : b.an.length === VONG_TUNG ? "ăn hết tùng!" : "ăn ván này!"}`} phu={ket.trang && ket.trang[0].toUpperCase() + ket.trang.slice(1)} />}
     </>

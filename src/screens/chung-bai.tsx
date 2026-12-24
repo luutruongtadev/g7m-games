@@ -37,13 +37,13 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
   const giua = cho ? null : gom ? (so ? `${ten(an!)} ăn ván!` : `${ten(giu)} giữ chưng`)
     : dua.length > 1 && dua[dua.length - 1].ai === giu ? `${ten(giu)} giành chưng!` : null;
   const loi = gom || cho ? "" : luotToi ? (so ? "Tới bạn sổ bài" : !lonDua ? "Bạn chưng trước" : up ? "Tới lượt bạn" : tay.some(gianh) ? "Giành được!" : "Không giành được") : b.luot ? `Chờ ${ten(b.luot)}${so ? " sổ bài" : ""}` : "";
-  const them = !conToi ? (b.chet.includes(toi.id) ? "Bạn chết tùng, ván sau gỡ" : "Bạn ngồi xem ván này")
+  const them = !conToi ? (b.chet.includes(toi.id) ? "Bạn gục tùng, ván sau gỡ" : "Bạn ngồi xem ván này")
     : so ? (gom ? "" : giu === toi.id ? "Bạn giữ quyền chưng" : "Lá cuối của bạn sẽ tự lật theo") : duaToi ? "Giữ lại lá này để sổ"
     : lonDua && (up || tay.some(gianh)) ? `Cần lá lớn hơn ${tenLa(lonDua.la)}` : "Đưa ra một lá, giữ lại một lá";
   return (
     <>
       {!tv && <><div className="cb-dau"><h2>{so ? "Sổ bài" : "Chưng bài"}</h2>
-        {nghi.length > 0 && <p aria-label={`Chết tùng: ${nghi.map(ten).join(", ")}`}>{nghi.map((id) => <MatNguoi key={id} ai={ai(id).mat} />)}<span>chết tùng</span></p>}</div>
+        {nghi.length > 0 && <p aria-label={`Gục tùng: ${nghi.map(ten).join(", ")}`}>{nghi.map((id) => <MatNguoi key={id} ai={ai(id).mat} />)}<span>gục tùng</span></p>}</div>
       <div className={`cb-ban ${quanh.length > 3 ? "bon" : ""} ${so && gom ? "cb-so" : ""}`}>
         {quanh.map((id, i) => {
           const l = dua.find((r) => r.ai === id)?.la, c = cuoi.find((r) => r.ai === id)?.la;

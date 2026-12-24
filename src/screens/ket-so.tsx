@@ -10,7 +10,7 @@ function ke(n: NguoiXem): string {
   const d = n.dem;
   const ds: [number, string][] = [
     [d.kinh * 4, `Kinh ${d.kinh} ván lô tô`], [d.chat * 5, `Chặt được ${d.chat} lần`], [d.nguLinh * 5, `Ngũ linh ${d.nguLinh} lần`], [d.xiDach * 4, `Xì dách ${d.xiDach} lần`],
-    [d.biChat * 5, `Bị chặt ${d.biChat} lần`], [d.cong * 5, `Cóng ${d.cong} lần`], [(d.chetTung ?? 0) * 3, `Chết tùng ${d.chetTung} lần`], [d.quac * 2, `Quắc ${d.quac} lần`], [d.nhat * 3, `Tới nhất ${d.nhat} ván`], [d.bauCua * 2, `Trúng bầu cua ${d.bauCua} ván`],
+    [d.biChat * 5, `Bị chặt ${d.biChat} lần`], [d.cong * 5, `Cóng ${d.cong} lần`], [(d.chetTung ?? 0) * 3, `Gục tùng ${d.chetTung} lần`], [d.quac * 2, `Quắc ${d.quac} lần`], [d.nhat * 3, `Tới nhất ${d.nhat} ván`], [d.bauCua * 2, `Trúng bầu cua ${d.bauCua} ván`],
   ];
   const [diem, chu] = ds.sort((a, b) => b[0] - a[0])[0];
   return diem ? chu : n.roi ? "Về sớm" : n.lai ? "Chơi hiền" : "Chưa có gì để kể";

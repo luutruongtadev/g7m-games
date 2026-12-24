@@ -5,9 +5,10 @@ import { MatNguoi } from "@/art/nguoi";
 import { usePhong } from "@/client/phong-ctx";
 import { doc as nho, ghi } from "@/client/kenh";
 import { useVuot } from "@/client/vuot";
-import { deDuoc, GIAY_CT, lonNhat, SO_LA, soTung, VONG_TUNG } from "@/game/cat-te";
+import { deDuoc, GIAY_CT, gucTung, lonNhat, SO_LA, soTung, VONG_TUNG } from "@/game/cat-te";
 import type { XemCT } from "@/game/phong";
 import { ChungBai, DoiCanh } from "./chung-bai";
+import { GucTung } from "./guc-tung";
 import { DenLuot, DongHo, Ghe, ManHinh, Nut, SoHat, Thanh, VanMoi } from "@/ui/bits";
 import { NutCam } from "@/ui/cam-xuc";
 import { KetToi } from "@/ui/tay-cam";
@@ -41,7 +42,7 @@ export function CatTe({ b }: { b: XemCT }) {
   const keo = vuot.cam && luotToi && vuot.huong ? (vuot.huong > 0 ? (chanDuoc(vuot.cam) ? "Thả tay để đánh" : "Không chặn được") : lon ? "Thả tay để úp" : "Đi đầu phải đánh") : "";
   const loi = keo ? keo : gom ? `${ten(lon!.ai)} ăn vòng ${vong}`
     : luotToi ? (!lon ? "Bạn đi đầu" : up ? "Tới lượt bạn" : bi ? "Đành úp một lá" : "Chặn hay úp?") : b.luot ? `Chờ ${ten(b.luot)}` : "";
-  const phu = (id: string) => { const n = soTung(b, id); return b.chet.includes(id) ? <strong>Chết tùng</strong> : n ? `${n} tùng` : "chưa tùng"; };
+  const guc = gucTung(b), phu = (id: string) => { const n = soTung(b, id); return guc.includes(id) ? <strong>Gục tùng</strong> : n ? `${n} tùng` : "chưa tùng"; };
   return (
     <ManHinh ten="Cát tê" className={`chieu chieu-man ct ${chung ? "ct-chung" : ""}`}>
       <Thanh tro="Cát tê" />
@@ -69,7 +70,7 @@ export function CatTe({ b }: { b: XemCT }) {
       <div className="ct-toi">
         <div className="ct-nhac">
           <div><b aria-live="polite">{loi}</b>
-            {ngoi >= 0 && <small className={!tung && con <= 1 && !chet ? "gap" : ""}>{tung ? `Bạn có ${tung} tùng` : chet || con < 1 ? "Bạn chết tùng, ván sau gỡ" : con === 1 ? "Không ăn là chết tùng!" : `Chưa có tùng, còn ${con} vòng`}</small>}</div>
+            {ngoi >= 0 && <small className={!tung && con <= 1 && !chet ? "gap" : ""}>{tung ? `Bạn có ${tung} tùng` : chet || guc.includes(toi.id) || con < 1 ? "Bạn gục tùng, ván sau gỡ" : con === 1 ? "Không ăn là gục tùng!" : `Chưa có tùng, còn ${con} vòng`}</small>}</div>
           {luotToi && <DongHo han={b.han} tong={GIAY_CT / 1000} />}
         </div>
         {ngoi < 0 ? <p className="ct-xem">Ván này chia bài rồi, ván sau bạn vô nhé.</p> : <>
@@ -83,8 +84,9 @@ export function CatTe({ b }: { b: XemCT }) {
         </>}
       </div>
       </>}
+      {ngoi >= 0 || !tv ? <GucTung b={b} /> : null}
       {luotToi && (!chung || xongCanh || tv) && <DenLuot key={chung ? b.an.length : 0} />}
-      {het && b.ket && tv && ngoi >= 0 && <KetToi tua={b.ket.hang[0] === toi.id ? (b.ket.trang ? "Tới trắng!" : "Bạn ăn!") : chet ? "Chết tùng" : "Thua rồi"} so={b.ket.thu[toi.id] ?? 0} ghi={b.ket.ghi[toi.id]} />}
+      {het && b.ket && tv && ngoi >= 0 && <KetToi tua={b.ket.hang[0] === toi.id ? (b.ket.trang ? "Tới trắng!" : "Bạn ăn!") : chet ? "Gục tùng" : "Thua rồi"} so={b.ket.thu[toi.id] ?? 0} ghi={b.ket.ghi[toi.id]} />}
       {het && b.ket && !(tv && ngoi >= 0) && (
         <div className="phu-kin ct-ket" role="dialog" aria-label="Kết quả ván">
           <NutCam className="cam-goc" />

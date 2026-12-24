@@ -9,7 +9,7 @@ const NHIP = 340, GAN = 34, LAU = 280, XE = 12;
 /** Hai cú trúng hai lá khác nhau thì phải sát hơn nữa, kẻo chọn nhanh hai lá kề nhau lại thành úp bài. */
 const GAN_LA = 14;
 /** Bấm đúp mấy chỗ này là đang bấm nút hay coi bảng, không phải úp bài. */
-const TRU = "button:not([data-la]), a, input, .phu-kin, .bang-nen, .khay-nen, .am";
+const TRU = "button:not([data-la]), a, input, .phu-kin, .bang-nen, .khay-nen, .am, .guc";
 const DA_CHI = "tc:chi-up";
 
 type Cham = { x: number; y: number; luc: number; /** Lá bài nằm dưới ngón tay. */ la: string | null };
