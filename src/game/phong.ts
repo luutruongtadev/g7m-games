@@ -1,7 +1,7 @@
 import type { KieuDep, Mat } from "@/art/nguoi";
 import { chiaTienLen, boTienLen, danhTienLen, hanTienLen, nhipTienLen } from "./tien-len";
 import { chiaCatTe, danhCatTe, hanCatTe, nhipCatTe } from "./cat-te";
-import { chiaXiDach, danXiDach, datXiDach, diem, GIAY, loai, moXiDach, nhipXiDach, rutXiDach, xetXiDach } from "./xi-dach";
+import { chiaXiDach, danXiDach, datXiDach, diem, GIAY, loai, moXiDach, nanXong, nhipXiDach, rutXiDach, xetXiDach } from "./xi-dach";
 import { choLoTo, doiVe, keuLoTo, kinhLoTo, moLoTo, nhipLoTo, traVe } from "./lo-to";
 import { datBauCua, GIAY_DAT, gomBauCua, moBauCua, nhipBauCua, xocBauCua, xongBauCua } from "./bau-cua";
 import { bao, conChoi, maNgau, nhuongCai, tim, vang } from "./chung";
@@ -115,6 +115,7 @@ export function xuLy(p: Phong, ai: string, h: Hanh, now: number) {
     case "xd-dat": return datXiDach(p, lay(p, "xi-dach"), ai, h.so, now);
     case "xd-chia": { const b = lay(p, "xi-dach"); if (b.cai !== ai) sai("Nhà cái mới được chia bài."); return chiaXiDach(p, b, now); }
     case "xd-rut": return rutXiDach(p, lay(p, "xi-dach"), ai, now);
+    case "xd-nan": return nanXong(p, lay(p, "xi-dach"), ai, now);
     case "xd-dan": return danXiDach(p, lay(p, "xi-dach"), ai, now);
     case "xd-xet": return xetXiDach(p, lay(p, "xi-dach"), ai, h.ai ?? null, now);
     case "lt-doi-ve": return doiVe(lay(p, "lo-to"), ai);

@@ -56,7 +56,7 @@ Mỗi chiếu chứa đúng số người tối đa của trò đang chọn: ti�
 - Thua chưng trả 1 lần, chết tùng trả 2 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý, 6 lá cùng chất, 6 lá đều dưới 6; trùng thì xét theo thứ tự đó.
 - Ván đầu bốc thăm người đi trước, các ván sau người thắng đi trước. Mỗi lượt 30 giây, hết giờ thì tự bỏ ra lá nhỏ nhất.
 
-**Xì dách**, 2 đến 8 người. Con đủ 16 mới dằn, cái đủ 15 mới xét, tối đa 5 lá. Xì bàng ăn 3 lần, xì dách và ngũ linh ăn 2 lần. Cùng điểm hoặc cùng quắc thì huề.
+**Xì dách**, 2 đến 8 người. Rút bằng cách kéo lá từ bộ bài về phía mình, rồi nặn; chưa nặn xong (tối đa 20 giây) thì chưa ai thấy kết quả. Con đủ 16 mới dằn, cái đủ 15 mới xét, tối đa 5 lá. Xì bàng ăn 3 lần, xì dách và ngũ linh ăn 2 lần. Cùng điểm hoặc cùng quắc thì huề.
 
 **Lô tô**, cả nhà. Chủ chiếu bấm "Kêu số", mỗi lần bấm ra một con; chủ chiếu vắng thì người khác kêu thay. Mỗi vé một lần cược vào hũ, đủ 5 số một hàng thì kinh. Kinh trùng trong 3 giây thì chia hũ.
 

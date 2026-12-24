@@ -4,7 +4,7 @@ import { sai, TOI_DA, type BanXiDach, type KetXD, type LoaiXD, type Phong } from
 /* Xì dách nhà cái. Con đủ tuổi từ 16, cái từ 15, tối đa 5 lá. */
 
 export const TUOI_CON = 16, TUOI_CAI = 15;
-export const GIAY = { dat: 25_000, rut: 45_000, cai: 60_000 };
+export const GIAY = { dat: 25_000, rut: 45_000, cai: 60_000, nan: 20_000 };
 
 /** Át tính 1, 10 hoặc 11 khi có từ ba lá trở xuống; từ bốn lá chỉ còn tính 1. */
 export function diem(tay: string[]): number {
@@ -88,23 +88,38 @@ function quaCai(b: BanXiDach, p: Phong, now: number) {
   b.giaiDoan = "cai"; b.tu = now; b.mayLuc = now;
 }
 
-export function rutXiDach(p: Phong, b: BanXiDach, ai: string, now: number) {
+const dangNan = (b: BanXiDach, id: string) => b.nan?.[id] !== undefined;
+/** Giờ chung còn ít quá thì nới ra cho đủ `it` mili giây nữa. */
+const noiGio = (b: BanXiDach, it: number, now: number) => { if (b.giaiDoan === "rut" || b.giaiDoan === "cai") b.tu = Math.max(b.tu, now + it - GIAY[b.giaiDoan]); };
+/** `tu` là máy chủ rút giùm. Người thật tự rút thì được nặn, kết quả lá đó chờ nặn xong mới tính. */
+export function rutXiDach(p: Phong, b: BanXiDach, ai: string, now: number, tu = false) {
   const laCai = ai === b.cai;
   if (laCai ? b.giaiDoan !== "cai" : b.giaiDoan !== "rut" || !b.ghe.includes(ai) || b.xong.includes(ai)) sai("Chưa rút được lúc này.");
+  if (dangNan(b, ai)) sai("Nặn xong lá này đã.");
   const tay = b.tay[ai];
   if (tay.length >= 5 || diem(tay) > 21) sai("Không rút thêm được nữa.");
   tay.push(b.bo.shift()!);
-  const het = tay.length >= 5 || diem(tay) > 21;
+  if (tu || tim(p, ai).may) return chotRut(p, b, ai, now);
+  (b.nan ??= {})[ai] = now; noiGio(b, GIAY.nan + 10_000, now);
+}
+export function nanXong(p: Phong, b: BanXiDach, ai: string, now: number) {
+  if (!dangNan(b, ai)) return;
+  delete b.nan![ai]; noiGio(b, 15_000, now); chotRut(p, b, ai, now);
+}
+function chotRut(p: Phong, b: BanXiDach, ai: string, now: number) {
+  const tay = b.tay[ai], laCai = ai === b.cai, het = tay.length >= 5 || diem(tay) > 21;
   if (laCai) { if (het) xetHet(p, b, now); else b.tu = now; } else if (het) { b.xong.push(ai); quaCai(b, p, now); }
 }
 export function danXiDach(p: Phong, b: BanXiDach, ai: string, now: number) {
   if (b.giaiDoan !== "rut" || !b.ghe.includes(ai) || b.xong.includes(ai)) sai("Chưa dằn được lúc này.");
+  if (dangNan(b, ai)) sai("Nặn xong lá này đã.");
   if (diem(b.tay[ai]) < TUOI_CON) sai("Chưa đủ 16 điểm, phải rút thêm.");
   b.xong.push(ai); quaCai(b, p, now);
 }
 /** Cái đủ 15 điểm thì được xét từng nhà, hoặc xét hết (`id` là null). */
 export function xetXiDach(p: Phong, b: BanXiDach, ai: string, id: string | null, now: number) {
   if (ai !== b.cai || b.giaiDoan !== "cai") sai("Chưa tới lúc xét bài.");
+  if (dangNan(b, ai)) sai("Nặn xong lá này đã.");
   if (diem(b.tay[ai]) < TUOI_CAI) sai("Cái chưa đủ 15 điểm, phải rút thêm.");
   if (id === null) return xetHet(p, b, now);
   if (!b.ghe.includes(id) || b.ket[id]) sai("Nhà này xét rồi.");
@@ -120,14 +135,17 @@ export function nhipXiDach(p: Phong, b: BanXiDach, now: number): boolean {
     if (now - b.tu < (nguoi.length ? GIAY.dat : cai.may || cai.roi ? 2_500 : GIAY.dat)) return false;
     chiaXiDach(p, b, now); return true;
   }
-  const tuDong = (id: string, tuoi: number) => { if (diem(b.tay[id]) < tuoi) rutXiDach(p, b, id, now); else if (id === b.cai) xetXiDach(p, b, id, null, now); else danXiDach(p, b, id, now); };
+  const tuDong = (id: string, tuoi: number) => { if (diem(b.tay[id]) < tuoi) rutXiDach(p, b, id, now, true); else if (id === b.cai) xetXiDach(p, b, id, null, now); else danXiDach(p, b, id, now); };
+  // Nặn lâu quá, hay đang nặn mà tắt máy, thì coi như đã mở lá đó ra.
+  const tre = Object.entries(b.nan ?? {}).find(([id, tu]) => now - tu > GIAY.nan || (vangMat(id) && now - tu > 3_000));
+  if (tre) { nanXong(p, b, tre[0], now); return true; }
   if (b.giaiDoan === "rut") {
     const qua = now - b.tu > GIAY.rut;
-    const id = b.ghe.find((x) => !b.xong.includes(x) && (qua || tim(p, x).may || tim(p, x).roi || (vangMat(x) && now - b.tu > 8_000)));
+    const id = b.ghe.find((x) => !b.xong.includes(x) && !dangNan(b, x) && (qua || tim(p, x).may || tim(p, x).roi || (vangMat(x) && now - b.tu > 8_000)));
     if (!id || (!qua && now - b.mayLuc < 1_100)) return false;
     b.mayLuc = now; tuDong(id, tim(p, id).may ? 17 : TUOI_CON); return true;
   }
-  if (b.giaiDoan === "cai") {
+  if (b.giaiDoan === "cai" && !dangNan(b, b.cai)) {
     const c = tim(p, b.cai);
     if (now - b.tu > GIAY.cai || ((c.may || vang(c, now)) && now - b.tu > 1_500)) { tuDong(b.cai, c.may ? 17 : TUOI_CAI); return true; }
   }

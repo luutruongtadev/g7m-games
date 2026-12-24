@@ -51,6 +51,8 @@ export type BanXiDach = {
   tro: "xi-dach"; van: number; cai: string; ghe: string[]; giaiDoan: "dat" | "rut" | "cai" | "het";
   dat: Record<string, number>; san: string[]; bo: string[]; tay: Record<string, string[]>; xong: string[];
   ket: Record<string, KetXD>; tu: number; mayLuc: number; hetLuc?: number;
+  /** Ai đang nặn lá vừa rút, và rút lúc nào. Chưa nặn xong thì chưa tính quắc hay đủ 5 lá. */
+  nan?: Record<string, number>;
 };
 
 /* ---------- Lô tô ---------- */
@@ -86,7 +88,7 @@ export type Hanh =
   | { t: "them-may" } | { t: "bat-dau" } | { t: "ve-phong" } | { t: "van-moi" } | { t: "cuon-chieu" } | { t: "nhuong-cai" }
   | { t: "tl-danh"; la: string[] } | { t: "tl-bo" }
   | { t: "ct-danh"; la: string; up: boolean }
-  | { t: "xd-dat"; so: number } | { t: "xd-chia" } | { t: "xd-rut" } | { t: "xd-dan" } | { t: "xd-xet"; ai: string | null }
+  | { t: "xd-dat"; so: number } | { t: "xd-chia" } | { t: "xd-rut" } | { t: "xd-nan" } | { t: "xd-dan" } | { t: "xd-xet"; ai: string | null }
   | { t: "lt-doi-ve" } | { t: "lt-keu" } | { t: "lt-cho" } | { t: "lt-kinh" }
   | { t: "bc-dat"; con: LinhVat; so: number } | { t: "bc-gom" } | { t: "bc-xong" } | { t: "bc-xoc" }
   | { t: "lx-treo"; ma: string };

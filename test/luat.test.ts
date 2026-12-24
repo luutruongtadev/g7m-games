@@ -143,8 +143,25 @@ test("xì dách: giấu bài, con phải đủ 16, cái phải đủ 15", () => 
   assert.equal(nhin.tay[con], null); assert.ok(!JSON.stringify(xem(p, toi, 1)).includes('"5c"'));
   xuLy(p, con, { t: "xd-rut" }, 1); xuLy(p, con, { t: "xd-dan" }, 1);
   assert.equal(x.giaiDoan, "cai"); assert.throws(() => xuLy(p, toi, { t: "xd-xet", ai: null }, 2), /15/);
-  xuLy(p, toi, { t: "xd-rut" }, 2); xuLy(p, toi, { t: "xd-xet", ai: null }, 2);
+  xuLy(p, toi, { t: "xd-rut" }, 2); assert.throws(() => xuLy(p, toi, { t: "xd-xet", ai: null }, 2), /Nặn xong/); xuLy(p, toi, { t: "xd-nan" }, 2); xuLy(p, toi, { t: "xd-xet", ai: null }, 2);
   assert.equal(x.giaiDoan, "het"); assert.equal(x.ket[con].ket, "thua"); assert.equal(tongLai(p), 0);
+});
+
+test("xì dách: đang nặn thì chưa ai biết quắc hay chưa", () => {
+  const dung = (bai: string) => { const { p, toi } = phong(0, "xi-dach"), me = vaoPhong(p, { ten: "Mẹ", mat: "me", dep: "lao" }, 0); xuLy(p, toi, { t: "bat-dau" }, 0); const x = p.ban as BanXiDach; chiaXiDach(p, x, 0, b(bai)); return { p, toi, me: me.id, x, song: (t: number) => { for (const n of p.nguoi) n.luc = t; } }; };
+  // Mẹ 15 điểm rút trúng K là quắc, cái 19.
+  const a = dung("10b 5c 10r 9h Kb 2c 3c 4c"); xuLy(a.p, a.me, { t: "xd-rut" }, 1_000);
+  assert.deepEqual(a.x.xong, []); assert.equal(a.x.giaiDoan, "rut"); assert.deepEqual(a.x.ket, {}); assert.equal(a.p.nguoi.find((n) => n.id === a.me)!.dem.quac, 0);
+  const cai = xem(a.p, a.toi, 1_000).ban as unknown as { tay: Record<string, unknown>; nan: Record<string, number>; soLa: Record<string, number> };
+  assert.equal(cai.tay[a.me], null); assert.ok(!JSON.stringify(cai).includes('"Kb"'), "người khác không thấy lá đang nặn"); assert.equal(cai.soLa[a.me], 3); assert.ok(a.me in cai.nan);
+  assert.ok(JSON.stringify(xem(a.p, a.me, 1_000)).includes('"Kb"')); assert.throws(() => xuLy(a.p, a.me, { t: "xd-rut" }, 1_500), /Nặn xong/); assert.throws(() => xuLy(a.p, a.me, { t: "xd-dan" }, 1_500), /Nặn xong/);
+  xuLy(a.p, a.me, { t: "xd-nan" }, 5_000); assert.deepEqual(a.x.xong, [a.me]); assert.equal(a.x.giaiDoan, "cai"); xuLy(a.p, a.me, { t: "xd-nan" }, 5_001);
+  // Để quên thì 20 giây sau tự mở, tắt máy thì mở sớm hơn.
+  const c = dung("10b 5c 10r 9h Kb 2c 3c 4c"); c.song(1_000); xuLy(c.p, c.me, { t: "xd-rut" }, 1_000); c.song(20_500); nhip(c.p, 20_500); assert.equal(c.x.giaiDoan, "rut"); c.song(21_500); nhip(c.p, 21_500); assert.equal(c.x.giaiDoan, "cai");
+  // Rút sát giờ vẫn đủ thời gian nặn rồi tính tiếp, không bị máy rút giùm.
+  const e = dung("2b 5c 10r 9h 3b 2c 3c 4c"); e.song(44_000); xuLy(e.p, e.me, { t: "xd-rut" }, 44_000); e.song(60_000); nhip(e.p, 60_000); assert.equal(e.x.tay[e.me].length, 3); xuLy(e.p, e.me, { t: "xd-nan" }, 62_000); nhip(e.p, 70_000); assert.equal(e.x.tay[e.me].length, 3); e.song(80_000); nhip(e.p, 80_000); assert.equal(e.x.tay[e.me].length, 4, "hết giờ thì máy chủ rút giùm"); assert.deepEqual(e.x.nan, {});
+  // Cái nặn trúng lá quắc thì cũng chờ mở xong mới chung tiền.
+  const g = dung("10b 7c 10r 4h Kb 2c 3c"); xuLy(g.p, g.me, { t: "xd-dan" }, 1); xuLy(g.p, g.toi, { t: "xd-rut" }, 2); assert.equal(g.x.giaiDoan, "cai"); xuLy(g.p, g.toi, { t: "xd-nan" }, 3); assert.equal(g.x.giaiDoan, "het"); assert.equal(g.x.ket[g.me].ket, "an"); assert.equal(tongLai(g.p), 0);
 });
 
 test("vé lô tô đúng khuôn", () => {

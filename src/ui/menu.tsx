@@ -21,6 +21,7 @@ export const LUAT: Record<Tro, string[]> = {
   "xi-dach": [
     "J, Q, K tính 10. Át tính 1, 10 hoặc 11; từ bốn lá trở lên chỉ tính 1. Quá 21 là quắc.",
     "Con phải đủ 16 mới dằn, cái đủ 15 mới xét. Rút tối đa 5 lá.",
+    "Kéo lá trên bộ bài về phía mình để rút, rồi kéo lá che qua một bên để nặn. Quá 20 giây thì lá tự mở.",
     "Xì bàng (2 át) ăn 3 lần. Xì dách và ngũ linh ăn 2 lần. Cùng điểm hay cùng quắc thì huề.",
   ],
   "lo-to": ["Người kêu bấm Kêu số, mỗi lần bấm ra một con.", "Mỗi vé một lần cược bỏ vào hũ. Ai đủ 5 số trên một hàng thì bấm Kinh.", "Kinh trùng trong 3 giây thì chia đều hũ."],
