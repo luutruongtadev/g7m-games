@@ -71,7 +71,7 @@ test("mở bao trước, đưa chỗ nhận tiền sau", () => {
   const d = dot(), a = moBao(d, { t: "mo", ten: "Tí", mat: "ti", khoa: maNgau(24) }, 1).nguoi, b = moBao(d, { t: "mo", ten: "Na", mat: "na", khoa: maNgau(24) }, 1).nguoi;
   const cua = (id: string) => ({ t: "nhan", id }) as const, xem = (id: string) => xemDot(d, { t: "chu" }).nguoi.find((n) => n.id === id)!;
   assert.equal(xem(a.id).so, 20_000); assert.equal(xem(a.id).noi, undefined); assert.equal(xem(a.id).qr, undefined);
-  xuLyLiXi(d, cua(a.id), { t: "doi-nhan", nhan: { kieu: "sdt", sdt: "0901234567" } }, 2); assert.equal(xem(a.id).momo, "0901234567"); assert.ok(xem(a.id).ghep && laVietQR(xem(a.id).qr!));
+  xuLyLiXi(d, cua(a.id), { t: "doi-nhan", nhan: { kieu: "sdt", sdt: "0901234567" } }, 2); assert.equal(xem(a.id).momo, "0901234567"); assert.equal(xem(a.id).qr, undefined, "MoMo từ chối mã ghép từ số điện thoại");
   xuLyLiXi(d, cua(a.id), { t: "doi-nhan", nhan: { kieu: "qr", qr: MOMO_MOI } }, 3); assert.equal(xem(a.id).noi, "Mã MoMo"); assert.ok(laVietQR(xem(a.id).qr!));
   assert.throws(() => xuLyLiXi(d, cua(b.id), { t: "doi-nhan", nhan: { kieu: "qr", qr: MOMO_MOI } }, 4), /có người dùng/);
   xuLyLiXi(d, cua(b.id), { t: "doi-nhan", nhan: { kieu: "nh", bin: "970436", stk: "0011 0012 34567" } }, 5); assert.equal(xem(b.id).noi, "Vietcombank"); assert.equal(xem(b.id).soNhan, "0011001234567"); assert.ok(xem(b.id).qr!.includes("540520000"));
@@ -93,7 +93,7 @@ test("mã MoMo thật: tài khoản là số điện thoại, giữ nguyên mã 
   assert.ok(laVietQR(that)); const g = ganTien(that, 15_000, "Lì xì Cậu Út");
   assert.ok(laVietQR(g)); assert.ok(g.includes("5405150005802VN62610515MOMOW2W123456780622MN-0ab-0abCDefGHijKLmn0812Li xi Cau Ut6304")); assert.equal(taiKhoan(g), "971025:0901234567");
   const d = dot(), n = moBao(d, { t: "mo", ten: "Tí", mat: "ti", khoa: maNgau(24), nhan: { kieu: "qr", qr: that } }, 1).nguoi, x = xemDot(d, { t: "nhan", id: n.id }).toi!;
-  assert.equal(x.momo, "0901234567"); assert.equal(x.noi, "Mã MoMo"); assert.ok(!x.ghep); assert.equal(x.goc, that);
+  assert.equal(x.momo, "0901234567"); assert.equal(x.noi, "Mã MoMo"); assert.equal(x.goc, that);
   assert.throws(() => mo(d, "Tí 2", "0901234567"), /có bao rồi/, "đưa ảnh rồi đưa số thì vẫn là một người");
 });
 

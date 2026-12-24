@@ -1,6 +1,7 @@
 /* Mã VietQR (chuẩn EMVCo, NAPAS 247).
    Mã MoMo cũng theo chuẩn này: ngân hàng 971025, số tài khoản là số điện thoại, kèm hai mã tham chiếu riêng của MoMo (62-05, 62-06).
-   Mã ghép từ số điện thoại thiếu hai mã tham chiếu đó, nên mã gốc trong mục Nhận tiền vẫn chắc ăn hơn. */
+   Đừng tự ghép mã từ số điện thoại: thiếu mã tham chiếu thì app MoMo coi như chuyển sang ngân hàng khác và báo
+   "Tài khoản chưa được hỗ trợ" (đã thử thật, 12/2026). Cũng đừng bịa mã tham chiếu, tiền có thể đi nhầm người. */
 export const BIN_MOMO = "971025";
 
 const NAPAS = "A000000727";

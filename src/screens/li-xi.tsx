@@ -94,7 +94,7 @@ function CuaChu({ x, dot, lui, taoMoi }: P) {
       <div className="lx-ds">
         {!ds.length && <p className="lx-trong">Ai mở bao thì tên, số tiền và mã MoMo của người đó hiện ở đây để bạn chuyển.</p>}
         <ul>{ds.map((n) => (
-          <li key={n.id}><MatNguoi ai={n.mat} /><div><b>{n.ten}</b><small>{n.daToi ? "Báo tiền tới rồi" : n.chuyen ? "Chưa báo nhận" : n.ghep ? "Số MoMo" : n.noi ?? "Chưa đưa mã"}</small></div><strong>{tien(n.so!)}</strong>
+          <li key={n.id}><MatNguoi ai={n.mat} /><div><b>{n.ten}</b><small>{n.daToi ? "Báo tiền tới rồi" : n.chuyen ? "Chưa báo nhận" : n.qr ? n.noi : n.momo ? "Số MoMo" : "Chưa đưa mã"}</small></div><strong>{tien(n.so!)}</strong>
             <button type="button" className={n.daToi ? "xong" : n.chuyen ? "da-gui" : n.noi ? "" : "cho-ma"} onClick={() => setXem(n.id)} aria-label={`${n.daToi ? "Đã tới tay" : n.chuyen ? "Đã chuyển cho" : "Chuyển cho"} ${n.ten}`}>{n.daToi ? "Đã nhận" : n.chuyen ? "Đã gửi" : n.noi ? "Chuyển" : "Chờ mã"}</button></li>
         ))}</ul>
       </div>
@@ -129,20 +129,27 @@ function BangChuyen({ ai, chu, dang, lam, nhac, dong }: { ai: XemNguoi; chu: str
         <strong>{so}</strong>
         {ma ? <>
           <MaQR chu={ma} nhan={`Mã chuyển ${so} cho ${ai.ten}`} le={4} />
-          <p>{ai.ghep ? <><b>{ai.noi}.</b> Quét mã, hoặc bấm Mở MoMo, số tự chép theo để dán. Coi đúng tên người nhận nhé.</>
-            : gan && !goc ? <>{ai.soNhan && !ai.momo ? <b>{ai.noi} {ai.soNhan}. </b> : null}Quét bằng MoMo hoặc app ngân hàng. Coi đúng tên người nhận rồi hãy bấm chuyển.</>
+          <p>{gan && !goc ? <>{ai.soNhan && !ai.momo ? <b>{ai.noi} {ai.soNhan}. </b> : null}Quét bằng MoMo hoặc app ngân hàng. Coi đúng tên người nhận rồi hãy bấm chuyển.</>
               : <>Mã gốc của {ai.ten}, quét xong bạn tự nhập <b>{so}</b>.</>}</p>
           <div className="lx-hai">
-            {gan && !ai.ghep && <button type="button" className="chu-nut" onClick={() => setGoc(!goc)}>{goc ? "Mã có sẵn tiền" : "Dùng mã gốc"}</button>}
-            {ai.momo && <a className="chu-nut" href={MO_APP} onClick={() => void chep(ai.momo!, "số MoMo")}>Chỉ mở app MoMo</a>}
+            {gan && <button type="button" className="chu-nut" onClick={() => setGoc(!goc)}>{goc ? "Mã có sẵn tiền" : "Dùng mã gốc"}</button>}
+            {ai.momo && <a className="chu-nut mo-app" href={MO_APP} onClick={() => void chep(ai.momo!, "số MoMo")}>Chỉ mở app MoMo</a>}
           </div>
+        </> : ai.momo ? <>
+          <b className="lx-so">{ai.noi}</b>
+          <p>Trong MoMo chọn <b>Chuyển tiền</b>, gõ số này rồi nhập <b>{so}</b>. Coi đúng tên người nhận nhé.</p>
+          <div className="lx-hai"><a className="chu-nut mo-app" href={MO_APP} onClick={() => void chep(ai.momo!, "số MoMo")}>Chỉ mở app MoMo</a></div>
         </> : <p className="lx-cho">{ai.ten} chưa đưa chỗ nhận tiền. Nhắc {ai.ten} mở lại trang lì xì để gửi mã MoMo, hoặc bạn đưa tiền mặt cũng được.</p>}
       </div>
       {ma && <div className="bang-nut">
         <Nut kieu="phu" onClick={() => luuAnhMa(ma, [`${ai.ten}, ${so}`, `${chu} lì xì`], `li-xi-${ai.id}`).catch((e) => nhac((e as Error).message))}>Lưu ảnh mã</Nut>
-        {ai.momo ? <a className="nut nut-phu lx-mo-app" href={linkMomo(ai.momo, ai.so!)} target="_blank" rel="noopener noreferrer" onClick={() => void chep(ai.momo!, "số MoMo")}>Mở MoMo</a>
-          : <a className="nut nut-phu" href={MO_APP}>Mở MoMo</a>}
+        {ai.momo ? <a className="nut nut-phu lx-mo-app mo-app" href={linkMomo(ai.momo, ai.so!)} target="_blank" rel="noopener noreferrer" onClick={() => void chep(ai.momo!, "số MoMo")}>Mở MoMo</a>
+          : <a className="nut nut-phu mo-app" href={MO_APP}>Mở MoMo</a>}
       </div>}
+      {!ma && ai.momo && <>
+        <div className="bang-nut mo-app"><a className="nut nut-phu lx-mo-app" href={linkMomo(ai.momo, ai.so!)} target="_blank" rel="noopener noreferrer" onClick={() => void chep(ai.momo!, "số MoMo")}>Mở MoMo</a></div>
+        <div className="bang-nut"><Nut kieu="phu" onClick={() => chep(ai.momo!, "số MoMo")}>Chép số</Nut><Nut kieu="phu" onClick={() => chep(String(ai.so), "số tiền")}>Chép số tiền</Nut></div>
+      </>}
       <Nut disabled={dang} onClick={async () => { if (await lam({ t: "chuyen", ai: ai.id, roi: true })) dong(); }}>Tôi chuyển rồi</Nut>
       <button type="button" className="chu-nut lx-thu" disabled={dang} onClick={async () => { if (await lam({ t: "thu", ai: ai.id })) dong(); }}>Không quen người này, lấy bao lại</button>
     </BangTrong>
@@ -176,7 +183,7 @@ function ONhan({ gia, doi, chu }: { gia: Chon; doi: (g: Chon) => void; chu: stri
             <label className="o-nhap"><span>Ngân hàng</span><select id="nh" value={gia.bin} onChange={(e) => doi({ ...gia, bin: e.target.value })}><option value="" disabled>Chọn</option><optgroup label="Hay dùng">{HAY_DUNG.map(([b, t]) => <option key={b} value={b}>{t}</option>)}</optgroup><optgroup label="Ngân hàng khác">{NGAN_HANG_KHAC.map(([b, t]) => <option key={b} value={b}>{t}</option>)}</optgroup></select></label>
             <label className="o-nhap"><span>Số tài khoản</span><input id="stk" inputMode="numeric" autoComplete="off" maxLength={24} value={gia.stk} onChange={(e) => doi({ ...gia, stk: e.target.value })} /></label>
           </div>
-        ) : <><label className="o-nhap"><span>Số MoMo</span><input id="sdt" type="tel" inputMode="tel" autoComplete="tel" maxLength={16} placeholder="09…" value={gia.sdt} onChange={(e) => doi({ ...gia, sdt: e.target.value })} /></label><p className="lx-ghi">{chu} quét mã hoặc bấm mở MoMo để chuyển vào số này.</p></>}
+        ) : <><label className="o-nhap"><span>Số MoMo</span><input id="sdt" type="tel" inputMode="tel" autoComplete="tel" maxLength={16} placeholder="09…" value={gia.sdt} onChange={(e) => doi({ ...gia, sdt: e.target.value })} /></label><p className="lx-ghi">MoMo không quét được theo số, {chu} phải tự gõ số của bạn. Đưa <b>Mã MoMo</b> thì lẹ hơn.</p></>}
       {loi && <p className="lx-loi" role="alert">{loi}</p>}
     </div>
   );
@@ -266,8 +273,9 @@ function DaMo({ x, dot, lui, taoMoi, toi }: P & { toi: XemNguoi }) {
           <p className="lx-tu"><MatNguoi ai={x.mat} /><span><b>{x.ten} lì xì {toi.ten}</b>{x.loi}</span></p>
           <strong aria-live="polite">{tien(toi.so!)}</strong>
           {toi.daToi ? <p className="lx-roi">Tiền tới tay rồi. {x.ten} cũng biết rồi nha!</p> : toi.chuyen ? <><p className="lx-roi">{x.ten} chuyển rồi. Mở app coi tiền vô chưa nhé!</p>{daToi("Tôi nhận được tiền rồi", "nut nut-chinh lx-toi")}</> : toi.noi ? <>
-            <MaQR chu={toi.qr!} nhan={`Mã nhận ${tien(toi.so!)} của ${toi.ten}`} le={3} /><p className="lx-dua">Đưa mã này cho {x.ten} quét để chuyển tiền{toi.ghep && ` vào ${toi.noi}`}</p>
-            <div className="lx-hai"><button type="button" className="chu-nut" onClick={() => setDoi(true)}>Đổi mã</button>{daToi("Tiền vô rồi", "chu-nut")}</div>
+            {toi.qr ? <><MaQR chu={toi.qr} nhan={`Mã nhận ${tien(toi.so!)} của ${toi.ten}`} le={3} /><p className="lx-dua">Đưa mã này cho {x.ten} quét để chuyển tiền</p></>
+              : <><p className="lx-dua lx-dua-so">{x.ten} sẽ chuyển vào {toi.noi}</p><Nut className="lx-toi" onClick={() => { setG({ ...g, cach: "qr" }); setDoi(true); }}>Đưa mã MoMo cho lẹ</Nut></>}
+            <div className="lx-hai"><button type="button" className="chu-nut" onClick={() => setDoi(true)}>{toi.qr ? "Đổi mã" : "Đổi số"}</button>{daToi("Tiền vô rồi", "chu-nut")}</div>
           </> : <div className="lx-dien"><p><b>Nhận tiền về đâu?</b> Chỉ {x.ten} thấy.</p>{khung}</div>}
           {nhat && toi.noi && <p className="lx-nhat">Hên nhất: {nhat.id === toi.id ? "chính bạn" : nhat.ten}, {tien(nhat.so!)}</p>}
         </div>

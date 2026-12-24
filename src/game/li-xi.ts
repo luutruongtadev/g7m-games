@@ -123,7 +123,7 @@ export function xuLyLiXi(d: DotLiXi, vai: Vai, h: Exclude<HanhLiXi, { t: "mo" }>
 }
 
 /** `qr`: mã đã gắn số tiền. `goc`: mã y nguyên người nhận đưa, dùng khi app không chịu mã đã gắn. Bằng nhau nghĩa là không gắn được. */
-export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; daToi: boolean; noi?: string; soNhan?: string; /** Số MoMo, để mở app chuyển thẳng. */ momo?: string; /** Mã app tự ghép từ số điện thoại. */ ghep?: boolean; qr?: string; goc?: string };
+export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; daToi: boolean; noi?: string; soNhan?: string; /** Số MoMo, để mở app chuyển thẳng. */ momo?: string; qr?: string; goc?: string };
 export type XemDot = {
   v: number; ma: string; ten: string; mat: Mat; mau: MauBao; loi: string; so: number; con: number; hen: boolean; dong: boolean;
   vai: Vai["t"]; toi: XemNguoi | null; nguoi: XemNguoi[]; tong: number | null; daChuyen: number | null;
@@ -134,9 +134,11 @@ export function xemDot(d: DotLiXi, vai: Vai): XemDot {
   const kin = (n: NguoiNhan): XemNguoi => {
     const x = { id: n.id, ten: n.ten, mat: n.mat, so: n.so, chuyen: !!n.chuyen, daToi: !!n.toi }, h = n.nhan;
     if (!h) return x;
-    const goc = h.kieu === "sdt" ? qrTaiKhoan(BIN_MOMO, h.sdt) : h.kieu === "nh" ? qrTaiKhoan(h.bin, h.stk) : h.qr;
+    // Chỉ có số điện thoại thì không có mã nào MoMo chịu quét, xem vietqr.ts.
+    if (h.kieu === "sdt") return { ...x, noi: tenNoi(h), soNhan: h.sdt, momo: h.sdt };
+    const goc = h.kieu === "nh" ? qrTaiKhoan(h.bin, h.stk) : h.qr;
     const [bin, stk] = laVietQR(goc) ? taiKhoan(goc).split(":") : ["", ""], momo = (bin === BIN_MOMO && docSdt(stk)) || undefined;
-    return { ...x, noi: tenNoi(h), soNhan: h.kieu === "nh" ? h.stk : momo, momo, ghep: h.kieu === "sdt", goc, qr: laVietQR(goc) ? ganTien(goc, n.so, `Li xi ${d.ten}`) : goc };
+    return { ...x, noi: tenNoi(h), soNhan: h.kieu === "nh" ? h.stk : momo, momo, goc, qr: laVietQR(goc) ? ganTien(goc, n.so, `Li xi ${d.ten}`) : goc };
   };
   const toi = vai.t === "nhan" ? d.nguoi.find((n) => n.id === vai.id) : undefined;
   return {
