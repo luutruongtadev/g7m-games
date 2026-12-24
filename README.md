@@ -32,6 +32,13 @@ npm run lan
 
 Máy tính hiện mã QR, cả nhà quét để vào. Tắt cửa sổ đó là mất ván đang chơi. Điện thoại không vào được thì xem tường lửa của máy tính có chặn cổng 3000 không.
 
+## Vào chiếu và trong lúc chơi
+
+- Cùng Wi-Fi thì tự thấy chiếu của nhau ở trang đầu. Có từ hai chiếu thì bấm "Chọn" để coi từng chiếu đang chơi trò gì, mấy người, còn chỗ không, rồi chạm vào là vô. Chiếu đang dở ván thì chờ ván sau.
+- Chủ chiếu chọn ai được vào, ngay ở phòng chờ hoặc trong bảng chọn: **người có mã** (mặc định, gồm cả người cùng Wi-Fi), **ai cũng được** (chiếu hiện ra cho mọi người đang mở app, kể cả người lạ), hoặc **không ai nữa**.
+- Bấm vô mặt mình trên bàn để thả cảm xúc, cả chiếu cùng thấy hình bay lên. Mỗi người thả được 4 hình trong 5 giây. Chơi một mình với máy thì máy cũng đáp lại.
+- Tiếng bật sẵn, tắt trong bảng chọn của từng trò. iPhone đang gạt im lặng thì không ra tiếng.
+
 ## Luật đang dùng
 
 Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp được, số âm là đang nợ. "Lần" bên dưới là số lần tiền cược.
@@ -58,7 +65,7 @@ Mỗi chiếu chứa đúng số người tối đa của trò đang chọn: ti�
 - Thua chưng trả 1 lần, chết tùng trả 2 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý, 6 lá cùng chất, 6 lá đều dưới 6; trùng thì xét theo thứ tự đó.
 - Ván đầu bốc thăm người đi trước, các ván sau người thắng đi trước. Mỗi lượt 30 giây, hết giờ thì tự bỏ ra lá nhỏ nhất.
 
-**Xì dách**, 2 đến 8 người. Rút bằng cách kéo lá từ bộ bài về phía mình, rồi nặn; chưa nặn xong (tối đa 20 giây) thì chưa ai thấy kết quả. Con đủ 16 mới dằn, cái đủ 15 mới xét, tối đa 5 lá. Xì bàng ăn 3 lần, xì dách và ngũ linh ăn 2 lần. Cùng điểm hoặc cùng quắc thì huề.
+**Xì dách**, 2 đến 8 người. Rút bằng cách kéo lá từ bộ bài về phía mình, rồi nặn: lá mới nằm úp dưới lá cũ, kéo lá trên ra từ từ theo hướng nào cũng được. Chưa nặn xong (tối đa 20 giây) thì chưa ai thấy kết quả. Con đủ 16 mới dằn, cái đủ 15 mới xét, tối đa 5 lá. Xì bàng ăn 3 lần, xì dách và ngũ linh ăn 2 lần. Cùng điểm hoặc cùng quắc thì huề.
 
 **Lô tô**, cả nhà. Chủ chiếu bấm "Kêu số", mỗi lần bấm ra một con; chủ chiếu vắng thì người khác kêu thay. Mỗi vé một lần cược vào hũ, đủ 5 số một hàng thì kinh. Kinh trùng trong 3 giây thì chia hũ.
 

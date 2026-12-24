@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 import { BaoLiXi } from "@/art/do";
 import { Dep, MatNguoi, type KieuDep } from "@/art/nguoi";
-import { ganDay, type GanDay } from "@/client/kenh";
+import { useGanDay, useVaoChieu } from "@/client/gan-day";
 import { useUngDung } from "@/client/ung-dung";
-import type { Tro } from "@/game/kieu";
+import { TEN_TRO, type Tro } from "@/game/kieu";
 import { ManHinh, Nut } from "@/ui/bits";
 import { DoTro, TRO } from "@/ui/tro";
 
@@ -27,14 +27,9 @@ export function Nha() {
   const { di, hoSo, trai, dangTrai, loi, cucBo } = useUngDung();
   const tet = useTet();
   const [nhac, setNhac] = useState<string | null>(null);
-  const [gan, setGan] = useState<GanDay | null>(null);
-  useEffect(() => {
-    if (cucBo) return;
-    let con = true;
-    const hoi = () => { if (!document.hidden) ganDay().then((d) => con && setGan(d[0] ?? null), () => {}); };
-    hoi(); const h = setInterval(hoi, 8_000);
-    return () => { con = false; clearInterval(h); };
-  }, [cucBo]);
+  const { vaoChieu, dang, loi: loiVao } = useVaoChieu();
+  // Có một chiếu thì vào thẳng, từ hai chiếu thì qua sân mà chọn.
+  const mo1 = (useGanDay(8_000) ?? []).filter((c) => !c.day), gan = mo1[0], loiHien = loi ?? loiVao;
   const mo = (tro?: Tro) => (hoSo ? trai(tro) : di({ t: "vao", tro }));
   return (
     <ManHinh ten="Nhà" className="gach nha">
@@ -56,13 +51,19 @@ export function Nha() {
       </div>
       <footer className="nha-chan">
         {nhac && <p className="gan-day" role="status"><b>{nhac}</b></p>}
-        {loi ? (
-          <div className="gan-day loi-nha" role="alert"><span><b>{loi}</b></span><button type="button" onClick={() => (hoSo ? di({ t: "chieu", ma: "may" }) : di({ t: "vao", may: true }))}><em>Chơi với máy</em></button></div>
+        {loiHien ? (
+          <div className="gan-day loi-nha" role="alert"><span><b>{loiHien}</b></span><button type="button" onClick={() => (hoSo ? di({ t: "chieu", ma: "may" }) : di({ t: "vao", may: true }))}><em>Chơi với máy</em></button></div>
+        ) : mo1.length > 1 ? (
+          <button type="button" className="gan-day" onClick={() => di({ t: "san" })}>
+            <span className="chong-mat">{mo1.slice(0, 4).map((c) => <MatNguoi key={c.ma} ai={c.mat[0]} />)}</span>
+            <span><b className="mot-dong">{mo1.length} chiếu đang mở</b><small className="mot-dong">{mo1.map((c) => c.ten.replace(/^Chiếu /, "")).join(", ")}</small></span>
+            <em>Chọn</em>
+          </button>
         ) : gan && (
-          <button type="button" className="gan-day" onClick={() => di({ t: "vao", ma: gan.ma })}>
+          <button type="button" className="gan-day" disabled={!!dang} onClick={() => void vaoChieu(gan)}>
             <span className="chong-mat">{gan.mat.map((a, i) => <MatNguoi key={i} ai={a} />)}</span>
-            <span><b>{gan.ten}</b><small>{gan.so} người, cùng Wi-Fi</small></span>
-            <em>Vào</em>
+            <span><b className="mot-dong">{gan.ten}</b><small className="mot-dong">{gan.toi ? "Bạn đang ngồi ở đây" : `${TEN_TRO[gan.tro]}, ${gan.so}/${gan.cho} người`}</small></span>
+            <em>{dang ? "Chờ…" : gan.toi ? "Về lại" : "Vào"}</em>
           </button>
         )}
         {cucBo ? <Nut onClick={() => mo()}>Chơi với máy</Nut> : <div className="hai-nut"><Nut disabled={dangTrai} onClick={() => mo()}>{dangTrai ? "Đang trải…" : "Trải chiếu mới"}</Nut><Nut kieu="phu" onClick={() => di({ t: "vao", ma: "" })}>Nhập mã</Nut></div>}

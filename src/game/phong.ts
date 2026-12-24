@@ -4,8 +4,8 @@ import { chiaCatTe, danhCatTe, hanCatTe, nhipCatTe } from "./cat-te";
 import { chiaXiDach, danXiDach, datXiDach, diem, GIAY, loai, moXiDach, nanXong, nhipXiDach, rutXiDach, xetXiDach } from "./xi-dach";
 import { choLoTo, doiVe, keuLoTo, kinhLoTo, moLoTo, nhipLoTo, traVe } from "./lo-to";
 import { datBauCua, GIAY_DAT, gomBauCua, moBauCua, nhipBauCua, xocBauCua, xongBauCua } from "./bau-cua";
-import { bao, conChoi, maNgau, nhuongCai, tim, vang } from "./chung";
-import { LoiLuat, sai, TEN_TRO, TOI_DA, type BanBauCua, type BanCatTe, type BanLoTo, type BanTienLen, type BanXiDach, type Hanh, type HoSo, type KetXD, type LuotCatTe, type NguoiChoi, type Phong, type ThongKe, type TreoLiXi, type Tro } from "./kieu";
+import { bao, conChoi, maNgau, ngau, nhuongCai, tim, vang } from "./chung";
+import { DS_CAM, LoiLuat, sai, TEN_TRO, TOI_DA, type BanBauCua, type BanCatTe, type BanLoTo, type BanTienLen, type BanXiDach, type Cam, type ChieuMo, type Cua, type Hanh, type HinhCam, type HoSo, type KetXD, type LuotCatTe, type NguoiChoi, type Phong, type ThongKe, type TreoLiXi, type Tro } from "./kieu";
 
 export const HAT_DAU = 300;
 export const DS_MAT: Mat[] = ["ong", "ba", "bo", "me", "chi", "anh", "ti", "na"];
@@ -88,6 +88,21 @@ function doiChu(p: Phong, now: number) {
 }
 function veSanh(p: Phong) { if (p.ban?.tro === "lo-to") traVe(p, p.ban); p.ban = null; delete p.sanSang; }
 
+/** Hình thả ra thì cả chiếu còn thấy trong bấy nhiêu mili giây, đủ cho máy hỏi thưa nhất. */
+const SONG_CAM = 8_000;
+const camCon = (p: Phong, now: number) => (p.cam ?? []).filter((c) => now - c.luc < SONG_CAM);
+/** Chơi một mình với máy mà thả hình thì có khi một máy đáp lại bằng hình này. */
+const DAP_CAM: Record<HinhCam, HinhCam[]> = { cuoi: ["cuoi", "tuc"], khoc: ["cuoi", "tim"], tuc: ["cuoi", "khoc"], tim: ["tim"], ngu: ["ngu", "tuc"], vit: ["khoc", "tuc"], phao: ["phao", "cuoi"], dep: ["khoc", "dep"] };
+function thaCam(p: Phong, ai: string, hinh: HinhCam, now: number) {
+  if (!DS_CAM.includes(hinh)) sai("Không có hình này.");
+  const ds = camCon(p, now), them = (ai: string, hinh: HinhCam, luc: number) => { p.soCam = (p.soCam ?? 0) + 1; ds.push({ id: p.soCam, ai, hinh, luc }); };
+  if (ds.filter((c) => c.ai === ai && now - c.luc < 5_000).length >= 4) sai("Từ từ thôi, cả nhà đang coi.");
+  them(ai, hinh, now);
+  const may = conChoi(p).filter((n) => n.may && !ds.some((c) => c.ai === n.id && c.luc > now));
+  if (may.length && phaiSan(p, now).length === 1 && ngau(5) < 3) them(may[ngau(may.length)].id, DAP_CAM[hinh][ngau(DAP_CAM[hinh].length)], now + 900 + ngau(1_300));
+  p.cam = ds;
+}
+
 const lay = <T extends Tro>(p: Phong, tro: T) => (p.ban?.tro === tro ? p.ban : sai("Ván này xong rồi.")) as Extract<NonNullable<Phong["ban"]>, { tro: T }>;
 
 /** Áp một hành động lên phòng. Ném LoiLuat nếu sai luật; người gọi phải bỏ bản nháp khi lỗi. */
@@ -100,7 +115,9 @@ export function xuLy(p: Phong, ai: string, h: Hanh, now: number) {
     case "duoi": chu(); if (h.ai === ai) sai("Không mời mình ra được."); bao(p, `${tim(p, h.ai).ten} rời chiếu`, now); tim(p, h.ai).khoa = maNgau(24); return roiPhong(p, h.ai, now);
     case "tro": chu(); if (!DS_TRO.includes(h.tro)) sai("Không có trò này."); if (p.ban) sai("Đang chơi dở ván."); bopCho(p, h.tro, now); p.tro = h.tro; return;
     case "cuoc": chu(); if (!Number.isInteger(h.cuoc) || h.cuoc < 5 || h.cuoc > 50) sai("Mỗi ván từ 5 tới 50 hạt."); if (p.ban) sai("Đang chơi dở ván."); p.cuoc = h.cuoc; return;
-    case "khoa": chu(); p.khoa = !!h.bat; return;
+    case "cua": chu(); if (!["khoa", "ma", "moi"].includes(h.cua)) sai("Không hiểu thao tác này."); p.khoa = h.cua === "khoa"; p.mo = h.cua === "moi"; return;
+    // Trang mở từ trước khi có "cua" vẫn gửi kiểu này.
+    case "khoa": chu(); p.khoa = !!h.bat; if (p.khoa) p.mo = false; return;
     case "them-may": {
       chu(); if (conChoi(p).length >= TOI_DA[p.tro]) sai(`${TEN_TRO[p.tro]} tối đa ${TOI_DA[p.tro]} người.`);
       const mat = DS_MAT.find((m) => !conChoi(p).some((x) => x.mat === m || x.ten === TEN_MAT[m])) ?? "ti";
@@ -151,6 +168,7 @@ export function xuLy(p: Phong, ai: string, h: Hanh, now: number) {
       if (cu.some((x) => x.ma === h.ma)) return;
       p.liXi = [...cu, { ma: h.ma, ai }].slice(-5); bao(p, `${n.ten} treo lì xì, vô hái lẹ!`, now, ai); return;
     }
+    case "cam": return thaCam(p, ai, h.hinh, now);
     default: sai("Không hiểu thao tác này.");
   }
 }
@@ -188,14 +206,24 @@ export type XemLT = Omit<BanLoTo, "tui" | "ve" | "luc" | "mau"> & { ve: number[]
 export type XemBC = Omit<BanBauCua, "tu"> & { han: number };
 export type XemBan = XemTL | XemCT | XemXD | XemLT | XemBC;
 export type XemPhong = {
-  v: number; luc: number; ma: string; ten: string; chu: string; toi: string; nguoi: NguoiXem[]; tro: Tro; cuoc: number; khoa: boolean; dong: boolean; soVan: number;
-  cai: string | null; ban: XemBan | null; liXi: TreoLiXi[]; tin: Phong["tin"]; sanSang: string[];
+  v: number; luc: number; ma: string; ten: string; chu: string; toi: string; nguoi: NguoiXem[]; tro: Tro; cuoc: number; khoa: boolean; cua: Cua; dong: boolean; soVan: number;
+  cai: string | null; ban: XemBan | null; liXi: TreoLiXi[]; tin: Phong["tin"]; sanSang: string[]; cam: Cam[];
 };
+
+/** Chiếu này trong danh sách để chọn, hoặc null nếu người đang coi không nên thấy. `ghe` là ghế người đó đang giữ ở đây. */
+export function theChieu(p: Phong, now: number, { gan, ghe }: { gan: boolean; ghe?: { id: string; khoa: string } }): ChieuMo | null {
+  const con = conChoi(p), dang = con.filter((n) => !vang(n, now)), toi = con.find((n) => ghe && n.id === ghe.id && n.khoa === ghe.khoa && !n.may);
+  if (p.dong) return null;
+  // Ghế của mình thì lúc nào cũng về lại được, trừ khi cả chiếu bỏ đi lâu rồi.
+  if (!(dang.some((n) => !n.may) || (toi && now - toi.luc < 30 * 60_000))) return null;
+  if (!toi && (p.khoa || !(gan || p.mo))) return null;
+  return { ma: p.ma, ten: p.ten, tro: p.tro, mat: (dang.length ? dang : con).slice(0, 4).map((n) => n.mat), so: con.length, cho: TOI_DA[p.tro], choi: !!p.ban && !xongVan(p), day: !toi && hetCho(p, now), gan, toi: !!toi };
+}
 
 export function xem(p: Phong, toi: string, now: number): XemPhong {
   const mangChu = p.nguoi.find((n) => n.id === p.chu)?.mang;
   return {
-    v: p.v, luc: now, ma: p.ma, ten: p.ten, chu: p.chu, toi, tro: p.tro, cuoc: p.cuoc, khoa: p.khoa, dong: p.dong, soVan: p.soVan, cai: p.nho.cai ?? null, tin: p.tin, sanSang: p.sanSang ?? [],
+    v: p.v, luc: now, ma: p.ma, ten: p.ten, chu: p.chu, toi, tro: p.tro, cuoc: p.cuoc, khoa: p.khoa, cua: p.khoa ? "khoa" : p.mo ? "moi" : "ma", dong: p.dong, soVan: p.soVan, cai: p.nho.cai ?? null, tin: p.tin, sanSang: p.sanSang ?? [], cam: camCon(p, now),
     nguoi: p.nguoi.map((n) => ({ id: n.id, ten: n.ten, mat: n.mat, dep: n.dep, mau: n.mau, hat: n.hat, lai: n.lai, may: !!n.may, vang: vang(n, now), roi: !!n.roi, xa: !!mangChu && !!n.mang && n.mang !== mangChu, dem: n.dem })),
     liXi: p.liXi ?? [],
     ban: p.ban && xemBan(p, toi, now),

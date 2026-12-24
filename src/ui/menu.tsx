@@ -1,7 +1,9 @@
 "use client";
+import { datTieng, useTieng } from "@/client/am-thanh";
 import { usePhong } from "@/client/phong-ctx";
 import type { Tro } from "@/game/kieu";
 import { Bang, Nut } from "./bits";
+import { CuaChieu } from "./cua";
 import { NhuongCai, nhuongDuoc } from "./nhuong-cai";
 
 export const LUAT: Record<Tro, string[]> = {
@@ -30,7 +32,7 @@ export const LUAT: Record<Tro, string[]> = {
 };
 
 export function Menu() {
-  const { x, laChu, gui, setBang, setNhin, roi, cucBo } = usePhong();
+  const { x, laChu, gui, setBang, setNhin, roi, cucBo } = usePhong(), tieng = useTieng();
   const lam = (f: () => unknown) => () => { setBang(null); void f(); };
   return (
     <Bang ten={x.ban ? "Luật chơi" : "Tuỳ chọn"}>
@@ -39,7 +41,8 @@ export function Menu() {
         <Nut kieu="phu" onClick={lam(() => setNhin("so"))}>Kết sổ</Nut>
         {nhuongDuoc(x) && <Nut kieu="phu" onClick={() => setBang(<NhuongCai />)}>Nhường cái</Nut>}
         {laChu && x.ban && <Nut kieu="phu" onClick={lam(() => gui({ t: "ve-phong" }))}>Nghỉ ván, đổi trò</Nut>}
-        {laChu && !cucBo && <Nut kieu="phu" onClick={lam(() => gui({ t: "khoa", bat: !x.khoa }))}>{x.khoa ? "Mở khoá chiếu" : "Khoá chiếu"}</Nut>}
+        <Nut kieu="phu" onClick={() => datTieng(!tieng)}>{tieng ? "Tắt tiếng" : "Bật tiếng"}</Nut>
+        {laChu && !cucBo && <Nut kieu="phu" onClick={() => setBang(<CuaChieu />)}>Ai được vào?</Nut>}
         <Nut kieu="phu" className="nut-do" onClick={lam(roi)}>Rời chiếu</Nut>
       </div>
     </Bang>

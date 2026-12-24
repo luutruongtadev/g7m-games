@@ -7,6 +7,7 @@ import { deDuoc, GIAY_CT, lonNhat, SO_LA, soTung, VONG_TUNG } from "@/game/cat-t
 import type { XemCT } from "@/game/phong";
 import { ChungBai, DoiCanh } from "./chung-bai";
 import { DenLuot, DongHo, Ghe, ManHinh, Nut, SoHat, Thanh, VanMoi } from "@/ui/bits";
+import { NutCam } from "@/ui/cam-xuc";
 
 const O_VONG = Array.from({ length: SO_LA }, (_, i) => i);
 
@@ -73,6 +74,7 @@ export function CatTe({ b }: { b: XemCT }) {
       {luotToi && (!chung || xongCanh) && <DenLuot />}
       {het && b.ket && (
         <div className="phu-kin ct-ket" role="dialog" aria-label="Kết quả ván">
+          <NutCam className="cam-goc" />
           <MatNguoi ai={ai(b.ket.hang[0]).mat} />
           <h2>{ten(b.ket.hang[0])} {b.ket.trang ? "tới trắng!" : b.an.length === VONG_TUNG ? "ăn hết tùng!" : "ăn ván này!"}</h2>
           {b.ket.trang && <><p>{b.ket.trang[0].toUpperCase() + b.ket.trang.slice(1)}</p><div className="ct-bo">{b.tay[b.ket.hang[0]]?.map((l) => <LaBai key={l} la={doc(l)} />)}</div></>}
@@ -80,7 +82,7 @@ export function CatTe({ b }: { b: XemCT }) {
             {b.ket.hang.map((id) => {
               const cuoi = b.an.length === SO_LA ? b.ra.find((r) => r.ai === id)?.la : null, n = soTung(b, id);
               return (
-                <li key={id}>
+                <li key={id} data-ghe={id}>
                   <MatNguoi ai={ai(id).mat} /><div><b>{ten(id)}</b><small>{[n ? `${n} tùng` : "", b.ket!.ghi[id]].filter(Boolean).join(", ")}</small></div>
                   {cuoi && <LaBai la={doc(cuoi)} />}<SoHat so={b.ket!.thu[id] ?? 0} dau />
                 </li>

@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { LaBai, la } from "@/art/do";
+import { keu, useGiuTieng, xoet } from "@/client/am-thanh";
 import { usePhong } from "@/client/phong-ctx";
 import type { KetXD } from "@/game/kieu";
 import type { XemXD } from "@/game/phong";
@@ -31,6 +32,10 @@ export function XiDach({ b }: { b: XemXD }) {
   const phai = d < tuoi, rutDuoc = (dangRut || dangCai) && rutTiep && !nan;
   // Ai chưa đặt thì tới lượt người đó đặt, đặt đủ rồi thì tới lượt cái chia.
   const datXong = (id: string) => b.san.includes(id) || ai(id).vang, dangChia = b.giaiDoan === "dat" && b.ghe.every(datXong);
+  useGiuTieng();
+  // Vừa chia xong thì nghe bài trượt ra từng lá. Mở lại trang giữa ván thì thôi.
+  const daChia = useRef(b.giaiDoan !== "dat");
+  useEffect(() => { if (b.giaiDoan === "dat" || daChia.current) return; daChia.current = true; keu((c, r, t) => { for (let i = 0; i < 4; i++) xoet(c, r, t + i * 0.12, 0.5); }); }, [b.giaiDoan]);
   const gio = b.giaiDoan !== "het" && { han: b.han, tong: GIAY[b.giaiDoan] / 1000 };
   // Chưa đủ tuổi thì bộ bài tự hiện ra, chừa một chút để nhìn bài mình (và chữ "Đến lượt bạn") trước đã.
   useEffect(() => { if (!rutDuoc || !phai || mo) return; const t = setTimeout(() => setMo(true), tay.length === 2 ? 2_300 : 1_300); return () => clearTimeout(t); }, [rutDuoc, phai, mo, tay.length]);

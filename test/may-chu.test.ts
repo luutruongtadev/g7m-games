@@ -6,7 +6,7 @@ import { after, before, describe, test } from "node:test";
 import { apiGanDay, apiHanh, apiHanhLiXi, apiTao, apiTaoLiXi, apiVao, apiXem, apiXemLiXi, chay } from "@/server/api";
 import { ChuaCoKho, dauMang, layKho } from "@/server/kho";
 import { maNgau } from "@/game/chung";
-import type { Hanh } from "@/game/kieu";
+import type { ChieuMo, Hanh } from "@/game/kieu";
 import type { XemDot } from "@/game/li-xi";
 import type { XemPhong } from "@/game/phong";
 
@@ -126,12 +126,58 @@ function bo(ten: string) {
     assert.equal((await lam(ut, { t: "bat-dau" })).s, 400);
   });
 
+  test(`${ten}: thả cảm xúc thì máy kia hỏi là thấy, thả dồn thì bị chặn mà bàn không hư`, async () => {
+    const ut = await tao(), me = (await vao(ut.ma, "Mẹ")).d, v = (await xem(me)).d.xem!.v;
+    const ds = await Promise.all([lam(ut, { t: "cam", hinh: "cuoi" }), lam(me, { t: "cam", hinh: "dep" }), lam(ut, { t: "cam", hinh: "vit" })]);
+    assert.deepEqual(ds.map((d) => d.s), [200, 200, 200]);
+    const thay = (await xem(me, v)).d.xem!.cam; assert.equal(thay.length, 3); assert.deepEqual(thay.map((c) => `${c.ai === ut.id}${c.hinh}`).sort(), ["falsedep", "truecuoi", "truevit"]);
+    assert.equal((await lam(ut, { t: "cam", hinh: "<b>" as never })).s, 400);
+    await lam(ut, { t: "cam", hinh: "phao" }); await lam(ut, { t: "cam", hinh: "phao" });
+    const chan = await lam(ut, { t: "cam", hinh: "phao" }); assert.equal(chan.s, 400); assert.match(chan.d.loi!, /Từ từ/);
+    assert.equal((await xem(ut)).d.xem!.cam.length, 5); assert.equal((await lam({ ...me, khoa: ut.khoa }, { t: "cam", hinh: "tim" })).s, 403);
+  });
+
   test(`${ten}: gần đây chỉ hiện chiếu còn mở`, async () => {
     const ut = await tao();
     const co = async () => (await goi<{ ma: string }[]>(() => apiGanDay(yc()))).d.some((x) => x.ma === ut.ma);
     assert.ok(await co());
     await lam(ut, { t: "khoa", bat: true });
     assert.ok(!(await co()));
+  });
+
+  test(`${ten}: nhiều chiếu cùng Wi-Fi thì hiện đủ, kèm trò, số người, còn chỗ hay hết`, async () => {
+    const ds = async () => (await goi<ChieuMo[]>(() => apiGanDay(yc()))).d;
+    const a = await tao("tien-len"), b = await tao("xi-dach"), c = await tao("bau-cua");
+    await vao(b.ma, "Mẹ"); for (const t of ["Ba", "Mẹ", "Tí"]) await vao(a.ma, t);
+    await vao(c.ma, "Ba"); await lam(c, { t: "bat-dau" });
+    const kq = await ds(), tim = (g: Ghe) => kq.find((x) => x.ma === g.ma)!;
+    assert.deepEqual(tim(b), { ma: b.ma, ten: "Chiếu Út", tro: "xi-dach", mat: ["anh", "ba"], so: 2, cho: 8, choi: false, day: false, gan: true, toi: false });
+    assert.equal(tim(a).day, true, "đủ bốn người thì báo hết chỗ"); assert.equal(tim(a).so, 4); assert.equal(tim(c).choi, true);
+    const vt = (g: Ghe) => kq.findIndex((x) => x.ma === g.ma); assert.ok(vt(b) < vt(c) && vt(c) < vt(a), "còn chờ đứng trước, đang chơi đứng sau, hết chỗ đứng cuối");
+    // Có máy ngồi thì người thật vẫn thế chỗ được, nên chưa phải hết chỗ.
+    const m = await tao("tien-len"); for (let i = 0; i < 3; i++) await lam(m, { t: "them-may" });
+    const x = (await ds()).find((k) => k.ma === m.ma)!; assert.equal(x.so, 4); assert.equal(x.day, false);
+  });
+
+  test(`${ten}: khác mạng chỉ thấy chiếu chủ mở cửa, với chiếu mình đang ngồi`, async () => {
+    process.env.VERCEL = "1";
+    try {
+      const nha = { "x-real-ip": "198.51.100.7" }, xa = { "x-real-ip": "198.51.100.8" };
+      const ut = await tao("xi-dach", nha), me = (await vao(ut.ma, "Mẹ", nha)).d;
+      const thay = async (h: Record<string, string>) => (await goi<ChieuMo[]>(() => apiGanDay(yc(undefined, h)))).d.find((x) => x.ma === ut.ma);
+      assert.equal((await thay(nha))!.gan, true); assert.equal(await thay(xa), undefined, "chưa mở cửa thì người lạ không thấy");
+      assert.equal((await lam(me, { t: "cua", cua: "moi" })).s, 400, "chỉ chủ chiếu mở cửa được"); assert.equal(await thay(xa), undefined);
+      assert.equal((await lam(ut, { t: "cua", cua: "moi" })).d.xem.cua, "moi"); assert.equal((await thay(xa))!.gan, false); assert.equal((await thay(nha))!.gan, true);
+      assert.equal((await vao(ut.ma, "Lạ", xa)).s, 200);
+      await lam(ut, { t: "cua", cua: "ma" }); assert.equal(await thay(xa), undefined, "đóng cửa lại là hết thấy");
+      // Đổi mạng mà đang có ghế thì vẫn thấy chiếu mình, kể cả lúc khoá. Khoá ghế sai thì không.
+      await lam(ut, { t: "cua", cua: "khoa" }); assert.equal(await thay(nha), undefined); const cu = { ...xa, "x-ghe-cu": `9999.a.b,${me.ma}.${me.id}.${me.khoa}` };
+      assert.equal((await thay(cu))!.toi, true); assert.equal((await thay(cu))!.day, false); assert.equal(await thay({ ...xa, "x-ghe-cu": `${me.ma}.${me.id}.sai` }), undefined);
+      await lam(me, { t: "roi" }); assert.equal(await thay(cu), undefined, "rời chiếu rồi thì thôi");
+      await lam(ut, { t: "cua", cua: "moi" }); assert.ok(await thay(xa)); await lam(ut, { t: "cuon-chieu" }); assert.equal(await thay(xa), undefined);
+      assert.equal((await lam(await tao("xi-dach", nha), { t: "cua", cua: "sai" as "ma" })).s, 400);
+      assert.ok(!JSON.stringify((await goi<ChieuMo[]>(() => apiGanDay(yc(undefined, nha)))).d).includes(ut.khoa));
+    } finally { process.env.VERCEL = ""; }
   });
 }
 

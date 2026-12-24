@@ -4,6 +4,8 @@ import { usePhong } from "@/client/phong-ctx";
 import { TOI_DA } from "@/game/kieu";
 import type { NguoiXem } from "@/game/phong";
 import { Bang, lxCho, ManHinh, Nut, NutMenu, SoHat } from "@/ui/bits";
+import { NutCam } from "@/ui/cam-xuc";
+import { CuaChieu, HinhCua, TEN_CUA } from "@/ui/cua";
 import { guiLink, MaQR } from "@/ui/qr";
 import { DoTro, TRO } from "@/ui/tro";
 
@@ -23,11 +25,13 @@ export function Phong() {
   return (
     <ManHinh ten="Phòng chờ" className="gach phong">
       <header className="phong-dau"><NutMenu /><h1>{x.ten}</h1>{!cucBo && <button type="button" className="chu-nut" onClick={() => setNhin("hai")}>Lì xì{lxCho(x) ? ` (${lxCho(x)})` : ""}</button>}</header>
+      <div className="phong-than">
       {!cucBo && (
         <div className="ma-phong">
           <MaQR chu={link} nhan="Mã QR vào chiếu" />
           <div><span>{x.khoa ? "Chiếu đang khoá" : "Quét, hoặc nhập mã"}</span><b>{x.ma}</b></div>
           <button type="button" className="gui-link" onClick={gui1} aria-label="Gửi link cho cả nhà"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M12 3.500L7.500 8M12 3.500L16.500 8M4.500 13V18.500C4.500 19.600 5.400 20.500 6.500 20.500H17.500C18.600 20.500 19.500 19.600 19.500 18.500V13" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round" /></svg>Gửi link</button>
+          {laChu && <button type="button" className={`cua-chieu ${x.cua}`} onClick={() => setBang(<CuaChieu />)}><HinhCua cua={x.cua} /><span>{TEN_CUA[x.cua]}</span><u>Đổi</u></button>}
         </div>
       )}
       <div className="phong-san">
@@ -35,17 +39,18 @@ export function Phong() {
         {khac.map((n, i) => {
           const [l, t] = (CHO[khac.length] ?? CHO[7])[i] ?? T;
           return (
-            <button key={n.id} type="button" className={`nguoi-ngoi ${n.vang ? "ghe-vang" : ""}`} style={{ left: `${l}%`, top: `${t}%` }} disabled={!laChu} onClick={() => moiRa(n)} aria-label={laChu ? `${n.ten}, mời ra` : n.ten}>
+            <button key={n.id} type="button" data-ghe={n.id} className={`nguoi-ngoi ${n.vang ? "ghe-vang" : ""}`} style={{ left: `${l}%`, top: `${t}%` }} disabled={!laChu} onClick={() => moiRa(n)} aria-label={laChu ? `${n.ten}, mời ra` : n.ten}>
               <MatNguoi ai={n.mat} /><b>{n.ten}</b>{n.may ? <small>máy</small> : n.xa ? <small>ở xa</small> : null}
             </button>
           );
         })}
-        <span className="nguoi-ngoi" style={{ left: "50%", top: "84%" }}><MatNguoi ai={toi.mat} /><b>Bạn</b></span>
+        <span className="nguoi-ngoi" style={{ left: "50%", top: "84%" }}><NutCam /><b>Bạn</b></span>
       </div>
       <div className="hang-dep">
         {con.map((n) => <Dep key={n.id} kieu={n.dep} mau={n.mau} />)}
         <span>{con.length < cho ? `${con.length}/${cho} người` : `Đủ ${cho} người`}</span>
         {laChu && con.length < cho && <button type="button" className="chu-nut" disabled={dangGui} onClick={() => gui({ t: "them-may" })}>Thêm máy</button>}
+      </div>
       </div>
       <footer className="phong-chan">
         <div className="chon-tro" role="radiogroup" aria-label="Chọn trò">

@@ -1,15 +1,20 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Hanh } from "@/game/kieu";
+import type { Hanh, HinhCam } from "@/game/kieu";
 import type { NguoiXem, XemPhong } from "@/game/phong";
+import { camXuc, keu } from "./am-thanh";
 import type { Kenh, TrangThai } from "./kenh";
 
 export type Nhin = "ban" | "hai" | "so";
+/** Một hình cảm xúc đang bay trên bàn. `tu` là lúc nó hiện ra (performance.now), để qua ván giữa chừng thì bay tiếp chứ không bay lại. */
+export type HinhBay = { so: number; ai: string; hinh: HinhCam; tu: number };
+const BAY_LAU = 2_400;
 type PhongCtx = {
   x: XemPhong; toi: NguoiXem; goc: string | null; matMang: boolean; cucBo: boolean; laChu: boolean;
   ai: (id: string) => NguoiXem; ten: (id: string) => string;
   gui: (h: Hanh) => Promise<boolean>; dangGui: boolean; bayGio: () => number;
   nhin: Nhin; setNhin: (n: Nhin) => void; bang: ReactNode; setBang: (b: ReactNode) => void; nhac: string | null; nhacNho: (chu: string) => void; roi: () => void;
+  bay: HinhBay[]; tha: (hinh: HinhCam) => void;
 };
 const Ctx = createContext<PhongCtx | null>(null);
 export const usePhongNeu = () => useContext(Ctx);
@@ -43,11 +48,37 @@ export function PhongProvider({ kenh, cucBo, roi, children, cho, hong }: { kenh:
     setSoGui((n) => n + 1);
     try { await kenh.gui(h); return true; } catch (e) { setNhac((e as Error).message); return false; } finally { setSoGui((n) => n - 1); }
   }, [kenh]);
+  // Cảm xúc: của mình thì hiện liền khi bấm, của người khác thì hiện khi máy chủ báo, giữ đúng khoảng cách giữa các hình.
+  const [bay, setBay] = useState<HinhBay[]>([]);
+  const camCuoi = useRef(0), soBay = useRef(0), vuaTha = useRef<number[]>([]), hen = useRef(new Set<ReturnType<typeof setTimeout>>()), dangNhin = useRef(nhin);
+  useEffect(() => { dangNhin.current = nhin; }, [nhin]);
+  useEffect(() => { const ds = hen.current; return () => ds.forEach(clearTimeout); }, []);
+  const sau = useCallback((ms: number, lam: () => void) => { const h = setTimeout(() => { hen.current.delete(h); lam(); }, ms); hen.current.add(h); }, []);
+  const hien = useCallback((ai: string, hinh: HinhCam) => {
+    if (dangNhin.current !== "ban" || document.hidden) return;
+    const so = ++soBay.current;
+    // Mỗi người một hình thôi: hình mới thay luôn hình cũ của họ.
+    setBay((ds) => [...ds.filter((b) => b.ai !== ai), { so, ai, hinh, tu: performance.now() }]);
+    keu((c, ra, t) => camXuc(c, ra, t, hinh)); sau(BAY_LAU, () => setBay((ds) => ds.filter((b) => b.so !== so)));
+  }, [sau]);
+  useEffect(() => {
+    if (!x) return;
+    const gio = Date.now() + lech.current, moi = x.cam.filter((c) => c.id > camCuoi.current && c.ai !== x.toi && gio - c.luc < 6_000);
+    camCuoi.current = Math.max(camCuoi.current, ...x.cam.map((c) => c.id));
+    moi.forEach((c) => sau(Math.max(0, moi[0].luc - gio) + Math.max(0, c.luc - moi[0].luc), () => hien(c.ai, c.hinh)));
+  }, [x, hien, sau]);
+  const toiId = x?.toi;
+  const tha = useCallback((hinh: HinhCam) => {
+    const gio = Date.now(); vuaTha.current = vuaTha.current.filter((t) => gio - t < 5_500);
+    if (!toiId) return;
+    if (vuaTha.current.length >= 4) return setNhac("Từ từ thôi, cả nhà đang coi.");
+    vuaTha.current.push(gio); hien(toiId, hinh); kenh.gui({ t: "cam", hinh }).catch((e: Error) => setNhac(e.message));
+  }, [toiId, hien, kenh]);
   const c = useMemo<PhongCtx | null>(() => {
     if (!x) return null;
     const ai = (id: string) => x.nguoi.find((n) => n.id === id) ?? x.nguoi[0];
-    return { x, toi: ai(x.toi), goc: t.goc, matMang: t.matMang, cucBo, laChu: x.chu === x.toi, ai, ten: (id) => (id === x.toi ? "Bạn" : ai(id).ten), gui, dangGui: soGui > 0, bayGio: () => Date.now() + lech.current, nhin, setNhin, bang, setBang, nhac, nhacNho, roi };
-  }, [x, t.goc, t.matMang, cucBo, gui, soGui, nhin, bang, nhac, nhacNho, roi]);
+    return { x, toi: ai(x.toi), goc: t.goc, matMang: t.matMang, cucBo, laChu: x.chu === x.toi, ai, ten: (id) => (id === x.toi ? "Bạn" : ai(id).ten), gui, dangGui: soGui > 0, bayGio: () => Date.now() + lech.current, nhin, setNhin, bang, setBang, nhac, nhacNho, roi, bay, tha };
+  }, [x, t.goc, t.matMang, cucBo, gui, soGui, nhin, bang, nhac, nhacNho, roi, bay, tha]);
   if (t.hong) return <>{hong(t.hong)}</>;
   return c ? <Ctx.Provider value={c}>{children}</Ctx.Provider> : <>{cho}</>;
 }

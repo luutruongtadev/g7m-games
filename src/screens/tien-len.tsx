@@ -6,6 +6,7 @@ import { usePhong } from "@/client/phong-ctx";
 import type { XemTL } from "@/game/phong";
 import { chanDuoc, GIAY_LUOT, lietKe, nhanBo, tenBo } from "@/game/tien-len";
 import { ChoXong, VuaToi } from "./toi-nhat";
+import { NutCam } from "@/ui/cam-xuc";
 import { BaiNho, DenLuot, DongHo, Ghe, ManHinh, Nut, SoHat, Thanh, VanMoi } from "@/ui/bits";
 
 let daNhac = false;
@@ -39,6 +40,7 @@ export function TienLen({ b }: { b: XemTL }) {
   const bi = luotToi && !!cu && !lietKe(tay, cu).length;
   const chuNut = duoc ? (cu && bo.kieu !== cu.kieu ? "Chặt!" : `Đánh ${tenBo(bo)}`) : !dangChon.length ? "Chọn bài" : !bo ? "Chưa thành bộ" : luotToi && b.phaiCo && !dangChon.includes(b.phaiCo) ? "Phải có lá nhỏ nhất" : luotToi ? "Không chặn được" : "Chờ tới lượt";
 
+  const tua = !b.ket ? "" : b.ket.trang ? `${ten(b.ket.trang.ai)} tới trắng, ${b.ket.trang.ten}!` : `${ten(b.ket.hang[0])} tới nhất!`;
   const ghe = (id: string | null | undefined) => id && (
     <Ghe n={ai(id)} la={b.soLa[id]} gio={b.luot === id && { han: b.han, tong: GIAY_LUOT / 1000 }} phu={
       b.xong.includes(id) ? ["Tới nhất", "Về nhì", "Về ba"][b.xong.indexOf(id)] : b.cong.includes(id) ? "Cóng" : b.soLa[id] === 1 ? <strong>Báo 1 lá!</strong>
@@ -77,10 +79,11 @@ export function TienLen({ b }: { b: XemTL }) {
         {vua && <VuaToi key={vua.ai} {...vua} />}
         {het && b.ket && !vua && (
           <div className="phu-kin tl-ket" role="dialog" aria-label="Kết quả ván">
-            <h2>{b.ket.trang ? `${ten(b.ket.trang.ai)} tới trắng, ${b.ket.trang.ten}!` : `${ten(b.ket.hang[0])} tới nhất!`}</h2>
+            <NutCam className="cam-goc" />
+            <h2 style={{ "--dai": tua.length } as CSSProperties}>{tua}</h2>
             <ol>
               {b.ket.hang.map((id, i) => (
-                <li key={id} className={i === 0 ? "nhat" : ""}>
+                <li key={id} data-ghe={id} className={i === 0 ? "nhat" : ""}>
                   <MatNguoi ai={ai(id).mat} /><b>{ten(id)}</b><SoHat so={b.ket!.thu[id] ?? 0} dau />
                   <small>{b.ket!.ghi[id] ?? (b.ket!.trang ? "" : i === 0 ? "Nhất" : i === b.ghe.length - 1 ? "Bét" : ["", "Nhì", "Ba"][i])}</small>
                   {!!b.tay[id]?.length && <BaiNho tay={b.tay[id]} heo />}

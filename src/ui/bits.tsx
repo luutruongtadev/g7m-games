@@ -5,6 +5,7 @@ import { MatNguoi, type Mat } from "@/art/nguoi";
 import type { NguoiXem, XemPhong } from "@/game/phong";
 import { docDauDot } from "@/client/li-xi";
 import { useConLai, usePhong, usePhongNeu } from "@/client/phong-ctx";
+import { LopCam, NutCam } from "./cam-xuc";
 import { Menu } from "./menu";
 
 /** Khung của mọi màn. Lời nhắc và bảng chọn nằm bên trong để quay ngang theo bàn tiến lên. */
@@ -13,6 +14,7 @@ export function ManHinh({ ten, className = "", children }: { ten: string; classN
   return (
     <section className={`man ${className}`} aria-label={ten}>
       {children}
+      {p && p.nhin === "ban" && !p.x.dong && <LopCam />}
       {p?.bang}
       <div className="nhac" role="status" aria-live="polite">{p?.matMang ? <span className="mat-mang">Mất mạng, đang nối lại…</span> : p?.nhac && <span key={p.nhac}>{p.nhac}</span>}</div>
     </section>
@@ -77,7 +79,7 @@ export function VanMoi({ chu }: { chu: string }) {
   return (
     <div className="van-moi">
       {ds.length > 1 && <p className="san-sang" role="status" aria-label={chua.length ? `Chưa sẵn sàng: ${chua.map((n) => n.ten).join(", ")}` : "Cả nhà sẵn sàng"}>
-        {ds.map((n) => <span key={n.id} className={chua.includes(n) ? "" : "da-san"}><MatNguoi ai={n.mat} /><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" /><path d="M5.500 10.500L8.700 13.700L14.500 7" /></svg></span>)}
+        {ds.map((n) => <span key={n.id} data-ghe={n.id} className={chua.includes(n) ? "" : "da-san"}><MatNguoi ai={n.mat} /><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" /><path d="M5.500 10.500L8.700 13.700L14.500 7" /></svg></span>)}
       </p>}
       {laChu ? <div className="hai-nut"><Nut kieu="phu" disabled={dangGui} onClick={() => gui({ t: "ve-phong" })}>Đổi trò</Nut>{nut}</div> : nut}
     </div>
@@ -87,7 +89,7 @@ export function VanMoi({ chu }: { chu: string }) {
 /** Số đợt lì xì trong chiếu mà máy này chưa hái. */
 export const lxCho = (x: XemPhong) => x.liXi.filter((l) => !docDauDot(l.ma)).length;
 
-/** Thanh trên của mọi bàn chơi: bảng chọn, túi hạt, và bao lì xì luôn nằm trong tầm tay. */
+/** Thanh trên của mọi bàn chơi: bảng chọn, mặt mình (bấm để thả cảm xúc) với túi hạt, và bao lì xì luôn nằm trong tầm tay. */
 export function Thanh({ tro, giu = 0 }: { tro: string; /** Hạt đang đặt trên chiếu, chưa trừ ở máy chủ. */ giu?: number }) {
   const { x, toi, setNhin, cucBo } = usePhong();
   const cho = lxCho(x);
@@ -95,7 +97,7 @@ export function Thanh({ tro, giu = 0 }: { tro: string; /** Hạt đang đặt tr
     <header className="thanh">
       <NutMenu />
       <div className="thanh-ten"><h1>{tro}</h1><span>{cucBo ? "Chơi với máy" : `Chiếu ${x.ma}`}</span></div>
-      <span className="tui" aria-label={`Túi còn ${toi.hat - giu} hạt`}><SoHat so={toi.hat - giu} /></span>
+      <div className="tui tui-toi"><NutCam /><span role="img" aria-label={`Túi còn ${toi.hat - giu} hạt`}><SoHat so={toi.hat - giu} /></span></div>
       {!cucBo && <button type="button" className="mo-bao" onClick={() => setNhin("hai")} aria-label={cho ? `Lì xì, ${cho} đợt chờ bạn hái` : "Lì xì"}><BaoLiXi mau="hen" />{cho > 0 && <em>{cho}</em>}</button>}
     </header>
   );
@@ -108,8 +110,8 @@ function VongGio({ han, tong }: Gio) {
   const con = useConLai(han);
   return <i className={`vong-gio ${con <= 6 ? "gap" : ""}`} style={{ "--p": Math.min(100, (con / tong) * 100).toFixed(1) } as CSSProperties} aria-hidden="true" />;
 }
-export function MatGio({ mat, gio }: { mat: Mat; gio?: Gio | null | false }) {
-  return <span className="mat-gio"><MatNguoi ai={mat} />{gio && <VongGio {...gio} />}</span>;
+export function MatGio({ mat, gio, ghe }: { mat: Mat; gio?: Gio | null | false; /** Đây là chỗ ngồi của người này: cảm xúc của họ bay lên từ đây. */ ghe?: string }) {
+  return <span className="mat-gio" data-ghe={ghe}><MatNguoi ai={mat} />{gio && <VongGio {...gio} />}</span>;
 }
 
 /** Vừa tới lượt mình thì dải chữ chạy ngang màn hình 2 giây. Không chặn tay: đang hiện vẫn bấm bài được. */
@@ -123,7 +125,7 @@ export function DenLuot() {
 export function Ghe({ n, phu, gio, la = 0, onClick, nhan }: { n: NguoiXem; phu?: ReactNode; gio?: Gio | null | false; la?: number; onClick?: () => void; nhan?: string }) {
   const trong = (
     <>
-      <span className="ghe-mat"><MatNguoi ai={n.mat} />{gio && <VongGio {...gio} />}{la > 0 && <span className="so-la-con">{Array.from({ length: Math.min(la, 3) }, (_, i) => <LaBai key={i} up />)}</span>}</span>
+      <span className="ghe-mat" data-ghe={n.id}><MatNguoi ai={n.mat} />{gio && <VongGio {...gio} />}{la > 0 && <span className="so-la-con">{Array.from({ length: Math.min(la, 3) }, (_, i) => <LaBai key={i} up />)}</span>}</span>
       <b>{n.ten}</b>
       {phu && <span className="ghe-phu">{phu}</span>}
     </>

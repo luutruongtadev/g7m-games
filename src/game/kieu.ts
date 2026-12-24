@@ -76,23 +76,35 @@ export type TreoLiXi = { ma: string; ai: string };
 
 export type Tin = { id: number; chu: string; ai?: string; luc: number };
 
+/** Các hình thả lên bàn. Năm hình đầu là chính mặt mình đang tỏ thái độ. */
+export const DS_CAM = ["cuoi", "khoc", "tuc", "tim", "ngu", "vit", "phao", "dep"] as const;
+export type HinhCam = (typeof DS_CAM)[number];
+/** Một hình vừa thả. `luc` có thể nằm ở lát nữa: máy đáp lại trễ một chút cho giống người. */
+export type Cam = { id: number; ai: string; hinh: HinhCam; luc: number };
+
 export type Phong = {
   ma: string; v: number; ten: string; chu: string; nguoi: NguoiChoi[]; tro: Tro; cuoc: number; khoa: boolean; dong: boolean;
-  ban: Ban | null; liXi?: TreoLiXi[]; tin: Tin[]; soTin: number; soVan: number;
+  ban: Ban | null; liXi?: TreoLiXi[]; tin: Tin[]; soTin: number; soVan: number; cam?: Cam[]; soCam?: number;
   nho: { tl?: { ghe: string[]; nhat?: string;}; ct?: { ghe: string[]; hang?: string[] }; cai?: string; datXD: Record<string, number> };
   /** Hết ván, ai đã bấm sẵn sàng cho ván sau. */ sanSang?: string[];
+  /** Mở cửa: ai mở app cũng thấy chiếu này. Không mở thì chỉ người có mã hoặc cùng Wi-Fi. */ mo?: boolean;
   tao: number;
 };
 
+/** Ai được vào chiếu: không ai nữa, người có mã (hoặc cùng Wi-Fi), hay mọi người. */
+export type Cua = "khoa" | "ma" | "moi";
+/** Một chiếu trong danh sách để chọn. */
+export type ChieuMo = { ma: string; ten: string; tro: Tro; mat: Mat[]; so: number; cho: number; /** Đang chơi dở ván. */ choi: boolean; /** Hết chỗ. */ day: boolean; /** Cùng Wi-Fi. */ gan: boolean; /** Mình đang có ghế ở đây. */ toi: boolean };
+
 export type Hanh =
-  | { t: "roi" } | { t: "duoi"; ai: string } | { t: "tro"; tro: Tro } | { t: "cuoc"; cuoc: number } | { t: "khoa"; bat: boolean }
+  | { t: "roi" } | { t: "duoi"; ai: string } | { t: "tro"; tro: Tro } | { t: "cuoc"; cuoc: number } | { t: "khoa"; bat: boolean } | { t: "cua"; cua: Cua }
   | { t: "them-may" } | { t: "bat-dau" } | { t: "ve-phong" } | /** Sẵn sàng cho ván sau. Ai cũng bấm rồi mới chia. */ { t: "van-moi" } | { t: "cuon-chieu" } | { t: "nhuong-cai"; ai: string }
   | { t: "tl-danh"; la: string[] } | { t: "tl-bo" }
   | { t: "ct-danh"; la: string; up: boolean }
   | { t: "xd-dat"; so: number } | { t: "xd-chia" } | { t: "xd-rut" } | { t: "xd-nan" } | { t: "xd-dan" } | { t: "xd-xet"; ai: string | null }
   | { t: "lt-doi-ve" } | { t: "lt-keu" } | { t: "lt-cho" } | { t: "lt-kinh" }
   | { t: "bc-dat"; con: LinhVat; so: number } | { t: "bc-gom" } | { t: "bc-xong" } | { t: "bc-xoc" }
-  | { t: "lx-treo"; ma: string };
+  | { t: "lx-treo"; ma: string } | { t: "cam"; hinh: HinhCam };
 
 /** Lỗi do người chơi làm sai luật, chữ hiện thẳng lên màn hình. */
 export class LoiLuat extends Error {}

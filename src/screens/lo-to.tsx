@@ -7,6 +7,7 @@ import { cauHo, doc, docSo } from "@/client/tho";
 import { hangCho, hangDu, NGHI_KEU } from "@/game/lo-to";
 import type { XemLT } from "@/game/phong";
 import { ManHinh, Nut, SoHat, Thanh, VanMoi } from "@/ui/bits";
+import { NutCam } from "@/ui/cam-xuc";
 
 const MAU_VE = [["#ff8fb3", "#a81046"], ["#8fd8a8", "#0b5d45"], ["#ffb27a", "#b5490a"], ["#c6a4ea", "#5b2a6e"], ["#ffd95c", "#a86a00"]];
 const kho = (ma: string, van: number) => `tc:ve:${ma}:${van}`;
@@ -71,6 +72,7 @@ export function LoTo({ b }: { b: XemLT }) {
       </footer>
       {xong && b.kinh.length > 0 && (
         <div className="phu-kin kinh" role="dialog" aria-label="Có người kinh">
+          <NutCam className="cam-goc" />
           <div className="roi" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <BongMai key={i} className={`r${i}`} mau={i % 3 ? "#FFC61A" : "#FF9DB1"} dam={i % 3 ? "#F29A0E" : "#D81E5B"} />)}</div>
           <div className="kinh-mat">{b.kinh.map((k) => <MatNguoi key={k.ai} ai={ai(k.ai).mat} />)}</div>
           <strong>Kinh!</strong>

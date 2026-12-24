@@ -51,7 +51,7 @@ export function ChungBai({ b, khac }: { b: XemCT; khac: string[] }) {
                 <span key={l ?? "up"} className={l ? `ra ${!so && lonDua?.ai === id ? "lon" : ""}` : ""}>{l ? <LaBai la={doc(l)} /> : <LaBai up />}</span>
                 <span className={an === id ? "lon" : ""}><LatLa la={c} /></span>
               </div>
-              <div className="cb-ten"><MatGio mat={ai(id).mat} gio={b.luot === id && gio} /><span><b>{ten(id)}</b>{!cho && giu === id && <em>giữ chưng</em>}</span></div>
+              <div className="cb-ten"><MatGio ghe={id} mat={ai(id).mat} gio={b.luot === id && gio} /><span><b>{ten(id)}</b>{!cho && giu === id && <em>giữ chưng</em>}</span></div>
             </div>
           );
         })}

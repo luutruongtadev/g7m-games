@@ -379,6 +379,29 @@ test("bầu cua: cái có mặt thì tự tay xốc, cái là máy hay vắng th
   const d = dat(); d.p.nguoi[0].may = true; xuLy(d.p, d.con, { t: "bc-xong" }, 2); assert.equal(d.p.ban!.giaiDoan, "xoc", "cái là máy");
 });
 
+test("thả cảm xúc: cả chiếu thấy, thả dồn thì chặn, cũ thì thôi hiện", () => {
+  const { p, toi } = phong(0), a = p.nguoi[0], b = vaoPhong(p, { ten: "Mẹ", mat: "me", dep: "lao" }, 0); let g = 1_000_000; assert.equal(a.id, toi);
+  p.nguoi.forEach((n) => { n.luc = g; });
+  xuLy(p, a.id, { t: "cam", hinh: "cuoi" }, g); xuLy(p, b.id, { t: "cam", hinh: "vit" }, g + 100);
+  assert.deepEqual(xem(p, b.id, g + 200).cam.map((c) => [c.ai, c.hinh]), [[a.id, "cuoi"], [b.id, "vit"]]);
+  assert.throws(() => xuLy(p, a.id, { t: "cam", hinh: "bom" as never }, g), /Không có hình/);
+  for (let i = 1; i < 4; i++) xuLy(p, a.id, { t: "cam", hinh: "phao" }, g + i * 300);
+  assert.throws(() => xuLy(p, a.id, { t: "cam", hinh: "phao" }, g + 1_500), /Từ từ/);
+  xuLy(p, b.id, { t: "cam", hinh: "tim" }, g + 1_500);
+  g += 5_100; xuLy(p, a.id, { t: "cam", hinh: "dep" }, g);
+  const so = p.cam!.map((c) => c.id); assert.deepEqual(so, [...new Set(so)].sort((x, y) => x - y), "số thứ tự tăng dần, không trùng");
+  assert.equal(xem(p, b.id, g + 7_900).cam.length, 1); assert.equal(xem(p, b.id, g + 8_100).cam.length, 0);
+  xuLy(p, a.id, { t: "cam", hinh: "ngu" }, g + 60_000); assert.equal(p.cam!.length, 1, "hình cũ được dọn");
+});
+
+test("thả cảm xúc: chơi một mình thì máy đáp lại, có người khác thì máy im", () => {
+  const { p } = phong(2), a = p.nguoi[0]; let g = 1_000_000, dap = 0;
+  for (let i = 0; i < 60; i++) { g += 20_000; a.luc = g; xuLy(p, a.id, { t: "cam", hinh: "vit" }, g); const m = p.cam!.filter((c) => c.ai !== a.id); assert.ok(m.length <= 1); if (m.length) { dap++; assert.ok(m[0].luc >= g + 900 && m[0].luc < g + 2_200 && p.nguoi.find((n) => n.id === m[0].ai)!.may); } }
+  assert.ok(dap > 15 && dap < 55, `máy đáp ${dap}/60 lần`);
+  const b = vaoPhong(p, { ten: "Mẹ", mat: "me", dep: "lao" }, g);
+  for (let i = 0; i < 40; i++) { g += 20_000; a.luc = b.luc = g; xuLy(p, a.id, { t: "cam", hinh: "cuoi" }, g); assert.equal(p.cam!.length, 1); }
+});
+
 test("treo lì xì trong chiếu: cả nhà thấy mã, không nhận mã bậy", () => {
   const { p, toi } = phong(1); xuLy(p, toi, { t: "lx-treo", ma: "abcdefghij" }, 1); xuLy(p, toi, { t: "lx-treo", ma: "abcdefghij" }, 2);
   assert.deepEqual(xem(p, p.nguoi[1].id, 2).liXi, [{ ma: "abcdefghij", ai: toi }]); assert.throws(() => xuLy(p, toi, { t: "lx-treo", ma: "../../x" }, 3));

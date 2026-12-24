@@ -1,6 +1,6 @@
-import { conChoi, ngau, vang } from "@/game/chung";
+import { ngau } from "@/game/chung";
 import { LoiLuat, type Hanh, type Phong, type Tro } from "@/game/kieu";
-import { diemDanh, docHoSo, nhip, taoPhong, vaoPhong, xem, xuLy, hetCho } from "@/game/phong";
+import { diemDanh, docHoSo, nhip, taoPhong, theChieu, vaoPhong, xem, xuLy } from "@/game/phong";
 import { moBao, taoDot, timVai, xemDot, xuLyLiXi, type DotLiXi, type HanhLiXi } from "@/game/li-xi";
 import { ChuaCoKho, dauMang, layKho, SONG, SONG_LI_XI } from "./kho";
 
@@ -111,17 +111,33 @@ export async function apiHanh(r: Request, ma: string) {
   const h = (await docThan(r)).hanh as Hanh;
   if (!h || typeof h.t !== "string") throw new Loi(400, "Không hiểu thao tác này.");
   const x = await capNhat(ma, (p, now) => { const id = ghe(p, r.headers); diemDanh(p, id, now); xuLy(p, id, h, now); return { doi: true, ra: xem(p, id, now) }; }, matGhe);
+  if (h.t === "cua" || h.t === "khoa" || (h.t === "cuon-chieu" && x.cua === "moi")) { vuaMo = null; await (x.cua === "moi" && !x.dong ? layKho().ghiMang(SO_MO, ma) : layKho().boMang(SO_MO, [ma])); }
   return tra({ xem: x, goc: goc() });
 }
+
+/** Sổ các chiếu mở cửa cho mọi người, để chung chỗ với sổ theo mạng. Nhiều người cùng ngồi ở Nhà thì vài giây mới đọc sổ một lần. */
+const SO_MO = "mo-cua";
+let vuaMo: { luc: number; s: Promise<string[]> } | null = null;
+function docMo(): Promise<string[]> {
+  const now = Date.now();
+  if (vuaMo && now - vuaMo.luc < 3_000) return vuaMo.s;
+  const s = layKho().docMang(SO_MO, 16); s.catch(() => { vuaMo = null; });
+  vuaMo = { luc: now, s }; return s;
+}
+/** Các chiếu người này vào được: đang có ghế, cùng Wi-Fi, hoặc chủ mở cửa. Ghế cũ gửi kèm trong `x-ghe-cu`, có khoá mới tính, nên không ai dò mã qua đây được. */
 export async function apiGanDay(r: Request) {
-  const kho = layKho(), now = Date.now();
-  const ds = await Promise.all((await kho.docMang(dauMang(r.headers))).map((ma) => kho.doc(ma)));
-  return tra(ds.flatMap((s) => {
-    if (!s) return [];
-    const p = JSON.parse(s) as Phong, con = conChoi(p).filter((n) => !vang(n, now));
-    if (p.dong || p.khoa || hetCho(p, now) || !con.some((n) => !n.may)) return [];
-    return [{ ma: p.ma, ten: p.ten, mat: con.slice(0, 4).map((n) => n.mat), so: con.length }];
-  }).slice(0, 2));
+  const kho = layKho(), now = Date.now(), ghe = new Map<string, { id: string; khoa: string }>();
+  for (const s of (r.headers.get("x-ghe-cu") ?? "").split(",").slice(0, 6)) { const [ma, id, khoa] = s.split("."); if (/^\d{4}$/.test(ma) && id && khoa) ghe.set(ma, { id, khoa }); }
+  const [gan, mo] = await Promise.all([kho.docMang(dauMang(r.headers), 12), docMo()]), ds = [...new Set([...ghe.keys(), ...gan, ...mo])], bo: string[] = [];
+  const the = (await kho.docNhieu(ds)).flatMap((s, i) => {
+    const ma = ds[i], p = s ? (JSON.parse(s) as Phong) : null;
+    // Chiếu trong sổ mở cửa mà đã cuốn, hết hạn hay đóng cửa lại thì gạch luôn.
+    if (mo.includes(ma) && (!p || p.dong || !p.mo)) bo.push(ma);
+    return (p && theChieu(p, now, { gan: gan.includes(ma), ghe: ghe.get(ma) })) ?? [];
+  });
+  if (bo.length) { vuaMo = null; await kho.boMang(SO_MO, bo); }
+  const hang = (c: (typeof the)[number]) => (c.toi ? 0 : c.day ? 8 : 2) + (c.gan ? 0 : 2) + (c.choi ? 1 : 0);
+  return tra(the.sort((a, b) => hang(a) - hang(b)).slice(0, 12));
 }
 
 /* ---------- Lì xì ---------- */

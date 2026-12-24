@@ -1,6 +1,6 @@
 "use client";
 import { taoPhong, nhip, xem, xuLy, type XemPhong } from "@/game/phong";
-import type { Hanh, HoSo, Phong, Tro } from "@/game/kieu";
+import type { ChieuMo, Hanh, HoSo, Phong, Tro } from "@/game/kieu";
 
 export type TrangThai = { x: XemPhong | null; goc: string | null; /** Lỗi không cứu được: phòng mất, bị mời ra. */ hong: string | null; matMang: boolean };
 export interface Kenh { nghe(cb: (t: TrangThai) => void): () => void; gui(h: Hanh): Promise<void> }
@@ -10,9 +10,18 @@ export const doc = <T,>(k: string): T | null => { try { return JSON.parse(localS
 export const ghi = (k: string, v: unknown) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* chế độ ẩn danh */ } };
 export const docHoSoMay = () => doc<HoSo>("tc:ho-so");
 export const ghiHoSoMay = (h: HoSo) => ghi("tc:ho-so", h);
-type GheMay = { id: string; khoa: string };
+type GheMay = { id: string; khoa: string; /** Ngồi vào lúc nào. */ luc?: number };
 export const docGhe = (ma: string) => doc<GheMay>(`tc:ghe:${ma}`);
 export const boGhe = (ma: string) => ghi(`tc:ghe:${ma}`, null);
+const giuGhe = (ma: string, d: GheMay) => ghi(`tc:ghe:${ma}`, { id: d.id, khoa: d.khoa, luc: Date.now() });
+/** Các ghế máy này còn giữ, mới nhất trước, để hỏi máy chủ chiếu nào còn về lại được. Ghế quá hai ngày thì bỏ. */
+function gheCu(): string {
+  try {
+    const ds = Object.keys(localStorage).filter((k) => /^tc:ghe:\d{4}$/.test(k)).map((k) => ({ ma: k.slice(7), g: doc<GheMay>(k)! })).filter((x) => x.g);
+    ds.forEach(({ ma, g }) => { if (g.luc && Date.now() - g.luc > 48 * 3600_000) boGhe(ma); });
+    return ds.sort((a, b) => (b.g.luc ?? 0) - (a.g.luc ?? 0)).slice(0, 6).map(({ ma, g }) => `${ma}.${g.id}.${g.khoa}`).join(",");
+  } catch { return ""; }
+}
 
 export class LoiMang extends Error { constructor(chu: string, public status = 0, public ma?: string) { super(chu); } }
 export async function goi<T>(url: string, o: RequestInit = {}): Promise<T> {
@@ -26,14 +35,13 @@ export const guiJson = (d: unknown, them: Record<string, string> = {}): RequestI
 
 export async function taoOnline(hoSo: HoSo, tro: Tro): Promise<string> {
   const d = await goi<{ ma: string } & GheMay>("/api/phong", guiJson({ hoSo, tro }));
-  ghi(`tc:ghe:${d.ma}`, { id: d.id, khoa: d.khoa }); return d.ma;
+  giuGhe(d.ma, d); return d.ma;
 }
 export async function vaoOnline(ma: string, hoSo: HoSo) {
   const d = await goi<GheMay>(`/api/phong/${ma}/vao`, guiJson({ hoSo }));
-  ghi(`tc:ghe:${ma}`, { id: d.id, khoa: d.khoa });
+  giuGhe(ma, d);
 }
-export type GanDay = { ma: string; ten: string; mat: HoSo["mat"][]; so: number };
-export const ganDay = () => goi<GanDay[]>("/api/gan-day");
+export const ganDay = () => goi<ChieuMo[]>("/api/gan-day", { headers: { "x-ghe-cu": gheCu() } });
 
 /** Phòng online: hỏi máy chủ khoảng mỗi giây, ngừng khi tắt màn hình. */
 export class KenhMang implements Kenh {
@@ -41,10 +49,10 @@ export class KenhMang implements Kenh {
   private cb = new Set<(t: TrangThai) => void>();
   private hen?: ReturnType<typeof setTimeout>;
   private hang: Promise<unknown> = Promise.resolve();
-  private lo = 0; private dang = false;
+  private lo = 0; private dang = false; /** Lần cuối có người thả cảm xúc, và số của hình đó. */ private vui = 0; private soCam = 0;
   constructor(private ma: string, private g: GheMay) {}
   private dat(m: Partial<TrangThai>) { this.t = { ...this.t, ...m }; this.cb.forEach((f) => f(this.t)); }
-  private nhan(d: { xem?: XemPhong; goc?: string | null }) { this.lo = 0; const x = d.xem; if (x && x.v >= (this.t.x?.v ?? 0)) this.dat({ x, goc: d.goc ?? null, matMang: false }); else if (this.t.matMang) this.dat({ matMang: false }); }
+  private nhan(d: { xem?: XemPhong; goc?: string | null }) { this.lo = 0; const x = d.xem; const cam = x?.cam[x.cam.length - 1]?.id ?? 0; if (cam > this.soCam) { this.soCam = cam; this.vui = Date.now(); } if (x && x.v >= (this.t.x?.v ?? 0)) this.dat({ x, goc: d.goc ?? null, matMang: false }); else if (this.t.matMang) this.dat({ matMang: false }); }
   private dau = () => ({ "x-ghe": `${this.g.id}.${this.g.khoa}` });
   private hoi = async () => {
     clearTimeout(this.hen);
@@ -59,6 +67,8 @@ export class KenhMang implements Kenh {
   /** Chờ người khác thì hỏi nhanh. Tới lượt mình, đang xem kết quả hay ở phòng chờ thì hỏi thưa cho đỡ tốn. */
   private nhipHoi(): number {
     const b = this.t.x?.ban;
+    // Đang thả qua thả lại thì hỏi nhanh một lúc cho kịp đối đáp.
+    if (Date.now() - this.vui < 10_000) return 900;
     if (!b) return 1_700;
     if (b.giaiDoan === "het" || b.giaiDoan === "mo") return 1_500;
     if (b.tro === "tien-len" || b.tro === "cat-te") return b.luot === this.g.id ? 2_500 : 900;
@@ -71,7 +81,10 @@ export class KenhMang implements Kenh {
   }
   gui(hanh: Hanh) {
     if (this.t.x?.dong) return Promise.resolve();
-    const viec = this.hang.then(async () => { this.nhan(await goi(`/api/phong/${this.ma}`, guiJson({ hanh }, this.dau()))); });
+    const mot = async () => { this.nhan(await goi(`/api/phong/${this.ma}`, guiJson({ hanh }, this.dau()))); };
+    // Cảm xúc đi đường riêng, để nước bài bấm ngay sau đó khỏi phải xếp hàng chờ nó.
+    if (hanh.t === "cam") return mot();
+    const viec = this.hang.then(mot);
     this.hang = viec.catch(() => {});
     return viec;
   }
