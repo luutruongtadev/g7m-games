@@ -54,7 +54,8 @@ Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp đư�
 **Lì xì (tiền thật, qua MoMo).** Đặt tổng tiền và số bao, chọn chia đều hoặc hên xui. Cả nhà quét chung một mã QR, mỗi người mở một bao, thấy số tiền kèm mã nhận tiền của mình để người lì xì quét và chuyển. App không giữ và không tự chuyển tiền.
 
 - Người nhận mở bao trước, rồi đưa chỗ nhận tiền: ảnh mã MoMo (trong MoMo bấm Nhận tiền, Tải xuống), hoặc ngân hàng và số tài khoản. App gắn sẵn số tiền vào mã, kèm nút dùng mã gốc nếu app ngân hàng không chịu.
-- MoMo không nhận mã tự ghép từ số điện thoại. Người nhận chỉ đưa số thì người lì xì có nút **Mở MoMo**, số đã chép sẵn để dán.
+- Người nhận chỉ gõ số MoMo cũng được: app ghép mã theo số đó, kèm nút **Mở MoMo** chép sẵn số để dán. Ảnh mã gốc chắc ăn hơn, vì có mã tham chiếu riêng của MoMo.
+- Khi thử thì dùng hai tài khoản MoMo khác nhau, đừng tự chuyển cho chính mình.
 - Người nhận bấm "Tôi nhận được tiền rồi" thì người lì xì thấy ngay. App không đọc được giao dịch MoMo, nên đây là lời báo của người nhận.
 - Chỗ nhận tiền chỉ người lì xì và chính chủ thấy. Dữ liệu tự xoá sau 7 ngày kể từ lần thay đổi cuối.
 - Mỗi chỗ nhận tiền được một bao. Mỗi bao ít nhất 2.000đ, chẵn nghìn, tối đa 50 bao và 50 triệu một đợt.

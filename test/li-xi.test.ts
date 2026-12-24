@@ -71,8 +71,7 @@ test("mở bao trước, đưa chỗ nhận tiền sau", () => {
   const d = dot(), a = moBao(d, { t: "mo", ten: "Tí", mat: "ti", khoa: maNgau(24) }, 1).nguoi, b = moBao(d, { t: "mo", ten: "Na", mat: "na", khoa: maNgau(24) }, 1).nguoi;
   const cua = (id: string) => ({ t: "nhan", id }) as const, xem = (id: string) => xemDot(d, { t: "chu" }).nguoi.find((n) => n.id === id)!;
   assert.equal(xem(a.id).so, 20_000); assert.equal(xem(a.id).noi, undefined); assert.equal(xem(a.id).qr, undefined);
-  // Số MoMo không ghép thành mã được: app MoMo không nhận. Chỉ đưa số để tự gõ.
-  xuLyLiXi(d, cua(a.id), { t: "doi-nhan", nhan: { kieu: "sdt", sdt: "0901234567" } }, 2); assert.equal(xem(a.id).qr, undefined); assert.equal(xem(a.id).soNhan, "0901234567");
+  xuLyLiXi(d, cua(a.id), { t: "doi-nhan", nhan: { kieu: "sdt", sdt: "0901234567" } }, 2); assert.equal(xem(a.id).momo, "0901234567"); assert.ok(xem(a.id).ghep && laVietQR(xem(a.id).qr!));
   xuLyLiXi(d, cua(a.id), { t: "doi-nhan", nhan: { kieu: "qr", qr: MOMO_MOI } }, 3); assert.equal(xem(a.id).noi, "Mã MoMo"); assert.ok(laVietQR(xem(a.id).qr!));
   assert.throws(() => xuLyLiXi(d, cua(b.id), { t: "doi-nhan", nhan: { kieu: "qr", qr: MOMO_MOI } }, 4), /có người dùng/);
   xuLyLiXi(d, cua(b.id), { t: "doi-nhan", nhan: { kieu: "nh", bin: "970436", stk: "0011 0012 34567" } }, 5); assert.equal(xem(b.id).noi, "Vietcombank"); assert.equal(xem(b.id).soNhan, "0011001234567"); assert.ok(xem(b.id).qr!.includes("540520000"));
@@ -86,6 +85,16 @@ test("người nhận báo tiền tới, người lì xì thấy ngay", () => {
   xuLyLiXi(d, { t: "nhan", id: a.id }, { t: "da-toi" }, 5); assert.ok(xem(a.id).daToi); assert.ok(!xem(b.id).daToi, "không báo giùm người khác");
   assert.throws(() => xuLyLiXi(d, chu, { t: "chuyen", ai: a.id, roi: false }, 6), /báo nhận/);
   xuLyLiXi(d, { t: "nhan", id: b.id }, { t: "da-toi" }, 7); assert.ok(xem(b.id).chuyen, "quên đánh dấu thì đánh dấu giùm"); assert.equal(xemDot(d, chu).daChuyen, 40_000);
+});
+
+test("mã MoMo thật: tài khoản là số điện thoại, giữ nguyên mã tham chiếu", () => {
+  // Cùng cấu trúc với mã tải từ MoMo tháng 12/2026, số và mã tham chiếu là giả.
+  const than = "00020101021138540010A00000072701240006971025011009012345670208QRIBFTTA53037045802VN62450515MOMOW2W123456780622MN-0ab-0abCDefGHijKLmn6304", that = than + crc(than);
+  assert.ok(laVietQR(that)); const g = ganTien(that, 15_000, "Lì xì Cậu Út");
+  assert.ok(laVietQR(g)); assert.ok(g.includes("5405150005802VN62610515MOMOW2W123456780622MN-0ab-0abCDefGHijKLmn0812Li xi Cau Ut6304")); assert.equal(taiKhoan(g), "971025:0901234567");
+  const d = dot(), n = moBao(d, { t: "mo", ten: "Tí", mat: "ti", khoa: maNgau(24), nhan: { kieu: "qr", qr: that } }, 1).nguoi, x = xemDot(d, { t: "nhan", id: n.id }).toi!;
+  assert.equal(x.momo, "0901234567"); assert.equal(x.noi, "Mã MoMo"); assert.ok(!x.ghep); assert.equal(x.goc, that);
+  assert.throws(() => mo(d, "Tí 2", "0901234567"), /có bao rồi/, "đưa ảnh rồi đưa số thì vẫn là một người");
 });
 
 test("mã riêng của MoMo dùng nguyên bản", () => {

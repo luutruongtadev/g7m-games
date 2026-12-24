@@ -2,7 +2,7 @@ import { maNgau, ngau, xao } from "./chung";
 import { sai, type MauBao } from "./kieu";
 import type { Mat } from "@/art/nguoi";
 import { tenNganHang } from "./ngan-hang";
-import { docSdt, ganTien, laMaMomo, laVietQR, qrTaiKhoan, taiKhoan } from "./vietqr";
+import { BIN_MOMO, docSdt, ganTien, laMaMomo, laVietQR, qrTaiKhoan, taiKhoan } from "./vietqr";
 
 /* Lì xì tiền thật: người lì xì gói sẵn các bao, cả nhà quét chung một mã, mỗi người mở một bao
    và đưa mã nhận tiền của mình cho người lì xì chuyển. App không giữ và không chuyển tiền. */
@@ -65,7 +65,7 @@ function docNhan(x: unknown): Nhan {
 }
 export function docStk(x: unknown): string | null { const s = String(x ?? "").replace(/[\s.\-]/g, "").toUpperCase(); return /^[0-9A-Z]{5,19}$/.test(s) ? s : null; }
 /** Cùng một nơi nhận tiền thì chỉ được một bao. */
-const noiNhan = (n: Nhan) => (n.kieu === "sdt" ? `sdt:${n.sdt}` : n.kieu === "nh" ? `${n.bin}:${n.stk}` : laVietQR(n.qr) ? taiKhoan(n.qr) : n.qr);
+const noiNhan = (n: Nhan) => (n.kieu === "sdt" ? `${BIN_MOMO}:${n.sdt}` : n.kieu === "nh" ? `${n.bin}:${n.stk}` : laVietQR(n.qr) ? taiKhoan(n.qr) : n.qr);
 function trung(d: DotLiXi, n: Nhan, tru?: string) {
   const k = noiNhan(n);
   return d.nguoi.find((x) => x.id !== tru && x.nhan && noiNhan(x.nhan) === k);
@@ -73,8 +73,8 @@ function trung(d: DotLiXi, n: Nhan, tru?: string) {
 /** Tên ngắn của chỗ nhận tiền, để người lì xì nhận ra. */
 function tenNoi(n: Nhan): string {
   if (n.kieu === "sdt") return `MoMo ${n.sdt.replace(/(\d{4})(\d{3})(\d+)/, "$1 $2 $3")}`;
-  const [bin, stk] = n.kieu === "nh" ? [n.bin, n.stk] : laVietQR(n.qr) ? taiKhoan(n.qr).split(":") : ["971025", ""];
-  return bin === "971025" || stk.startsWith("99MM") ? "Mã MoMo" : tenNganHang(bin) ?? "Mã ngân hàng";
+  const [bin, stk] = n.kieu === "nh" ? [n.bin, n.stk] : laVietQR(n.qr) ? taiKhoan(n.qr).split(":") : [BIN_MOMO, ""];
+  return bin === BIN_MOMO || stk.startsWith("99MM") ? "Mã MoMo" : tenNganHang(bin) ?? "Mã ngân hàng";
 }
 
 /** Mở một bao. Gửi lại cùng `khoa` (mạng chập chờn) thì trả đúng bao đã mở, không tốn bao mới. */
@@ -123,7 +123,7 @@ export function xuLyLiXi(d: DotLiXi, vai: Vai, h: Exclude<HanhLiXi, { t: "mo" }>
 }
 
 /** `qr`: mã đã gắn số tiền. `goc`: mã y nguyên người nhận đưa, dùng khi app không chịu mã đã gắn. Bằng nhau nghĩa là không gắn được. */
-export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; daToi: boolean; noi?: string; soNhan?: string; qr?: string; goc?: string };
+export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; daToi: boolean; noi?: string; soNhan?: string; /** Số MoMo, để mở app chuyển thẳng. */ momo?: string; /** Mã app tự ghép từ số điện thoại. */ ghep?: boolean; qr?: string; goc?: string };
 export type XemDot = {
   v: number; ma: string; ten: string; mat: Mat; mau: MauBao; loi: string; so: number; con: number; hen: boolean; dong: boolean;
   vai: Vai["t"]; toi: XemNguoi | null; nguoi: XemNguoi[]; tong: number | null; daChuyen: number | null;
@@ -134,9 +134,9 @@ export function xemDot(d: DotLiXi, vai: Vai): XemDot {
   const kin = (n: NguoiNhan): XemNguoi => {
     const x = { id: n.id, ten: n.ten, mat: n.mat, so: n.so, chuyen: !!n.chuyen, daToi: !!n.toi }, h = n.nhan;
     if (!h) return x;
-    if (h.kieu === "sdt") return { ...x, noi: tenNoi(h), soNhan: h.sdt };
-    const goc = h.kieu === "nh" ? qrTaiKhoan(h.bin, h.stk) : h.qr;
-    return { ...x, noi: tenNoi(h), soNhan: h.kieu === "nh" ? h.stk : undefined, goc, qr: laVietQR(goc) ? ganTien(goc, n.so, `Li xi ${d.ten}`) : goc };
+    const goc = h.kieu === "sdt" ? qrTaiKhoan(BIN_MOMO, h.sdt) : h.kieu === "nh" ? qrTaiKhoan(h.bin, h.stk) : h.qr;
+    const [bin, stk] = laVietQR(goc) ? taiKhoan(goc).split(":") : ["", ""], momo = (bin === BIN_MOMO && docSdt(stk)) || undefined;
+    return { ...x, noi: tenNoi(h), soNhan: h.kieu === "nh" ? h.stk : momo, momo, ghep: h.kieu === "sdt", goc, qr: laVietQR(goc) ? ganTien(goc, n.so, `Li xi ${d.ten}`) : goc };
   };
   const toi = vai.t === "nhan" ? d.nguoi.find((n) => n.id === vai.id) : undefined;
   return {
