@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import { BongMai, HatDua } from "@/art/do";
 import { MatNguoi } from "@/art/nguoi";
+import { datTieng, useTieng } from "@/client/am-thanh";
 import { usePhong } from "@/client/phong-ctx";
-import { cauHo, doc, docSo } from "@/client/tho";
+import { cauHo, doc, docSo, moGiong } from "@/client/tho";
 import { hangCho, hangDu, NGHI_KEU } from "@/game/lo-to";
 import type { XemLT } from "@/game/phong";
 import { ManHinh, Nut, SoHat, Thanh, VanMoi } from "@/ui/bits";
@@ -16,7 +17,7 @@ export function LoTo({ b }: { b: XemLT }) {
   const { x, toi, ai, ten, gui, dangGui, laChu } = usePhong();
   const [dat, setDat] = useState<number[]>(() => { try { return JSON.parse(sessionStorage.getItem(kho(x.ma, b.van)) ?? "[]"); } catch { return []; } });
   const laKeu = b.keu === toi.id || laChu;
-  const [doTo, setDoTo] = useState(b.keu === toi.id);
+  const tieng = useTieng(), [muonDoc, setMuonDoc] = useState(b.keu === toi.id), doTo = muonDoc && tieng;
   const [sai, setSai] = useState<number | null>(null);
   const daCho = useRef(false);
   useEffect(() => { try { sessionStorage.setItem(kho(x.ma, b.van), JSON.stringify(dat)); } catch { /* bỏ qua */ } }, [dat, x.ma, b.van]);
@@ -28,6 +29,7 @@ export function LoTo({ b }: { b: XemLT }) {
   const ve = b.ve, du = ve && hangDu(ve, dat), cho = ve ? hangCho(ve, dat) : [];
   const coCho = cho.length > 0;
   useEffect(() => { if (coCho && b.giaiDoan === "keu" && !daCho.current) { daCho.current = true; void gui({ t: "lt-cho" }); } }, [coCho, b.giaiDoan, gui]);
+  const keu = () => { if (doTo) moGiong(); void gui({ t: "lt-keu" }); };
   const bam = (n: number) => {
     if (b.giaiDoan === "ve") return;
     if (!b.daKeu.includes(n)) { setSai(n); return; }
@@ -45,7 +47,7 @@ export function LoTo({ b }: { b: XemLT }) {
         <div>
           <p className="lt-ho" aria-live="polite">{vua ? <>{cauHo(vua, b.van)}… ra con <b>{docSo(vua)}!</b></> : dangVe ? "Coi vé đã vừa ý chưa, chưa thì đổi. Mỗi vé một phần hũ." : "Lắc túi, lắc túi…"}</p>
           <div className="lt-truoc"><MatNguoi ai={ai(b.keu).mat} /><span>{ten(b.keu)} kêu</span>{b.daKeu.slice(-4, -1).reverse().map((n) => <i key={n}>{n}</i>)}
-            <button type="button" className="doc-to" aria-pressed={doTo} aria-label="Đọc số thành tiếng" onClick={() => { setDoTo(!doTo); if (!doTo && vua) doc(docSo(vua)); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500H8L13 5V19L8 14.500H4Z" fill="currentColor" stroke="currentColor" strokeWidth="1.600" strokeLinejoin="round" />{doTo ? <path d="M16.500 9C18 10.500 18 13.500 16.500 15M19 6.500C22 9.500 22 14.500 19 17.500" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" /> : <path d="M17 9.500L22 14.500M22 9.500L17 14.500" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" />}</svg></button></div>
+            <button type="button" className="doc-to" aria-pressed={doTo} aria-label="Đọc số thành tiếng" onClick={() => { setMuonDoc(!doTo); if (doTo) return; moGiong(); if (!tieng) datTieng(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500H8L13 5V19L8 14.500H4Z" fill="currentColor" stroke="currentColor" strokeWidth="1.600" strokeLinejoin="round" />{doTo ? <path d="M16.500 9C18 10.500 18 13.500 16.500 15M19 6.500C22 9.500 22 14.500 19 17.500" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" /> : <path d="M17 9.500L22 14.500M22 9.500L17 14.500" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" />}</svg></button></div>
         </div>
       </div>
       {ve ? (
@@ -62,11 +64,11 @@ export function LoTo({ b }: { b: XemLT }) {
       <footer className="lt-chan">
         {dangVe ? <>
           <p>Hũ <SoHat so={x.cuoc * b.ghe.length} /></p>
-          <div className="hai-nut"><Nut kieu="phu" disabled={!ve || dangGui} onClick={() => gui({ t: "lt-doi-ve" })}>Đổi vé</Nut>{laKeu ? <Nut disabled={dangGui} onClick={() => gui({ t: "lt-keu" })}>Kêu số</Nut> : <Nut disabled>Chờ kêu</Nut>}</div>
+          <div className="hai-nut"><Nut kieu="phu" disabled={!ve || dangGui} onClick={() => gui({ t: "lt-doi-ve" })}>Đổi vé</Nut>{laKeu ? <Nut disabled={dangGui} onClick={keu}>Kêu số</Nut> : <Nut disabled>Chờ kêu</Nut>}</div>
         </> : <>
           <p aria-live="polite">{sai && !b.daKeu.includes(sai) ? `Con ${sai} chưa kêu mà!` : du ? "Đủ hàng rồi, kinh lẹ lên!" : cho.length ? `Đang chờ con ${cho.slice(0, 3).join(", ")}` : <>Hũ <SoHat so={b.hu} /></>}</p>
           {laKeu
-            ? <div className="hai-nut"><Nut kieu={du ? "phu" : "chinh"} disabled={b.giaiDoan !== "keu" || dangGui || nghi} onClick={() => gui({ t: "lt-keu" })}>{b.con ? "Kêu số" : "Hết số, chia hũ"}</Nut>{kinh}</div>
+            ? <div className="hai-nut"><Nut kieu={du ? "phu" : "chinh"} disabled={b.giaiDoan !== "keu" || dangGui || nghi} onClick={keu}>{b.con ? "Kêu số" : "Hết số, chia hũ"}</Nut>{kinh}</div>
             : kinh}
         </>}
       </footer>

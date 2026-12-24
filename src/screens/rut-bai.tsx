@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { layBan } from "@/art/bai-cong";
 import { LaBai } from "@/art/do";
-import { cach, coGiay, hetCoGiay, keu, useGiuTieng, xoet } from "@/client/am-thanh";
+import { cach, coGiay, hetCoGiay, keu, xoet } from "@/client/am-thanh";
 import { anhLung, anhMat, rongAnh } from "@/client/anh-la";
 import { diem } from "@/game/xi-dach";
 import { DongHo } from "@/ui/bits";
@@ -23,7 +23,7 @@ export function RutBai(p: P) {
   const [buoc, setBuoc] = useState<"nam" | "bay" | "toi">("nam");
   const o = useRef<HTMLDivElement>(null), noc = useRef<HTMLDivElement>(null), tren = useRef<HTMLDivElement>(null);
   const keo = useRef<{ x: number; y: number; sx: number; sy: number; luc: number; toc: number; rung: boolean } | null>(null);
-  useGiuTieng();
+  useEffect(() => hetCoGiay, []);
   // Dựng sẵn hình lưng bài với lá che trong lúc còn ngắm bộ bài, tới lúc nặn là có liền.
   const che = tay[tay.length - 1];
   useEffect(() => { if (!o.current || !layBan()) return; const r = rongAnh(o.current.clientWidth); anhLung(r).catch(() => {}); anhMat(che, true, r).catch(() => {}); }, [che]);

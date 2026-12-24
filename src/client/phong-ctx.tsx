@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Hanh, HinhCam } from "@/game/kieu";
 import type { NguoiXem, XemPhong } from "@/game/phong";
-import { camXuc, keu } from "./am-thanh";
+import { camXuc, keu, useGiuTieng } from "./am-thanh";
 import type { Kenh, TrangThai } from "./kenh";
 
 export type Nhin = "ban" | "hai" | "so";
@@ -31,6 +31,7 @@ export function PhongProvider({ kenh, cucBo, roi, children, cho, hong }: { kenh:
   const nhacNho = useCallback((chu: string) => setNhac(chu), []);
   useEffect(() => { if (!nhac) return; const h = setTimeout(() => setNhac(null), 2_600); return () => clearTimeout(h); }, [nhac]);
   const x = t.x;
+  useGiuTieng();
   useEffect(() => {
     if (!x) return;
     const moi = x.tin[x.tin.length - 1];

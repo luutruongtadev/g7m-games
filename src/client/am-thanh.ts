@@ -4,7 +4,7 @@ import type { HinhCam } from "@/game/kieu";
 import { doc, ghi } from "./kenh";
 
 /* Tiếng động tự tổng hợp bằng Web Audio, không tải file nào. Phần trên là từng thứ tiếng, vẽ thẳng vô một mốc giờ `t`
-   nên kết xuất ra file để kiểm tra cũng được. Phần dưới lo chuyện máy: mở tiếng sau cú chạm đầu, tắt khi rời màn hình. */
+   nên kết xuất ra file để kiểm tra cũng được. Phần dưới lo chuyện máy: mở khoá bằng cú chạm, qua nút im lặng của iPhone, tắt khi rời màn hình. */
 
 type C = BaseAudioContext;
 const kho = new WeakMap<C, Map<string, AudioBuffer>>();
@@ -51,6 +51,8 @@ const dayDan = (c: C, tan: number) => {
     const giam = 0.9965 - Math.min(0.004, 0.9 / N * 0.2);
     for (let i = N; i < d.length; i++) d[i] = giam * (0.52 * d[i - N] + 0.48 * d[i - N + 1]);
     for (let i = d.length - 6_000; i < d.length; i++) d[i] *= (d.length - i) / 6_000;
+    // Nhúm nhiễu mỗi lần một khác, cân lại cho dây nào gảy lên cũng to bằng nhau.
+    const m = Math.min(d.length, 8_000); let to = 0; for (let i = 0; i < m; i++) to += d[i] * d[i]; to = 0.16 / Math.sqrt(to / m); for (let i = 0; i < d.length; i++) d[i] *= to;
   });
 };
 function gay(c: C, ra: AudioNode, t: number, tan: number, to: number, rung = 0) {
@@ -62,7 +64,7 @@ function gay(c: C, ra: AudioNode, t: number, tan: number, to: number, rung = 0) 
 
 /** Lá bài đáp xuống chiếu. */
 export function cach(c: C, ra: AudioNode, t: number, manh = 1) {
-  go(c, ra, t, { tu: 230, den: 105, tut: 0.04, to: 0.34 * manh, tat: 0.07 }); hoi(c, ra, t, { loc: "highpass", tu: 2_100, to: 0.3 * manh, len: 0.001, tat: 0.035 });
+  go(c, ra, t, { tu: 230, den: 105, tut: 0.04, to: 0.34 * manh, tat: 0.07 }); go(c, ra, t, { tu: 700, den: 310, tut: 0.025, to: 0.3 * manh, tat: 0.05, dang: "triangle" }); hoi(c, ra, t, { loc: "highpass", tu: 1_800, to: 0.46 * manh, len: 0.001, tat: 0.04 });
 }
 /** Lá bài tuột khỏi bộ bài rồi về tới tay. */
 export function xoet(c: C, ra: AudioNode, t: number, manh = 1) {
@@ -80,7 +82,8 @@ export function lat(c: C, ra: AudioNode, t: number) {
 export function tim(c: C, ra: AudioNode, t: number, manh = 1) {
   for (const [tre, k] of [[0, 1], [0.17, 0.62]]) {
     go(c, ra, t + tre, { tu: 175 - 25 * (1 - k), den: 48, tut: 0.09, to: 0.85 * k * manh, tat: 0.2 });
-    go(c, ra, t + tre, { tu: 260, den: 90, tut: 0.05, to: 0.22 * k * manh, tat: 0.08, dang: "triangle" });
+    go(c, ra, t + tre, { tu: 470, den: 190, tut: 0.05, to: 0.55 * k * manh, tat: 0.1, dang: "triangle" });
+    hoi(c, ra, t + tre, { loc: "lowpass", tu: 760, den: 260, to: 0.7 * k * manh, len: 0.004, tat: 0.08 });
   }
 }
 /** Quắc: con vịt kêu hai tiếng, tiếng sau dài và xệ xuống. */
@@ -96,7 +99,7 @@ export function vit(c: C, ra: AudioNode, t: number, to = 1) {
   }
 }
 /** Chữ đóng xuống bàn. */
-export function dap(c: C, ra: AudioNode, t: number, manh = 1) { go(c, ra, t, { tu: 190, den: 50, tut: 0.1, to: 0.9 * manh, tat: 0.24 }); hoi(c, ra, t, { loc: "lowpass", tu: 1_300, den: 300, to: 0.6 * manh, len: 0.002, tat: 0.09 }); }
+export function dap(c: C, ra: AudioNode, t: number, manh = 1) { go(c, ra, t, { tu: 190, den: 50, tut: 0.1, to: 0.78 * manh, tat: 0.24 }); go(c, ra, t, { tu: 560, den: 190, tut: 0.04, to: 0.6 * manh, tat: 0.1, dang: "triangle" }); hoi(c, ra, t, { loc: "lowpass", tu: 2_400, den: 400, to: 0.85 * manh, len: 0.002, tat: 0.1 }); }
 const NGU_CUNG = [392, 440, 523.25, 587.33, 659.26, 783.99, 880, 1046.5, 1174.7, 1318.5];
 /** Đàn tranh. 0: một tiếng. 1: ba tiếng đi lên. 2: vuốt một dải rồi gảy mạnh hai dây. */
 export function dan(c: C, ra: AudioNode, t: number, bac: 0 | 1 | 2) {
@@ -151,7 +154,7 @@ function lech(c: C, ra: AudioNode, t: number, manh = 1) { hoi(c, ra, t, { loc: "
 /** Đường ra loa: ghì đỉnh lại cho khỏi bể tiếng, thêm chút vang của căn phòng. */
 export function duongRa(c: C): GainNode {
   const vao = c.createGain(), ghi_ = c.createDynamicsCompressor(), vang = c.createConvolver(), vg = c.createGain();
-  vao.gain.value = 0.85; ghi_.threshold.value = -12; ghi_.knee.value = 8; ghi_.ratio.value = 7; ghi_.attack.value = 0.002; ghi_.release.value = 0.14;
+  vao.gain.value = 1.15; ghi_.threshold.value = -13; ghi_.knee.value = 8; ghi_.ratio.value = 10; ghi_.attack.value = 0.002; ghi_.release.value = 0.14;
   const ir = c.createBuffer(2, Math.ceil(c.sampleRate * 0.55), c.sampleRate);
   for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < d.length; i++) { l += ((Math.random() * 2 - 1) - l) * 0.42; d[i] = l * (1 - i / d.length) ** 3.2; } }
   vang.buffer = ir; vg.gain.value = 0.2; vao.connect(ghi_); vao.connect(vang); vang.connect(vg); vg.connect(ghi_); ghi_.connect(c.destination);
@@ -160,37 +163,69 @@ export function duongRa(c: C): GainNode {
 
 /* ---------- Máy ---------- */
 const KHOA = "tc:tieng";
-let ctx: AudioContext | null = null, ra: GainNode | null = null, bat = true, daDoc = false, giu = 0, ngu: ReturnType<typeof setTimeout> | undefined;
+/** Máy đang ngủ thì chờ nó dậy tới chừng này mili giây rồi vẫn kêu. Lâu hơn nữa thì tiếng lạc hẳn với hình, bỏ. */
+const CHO_DAY = 900;
+let ctx: AudioContext | null = null, ra: GainNode | null = null, bat = true, daDoc = false, daMo = false, giu = 0, soBo = 0, ngu: ReturnType<typeof setTimeout> | undefined;
+/** Lúc bắt đầu xin chạy mà chưa được (0 là đang chạy), giờ của máy lần cuối nhìn tới và lúc nhìn. */
+let xin = 0, gioMay = -1, lucNhin = 0;
 const nghe = new Set<() => void>();
 const coBat = () => { if (!daDoc && typeof localStorage !== "undefined") { daDoc = true; bat = doc<boolean>(KHOA) !== false; } return bat; };
-/** Không ai giữ mà im lâu thì cho nghỉ, đỡ hao pin. */
-const henNgu = () => { clearTimeout(ngu); ngu = setTimeout(() => { if (!giu) void ctx?.suspend().catch(() => {}); }, 12_000); };
+
+/** iPhone coi tiếng của trang web là tiếng nền, gạt nút im lặng bên hông là tắt theo. Ngồi ở chiếu thì xin được coi như đang phát nhạc,
+    rời chiếu hay tắt tiếng thì trả lại. Máy trước iOS 16.4 không có chỗ xin, nhưng thấy một thẻ audio đang chạy thì cũng cho, nên phát một khúc im lặng. */
+let khucIm: HTMLAudioElement | null = null;
+function quaNutIm(can: boolean) {
+  const s = (navigator as unknown as { audioSession?: { type: string } }).audioSession, kieu = can ? "playback" : "auto";
+  if (s) { try { if (s.type !== kieu) s.type = kieu; } catch { /* bị nhúng trong trang khác thì không đổi được */ } return; }
+  if (!can) return khucIm?.pause();
+  if (!khucIm) {
+    if (!CSS.supports("-webkit-touch-callout", "none")) return;
+    // Nửa giây im lặng: WAV 8 bit, 8 kHz, một kênh.
+    const n = 4_000, d = new DataView(new ArrayBuffer(44 + n)), chu = (o: number, t: string) => [...t].forEach((k, i) => d.setUint8(o + i, k.charCodeAt(0)));
+    chu(0, "RIFF"); d.setUint32(4, 36 + n, true); chu(8, "WAVEfmt "); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8_000, true); d.setUint32(28, 8_000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); chu(36, "data"); d.setUint32(40, n, true); new Uint8Array(d.buffer).fill(128, 44);
+    khucIm = new Audio(`data:audio/wav;base64,${btoa(String.fromCharCode(...new Uint8Array(d.buffer)))}`); khucIm.loop = true; khucIm.setAttribute("playsinline", ""); khucIm.setAttribute("x-webkit-airplay", "deny");
+  }
+  if (khucIm.paused) void khucIm.play().catch(() => {});
+}
+
+/** Ngoài chiếu thì không có tiếng gì, mở khoá xong là cho nghỉ, đỡ hao pin. */
+const henNgu = () => { clearTimeout(ngu); ngu = setTimeout(() => { if (!giu) void ctx?.suspend().catch(() => {}); }, 6_000); };
 let daSan = false;
 /** Dựng sẵn tiếng giấy với mấy dây đàn lúc rảnh tay, để tới lúc mở bài khỏi khựng hình. */
 const dungSan = () => { const c = ctx; if (!c || !giu || daSan) return; daSan = true; setTimeout(() => { giay(c); trang(c); }, 200); NGU_CUNG.forEach((n, i) => setTimeout(() => dayDan(c, n), 400 + i * 70)); };
+/** Sau cuộc gọi hay lúc ở app khác về, iPhone có khi báo đang chạy mà giờ đứng im, hoặc xin hoài không dậy. Chờ hơn một giây mới kết luận vì tai nghe không dây khởi động chậm. */
+const biKet = (c: AudioContext) => {
+  const luc = performance.now(); if (c.state !== "running") return xin > 0 && luc - xin > (daMo ? 2_500 : 6_000);
+  if (c.currentTime !== gioMay) { gioMay = c.currentTime; lucNhin = luc; return false; } return luc - lucNhin > 1_200;
+};
+const day = () => { if (!ctx || ctx.state === "running") return; xin ||= performance.now(); void ctx.resume().catch(() => {}); };
+/** Gọi trong một cú chạm: dựng máy, mở khoá, đánh thức. Máy kẹt thì bỏ, dựng cái khác. */
 function mo() {
   if (!coBat()) return;
   const K = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!K) return;
-  if (!ctx) { try { ctx = new K({ latencyHint: "interactive" }); ra = duongRa(ctx); } catch { ctx = null; return; } }
-  if (ctx.state !== "running") void ctx.resume().catch(() => {});
-  henNgu(); dungSan();
+  if (giu) quaNutIm(true);
+  if (ctx && soBo < 5 && biKet(ctx)) { soBo++; hetCoGiay(); void ctx.close().catch(() => {}); ctx = null; daSan = false; }
+  if (!ctx) {
+    try { const c = new K({ latencyHint: "interactive" }); ra = duongRa(c); ctx = c; xin = 0; gioMay = -1; c.addEventListener("statechange", () => { if (c === ctx && c.state === "running") { daMo = true; xin = 0; gioMay = -1; } }); } catch { ctx = null; return; }
+  }
+  day(); henNgu(); dungSan();
 }
-/** Gắn một lần cho cả app. iPhone chỉ cho mở tiếng lúc nhấc tay, không phải lúc đặt tay xuống. */
+/** Gắn một lần cho cả app. iPhone chỉ cho mở tiếng lúc nhấc tay hay bấm trúng nút; `pointerup` không chắc được tính, kéo rồi nhấc cũng không,
+    nên cú nào cũng thử lại tới khi máy chạy thật. */
 export function moTieng() {
-  const an = () => { if (document.hidden) void ctx?.suspend().catch(() => {}); else if (giu && ctx && bat) void ctx.resume().catch(() => {}); };
-  const ds = ["pointerup", "touchend", "click", "keydown"];
-  // Mở rồi thì mấy cú chạm sau chỉ còn việc đánh thức nếu máy bị cuộc gọi chen vô.
-  const cham = () => { if (!ctx || (ctx.state !== "running" && giu)) mo(); };
+  const an = () => { if (document.hidden) { void ctx?.suspend().catch(() => {}); khucIm?.pause(); } else if (giu && ctx && coBat()) { quaNutIm(true); day(); } };
+  const ds = ["touchend", "click", "keydown"], cham = () => { if (giu || !daMo) mo(); };
   ds.forEach((d) => addEventListener(d, cham, { capture: true, passive: true })); document.addEventListener("visibilitychange", an);
   return () => { ds.forEach((d) => removeEventListener(d, cham, { capture: true })); document.removeEventListener("visibilitychange", an); };
 }
-/** Kêu một tiếng, trả về hàm để ngắt giữa chừng. Máy chưa cho phát thì bỏ luôn, không dồn lại kêu trễ. */
+/** Kêu một tiếng, trả về hàm để ngắt giữa chừng. Máy chưa ai chạm vô lần nào thì bỏ luôn, không dồn lại kêu trễ. */
 export function keu(lam: (c: C, ra: AudioNode, t: number) => void): () => void {
   if (!coBat() || !ctx || !ra || document.hidden) return () => {};
-  const c = ctx, g = c.createGain(), phat = () => { try { lam(c, g, c.currentTime + 0.012); } catch { /* máy không phát được thì chơi im */ } };
+  const c = ctx, g = c.createGain(), luc = performance.now(); let bo = false;
+  const phat = () => { if (bo || performance.now() - luc > CHO_DAY) return; try { lam(c, g, c.currentTime + 0.012); } catch { /* máy không phát được thì chơi im */ } };
   g.connect(ra); henNgu();
-  if (c.state === "running") phat(); else { const luc = performance.now(); void c.resume().then(() => { if (performance.now() - luc < 250) phat(); }).catch(() => {}); }
-  return () => g.gain.setTargetAtTime(0, c.currentTime, 0.06);
+  if (c.state === "running") phat(); else void c.resume().then(phat).catch(() => {});
+  return () => { bo = true; g.gain.setTargetAtTime(0, c.currentTime, 0.06); };
 }
 
 let co: { s: AudioBufferSourceNode; f: BiquadFilterNode; g: GainNode; c: AudioContext } | null = null;
@@ -207,11 +242,14 @@ export function coGiay(toc: number) {
 }
 export function hetCoGiay() { if (!co) return; const { s, g, c } = co; co = null; g.gain.setTargetAtTime(0, c.currentTime, 0.03); try { s.stop(c.currentTime + 0.25); } catch { /* tắt rồi */ } }
 
+/** Bật lên thì gảy thử một tiếng đàn, cho biết máy có ra tiếng không. */
 export function datTieng(b: boolean) {
   bat = b; daDoc = true; ghi(KHOA, b ? null : false); nghe.forEach((f) => f());
-  if (b) mo(); else { hetCoGiay(); void ctx?.suspend().catch(() => {}); }
+  if (b) { mo(); keu((c, r, t) => dan(c, r, t, 0)); } else { hetCoGiay(); quaNutIm(false); void ctx?.suspend().catch(() => {}); }
 }
 const dangKy = (f: () => void) => { nghe.add(f); return () => { nghe.delete(f); }; };
 export const useTieng = () => useSyncExternalStore(dangKy, coBat, () => true);
-/** Màn nào cần tiếng ra ngay (kéo tới đâu kêu tới đó) thì giữ máy thức suốt lúc mở màn đó. */
-export function useGiuTieng() { useEffect(() => { giu++; if (ctx && bat && ctx.state !== "running") void ctx.resume().catch(() => {}); dungSan(); return () => { giu--; hetCoGiay(); henNgu(); }; }, []); }
+/** Đang ngồi ở chiếu nào đó: giữ máy thức suốt, vì cảm xúc hay lá bài kêu lúc nào không biết trước. */
+export function useGiuTieng() {
+  useEffect(() => { giu++; if (ctx && coBat() && !document.hidden) { quaNutIm(true); day(); } dungSan(); return () => { giu--; hetCoGiay(); if (!giu) quaNutIm(false); henNgu(); }; }, []);
+}

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { LaBai, la } from "@/art/do";
-import { keu, useGiuTieng, xoet } from "@/client/am-thanh";
+import { keu, xoet } from "@/client/am-thanh";
 import { usePhong } from "@/client/phong-ctx";
 import type { KetXD } from "@/game/kieu";
 import type { XemXD } from "@/game/phong";
@@ -32,7 +32,6 @@ export function XiDach({ b }: { b: XemXD }) {
   const phai = d < tuoi, rutDuoc = (dangRut || dangCai) && rutTiep && !nan;
   // Ai chưa đặt thì tới lượt người đó đặt, đặt đủ rồi thì tới lượt cái chia.
   const datXong = (id: string) => b.san.includes(id) || ai(id).vang, dangChia = b.giaiDoan === "dat" && b.ghe.every(datXong);
-  useGiuTieng();
   // Vừa chia xong thì nghe bài trượt ra từng lá. Mở lại trang giữa ván thì thôi.
   const daChia = useRef(b.giaiDoan !== "dat");
   useEffect(() => { if (b.giaiDoan === "dat" || daChia.current) return; daChia.current = true; keu((c, r, t) => { for (let i = 0; i < 4; i++) xoet(c, r, t + i * 0.12, 0.5); }); }, [b.giaiDoan]);

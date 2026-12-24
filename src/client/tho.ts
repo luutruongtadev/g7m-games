@@ -19,6 +19,12 @@ const HO: string[][] = [
   ["Mâm trái cây cúng giao thừa, nải chuối để tới vừa chín", "Dưa hấu bổ ra đỏ au, khỏi thử cũng biết là chín"],
 ];
 export const cauHo = (n: number, van: number) => HO[n % 10][(Math.floor(n / 10) + van) % 2];
+let daMoGiong = false;
+/** iPhone chỉ cho đọc sau khi đã đọc một lần ngay trong cú bấm. Số thì phải chờ máy chủ mới có, nên lúc bấm thì đọc trước một khoảng trắng. */
+export function moGiong() {
+  if (daMoGiong) return; daMoGiong = true;
+  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; window.speechSynthesis.speak(u); } catch { /* máy không có giọng đọc */ }
+}
 export function doc(chu: string) {
   try { const s = window.speechSynthesis; if (!s) return; s.cancel(); const u = new SpeechSynthesisUtterance(chu); u.lang = "vi-VN"; u.rate = 0.95; const g = s.getVoices().find((v) => v.lang.toLowerCase().startsWith("vi")); if (g) u.voice = g; s.speak(u); } catch { /* máy không có giọng đọc */ }
 }

@@ -1,11 +1,11 @@
 "use client";
-import { boc, datTieng, keu, useTieng } from "@/client/am-thanh";
+import { datTieng, useTieng } from "@/client/am-thanh";
 
-/** Cái loa: bật tắt tiếng động của app. Bật lên thì kêu thử một tiếng cho biết máy có ra tiếng không. */
+/** Cái loa: bật tắt tiếng động của app. */
 export function NutTieng() {
   const bat = useTieng();
   return (
-    <button type="button" className="nut-tieng" aria-pressed={bat} aria-label="Tiếng động" onClick={() => { datTieng(!bat); if (!bat) setTimeout(() => keu((c, r, t) => boc(c, r, t)), 120); }}>
+    <button type="button" className="nut-tieng" aria-pressed={bat} aria-label="Tiếng động" onClick={() => datTieng(!bat)}>
       <HinhLoa bat={bat} />
     </button>
   );
