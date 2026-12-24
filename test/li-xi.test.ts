@@ -79,6 +79,15 @@ test("mở bao trước, đưa chỗ nhận tiền sau", () => {
   for (const nhan of [{ kieu: "nh", bin: "971025", stk: "0901234567" }, { kieu: "nh", bin: "970436", stk: "12<b>" }, { kieu: "qr", qr: "https://momo.vn.la-dao.com/x" }, {}] as Nhan[]) assert.throws(() => xuLyLiXi(d, cua(b.id), { t: "doi-nhan", nhan }, 6));
 });
 
+test("người nhận báo tiền tới, người lì xì thấy ngay", () => {
+  const d = dot(), a = mo(d, "Tí", "0901234567").nguoi, b = mo(d, "Na", "0907654321").nguoi, chu = { t: "chu" } as const, xem = (id: string) => xemDot(d, chu).nguoi.find((n) => n.id === id)!;
+  xuLyLiXi(d, chu, { t: "chuyen", ai: a.id, roi: true }, 3); assert.ok(xem(a.id).chuyen && !xem(a.id).daToi, "đã chuyển chưa phải đã nhận");
+  assert.throws(() => xuLyLiXi(d, chu, { t: "da-toi" }, 4), /người nhận/); assert.throws(() => xuLyLiXi(d, { t: "khach" }, { t: "da-toi" }, 4));
+  xuLyLiXi(d, { t: "nhan", id: a.id }, { t: "da-toi" }, 5); assert.ok(xem(a.id).daToi); assert.ok(!xem(b.id).daToi, "không báo giùm người khác");
+  assert.throws(() => xuLyLiXi(d, chu, { t: "chuyen", ai: a.id, roi: false }, 6), /báo nhận/);
+  xuLyLiXi(d, { t: "nhan", id: b.id }, { t: "da-toi" }, 7); assert.ok(xem(b.id).chuyen, "quên đánh dấu thì đánh dấu giùm"); assert.equal(xemDot(d, chu).daChuyen, 40_000);
+});
+
 test("mã riêng của MoMo dùng nguyên bản", () => {
   for (const s of ["2|99|0901234567|TEN||0|0|0||transfer_myqr", "https://me.momo.vn/abc", "https://momo.vn/x"]) assert.ok(laMaMomo(s), s);
   for (const s of ["", "http://me.momo.vn/a", "https://momo.vn.xau.com", "https://xaumomo.vn", "javascript:alert(1)", "2|99|abc|"]) assert.ok(!laMaMomo(s), s);

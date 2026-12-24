@@ -12,13 +12,13 @@ export const TOI_THIEU = 2_000, TOI_DA_TONG = 50_000_000, TOI_DA_BAO = 50;
 
 /** Chỗ nhận tiền: ảnh mã QR, tài khoản ngân hàng, hoặc số MoMo để người lì xì tự gõ. */
 export type Nhan = { kieu: "qr"; qr: string } | { kieu: "nh"; bin: string; stk: string } | { kieu: "sdt"; sdt: string };
-export type NguoiNhan = { id: string; khoa: string; ten: string; mat: Mat; so: number; /** Chưa có là chưa đưa chỗ nhận tiền. */ nhan?: Nhan; luc: number; chuyen?: number };
+export type NguoiNhan = { id: string; khoa: string; ten: string; mat: Mat; so: number; /** Chưa có là chưa đưa chỗ nhận tiền. */ nhan?: Nhan; luc: number; chuyen?: number; /** Người nhận tự báo tiền đã vô. */ toi?: number };
 export type DotLiXi = {
   ma: string; v: number; khoa: string; ten: string; mat: Mat; mau: MauBao; loi: string;
   tong: number; so: number; hen: boolean; /** Các bao chưa mở, đã xáo. */ con: number[]; nguoi: NguoiNhan[]; dong: boolean; tao: number;
 };
 export type HanhLiXi =
-  | { t: "mo"; ten: string; mat: Mat; nhan?: Nhan; khoa: string } | { t: "doi-nhan"; nhan: Nhan }
+  | { t: "mo"; ten: string; mat: Mat; nhan?: Nhan; khoa: string } | { t: "doi-nhan"; nhan: Nhan } | { t: "da-toi" }
   | { t: "chuyen"; ai: string; roi: boolean } | { t: "thu"; ai: string } | { t: "dong"; dong: boolean };
 
 /** Chia ngẫu nhiên `tong` phần cho `n` bao. Bao nào cũng có ít nhất `itNhat` và ít nhất một phần năm mức trung bình. */
@@ -107,8 +107,13 @@ export function xuLyLiXi(d: DotLiXi, vai: Vai, h: Exclude<HanhLiXi, { t: "mo" }>
     if (trung(d, nhan, n.id)) sai("Chỗ nhận tiền này có người dùng rồi.");
     n.nhan = nhan; return;
   }
+  if (h.t === "da-toi") {
+    if (vai.t !== "nhan") return sai("Chỉ người nhận mới báo được.");
+    // Người lì xì chuyển mà quên đánh dấu thì đánh dấu giùm luôn.
+    const n = tim(vai.id); n.toi ??= now; n.chuyen ??= now; return;
+  }
   if (vai.t !== "chu") return sai("Chỉ người lì xì làm được việc này.");
-  if (h.t === "chuyen") { tim(h.ai).chuyen = h.roi ? now : undefined; return; }
+  if (h.t === "chuyen") { const n = tim(h.ai); if (n.toi) sai(`${n.ten} báo nhận được tiền rồi.`); n.chuyen = h.roi ? now : undefined; return; }
   if (h.t === "dong") { d.dong = !!h.dong; return; }
   if (h.t === "thu") {
     const n = tim(h.ai); if (n.chuyen) sai("Tiền chuyển rồi, không thu lại được.");
@@ -118,7 +123,7 @@ export function xuLyLiXi(d: DotLiXi, vai: Vai, h: Exclude<HanhLiXi, { t: "mo" }>
 }
 
 /** `qr`: mã đã gắn số tiền. `goc`: mã y nguyên người nhận đưa, dùng khi app không chịu mã đã gắn. Bằng nhau nghĩa là không gắn được. */
-export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; noi?: string; soNhan?: string; qr?: string; goc?: string };
+export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; daToi: boolean; noi?: string; soNhan?: string; qr?: string; goc?: string };
 export type XemDot = {
   v: number; ma: string; ten: string; mat: Mat; mau: MauBao; loi: string; so: number; con: number; hen: boolean; dong: boolean;
   vai: Vai["t"]; toi: XemNguoi | null; nguoi: XemNguoi[]; tong: number | null; daChuyen: number | null;
@@ -127,7 +132,7 @@ export type XemDot = {
 export function xemDot(d: DotLiXi, vai: Vai): XemDot {
   const laChu = vai.t === "chu";
   const kin = (n: NguoiNhan): XemNguoi => {
-    const x = { id: n.id, ten: n.ten, mat: n.mat, so: n.so, chuyen: !!n.chuyen }, h = n.nhan;
+    const x = { id: n.id, ten: n.ten, mat: n.mat, so: n.so, chuyen: !!n.chuyen, daToi: !!n.toi }, h = n.nhan;
     if (!h) return x;
     if (h.kieu === "sdt") return { ...x, noi: tenNoi(h), soNhan: h.sdt };
     const goc = h.kieu === "nh" ? qrTaiKhoan(h.bin, h.stk) : h.qr;
@@ -136,7 +141,7 @@ export function xemDot(d: DotLiXi, vai: Vai): XemDot {
   const toi = vai.t === "nhan" ? d.nguoi.find((n) => n.id === vai.id) : undefined;
   return {
     v: d.v, ma: d.ma, ten: d.ten, mat: d.mat, mau: d.mau, loi: d.loi, so: d.so, con: d.con.length, hen: d.hen, dong: d.dong, vai: vai.t, toi: toi ? kin(toi) : null,
-    nguoi: d.nguoi.map((n) => (laChu ? kin(n) : { id: n.id, ten: n.ten, mat: n.mat, so: toi ? n.so : null, chuyen: !!n.chuyen })),
+    nguoi: d.nguoi.map((n) => (laChu ? kin(n) : { id: n.id, ten: n.ten, mat: n.mat, so: toi ? n.so : null, chuyen: !!n.chuyen, daToi: !!n.toi })),
     tong: laChu ? d.tong : null, daChuyen: laChu ? d.nguoi.reduce((t, n) => t + (n.chuyen ? n.so : 0), 0) : null,
   };
 }

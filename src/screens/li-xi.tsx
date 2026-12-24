@@ -79,7 +79,10 @@ function CuaChu({ x, dot, lui, taoMoi }: P) {
   useEffect(() => { if (!nhac) return; const h = setTimeout(() => setNhac(null), 2_800); return () => clearTimeout(h); }, [nhac]);
   const link = `${dot.goc ?? location.origin}/li-xi/${x.ma}`, ai = x.nguoi.find((n) => n.id === xem);
   const lam = async (h: Parameters<typeof dot.gui>[0]) => { const l = await dot.gui(h); if (l) setNhac(l); return !l; };
-  const ds = [...x.nguoi].sort((a, b) => Number(a.chuyen) - Number(b.chuyen));
+  const ds = [...x.nguoi].sort((a, b) => Number(a.chuyen) + Number(a.daToi) - Number(b.chuyen) - Number(b.daToi));
+  // Có người vừa báo nhận được tiền thì nhắc một câu.
+  const daBao = useRef(new Set(x.nguoi.filter((n) => n.daToi).map((n) => n.id)));
+  useEffect(() => { for (const n of x.nguoi) if (n.daToi && !daBao.current.has(n.id)) { daBao.current.add(n.id); setNhac(`${n.ten} nhận được tiền rồi`); } }, [x.nguoi]);
   return (
     <ManHinh ten="Lì xì của bạn" className="gui lx-chu">
       <header className="hl-dau"><Lui onClick={lui} /><div><h1>Phát lì xì</h1></div><button type="button" className="chu-nut" onClick={taoMoi}>Đợt mới</button></header>
@@ -91,11 +94,11 @@ function CuaChu({ x, dot, lui, taoMoi }: P) {
       <div className="lx-ds">
         {!ds.length && <p className="lx-trong">Ai mở bao thì tên, số tiền và mã MoMo của người đó hiện ở đây để bạn chuyển.</p>}
         <ul>{ds.map((n) => (
-          <li key={n.id}><MatNguoi ai={n.mat} /><div><b>{n.ten}</b><small>{n.qr ? n.noi : n.soNhan ? "Số MoMo" : "Chưa đưa mã"}</small></div><strong>{tien(n.so!)}</strong>
-            <button type="button" className={n.chuyen ? "xong" : n.noi ? "" : "cho-ma"} onClick={() => setXem(n.id)} aria-label={`${n.chuyen ? "Đã chuyển cho" : "Chuyển cho"} ${n.ten}`}>{n.chuyen ? "Xong" : n.noi ? "Chuyển" : "Chờ mã"}</button></li>
+          <li key={n.id}><MatNguoi ai={n.mat} /><div><b>{n.ten}</b><small>{n.daToi ? "Báo tiền tới rồi" : n.chuyen ? "Chưa báo nhận" : n.qr ? n.noi : n.soNhan ? "Số MoMo" : "Chưa đưa mã"}</small></div><strong>{tien(n.so!)}</strong>
+            <button type="button" className={n.daToi ? "xong" : n.chuyen ? "da-gui" : n.noi ? "" : "cho-ma"} onClick={() => setXem(n.id)} aria-label={`${n.daToi ? "Đã tới tay" : n.chuyen ? "Đã chuyển cho" : "Chuyển cho"} ${n.ten}`}>{n.daToi ? "Đã nhận" : n.chuyen ? "Đã gửi" : n.noi ? "Chuyển" : "Chờ mã"}</button></li>
         ))}</ul>
       </div>
-      <footer className="lx-chan"><p>Đã chuyển <b>{tien(x.daChuyen ?? 0)}</b> trong {tien(x.tong ?? 0)}</p>{(x.con > 0 || x.dong) && <button type="button" className="chu-nut" disabled={dot.dangGui} onClick={() => lam({ t: "dong", dong: !x.dong })}>{x.dong ? "Phát tiếp" : "Ngưng phát"}</button>}</footer>
+      <footer className="lx-chan"><p>Đã chuyển <b>{tien(x.daChuyen ?? 0)}</b> / {tien(x.tong ?? 0)}</p>{(x.con > 0 || x.dong) && <button type="button" className="chu-nut" disabled={dot.dangGui} onClick={() => lam({ t: "dong", dong: !x.dong })}>{x.dong ? "Phát tiếp" : "Ngưng phát"}</button>}</footer>
       {ai && (
         <BangChuyen key={ai.id} ai={ai} chu={x.ten} dang={dot.dangGui} lam={lam} nhac={setNhac} dong={() => setXem(null)} />
       )}
@@ -111,6 +114,15 @@ function BangChuyen({ ai, chu, dang, lam, nhac, dong }: { ai: XemNguoi; chu: str
   const [goc, setGoc] = useState(false);
   const gan = !!ai.qr && ai.qr !== ai.goc, ma = goc ? ai.goc : ai.qr, so = tien(ai.so!);
   const chep = async (s: string, ten: string) => { try { await navigator.clipboard.writeText(s); nhac(`Chép ${ten} rồi`); } catch { nhac(`Máy này không chép được, ${ten} là ${s}`); } };
+  // Đã chuyển thì cất mã đi, để không lỡ tay chuyển hai lần.
+  if (ai.chuyen) return (
+    <BangTrong ten={ai.ten} dong={dong}>
+      <div className="lx-chuyen"><strong>{so}</strong>
+        {ai.daToi ? <p className="lx-cho"><b>{ai.ten} báo nhận được tiền rồi.</b></p>
+          : <p className="lx-cho"><b>Bạn đã chuyển, {ai.ten} chưa báo nhận.</b> Muốn chắc thì mở lịch sử giao dịch trong app bạn vừa chuyển để coi.</p>}</div>
+      {ai.daToi ? <Nut onClick={dong}>Đóng</Nut> : <div className="bang-nut"><Nut kieu="phu" disabled={dang} onClick={() => lam({ t: "chuyen", ai: ai.id, roi: false })}>Chưa chuyển, hiện lại mã</Nut></div>}
+    </BangTrong>
+  );
   return (
     <BangTrong ten={`Chuyển cho ${ai.ten}`} dong={dong}>
       <div className="lx-chuyen">
@@ -129,8 +141,8 @@ function BangChuyen({ ai, chu, dang, lam, nhac, dong }: { ai: XemNguoi; chu: str
         <a className="nut lx-mo-app" href={linkMomo(ai.soNhan, ai.so!)} target="_blank" rel="noopener noreferrer" onClick={() => void chep(ai.soNhan!, "số MoMo")}>Mở MoMo</a>
         <div className="bang-nut"><a className="nut nut-phu" href={MO_APP} onClick={() => void chep(ai.soNhan!, "số MoMo")}>Chỉ mở app</a><Nut kieu="phu" onClick={() => chep(String(ai.so), "số tiền")}>Chép số tiền</Nut></div>
       </>}
-      <Nut disabled={dang} onClick={async () => { if (await lam({ t: "chuyen", ai: ai.id, roi: !ai.chuyen }) && !ai.chuyen) dong(); }}>{ai.chuyen ? "Chưa chuyển, đánh dấu lại" : "Tôi chuyển rồi"}</Nut>
-      {!ai.chuyen && <button type="button" className="chu-nut lx-thu" disabled={dang} onClick={async () => { if (await lam({ t: "thu", ai: ai.id })) dong(); }}>Không quen người này, lấy bao lại</button>}
+      <Nut disabled={dang} onClick={async () => { if (await lam({ t: "chuyen", ai: ai.id, roi: true })) dong(); }}>Tôi chuyển rồi</Nut>
+      <button type="button" className="chu-nut lx-thu" disabled={dang} onClick={async () => { if (await lam({ t: "thu", ai: ai.id })) dong(); }}>Không quen người này, lấy bao lại</button>
     </BangTrong>
   );
 }
@@ -232,11 +244,13 @@ function ChuaMo({ x, dot, lui }: P) {
 
 /** Đã mở bao: số tiền, rồi đưa mã nhận tiền của mình cho người lì xì quét. */
 function DaMo({ x, dot, lui, taoMoi, toi }: P & { toi: XemNguoi }) {
+  const [loiToi, setLoiToi] = useState<string | null>(null);
   const [doi, setDoi] = useState(false);
   const [g, setG] = useState(tuNho);
   const [loi, setLoi] = useState<string | null>(null);
   const nhan = thanhNhan(g), nhat = x.hen && !x.con && x.nguoi.length > 1 ? x.nguoi.reduce((a, b) => (b.so! > a.so! ? b : a)) : null;
   const luu = async () => { const l = await dot.gui({ t: "doi-nhan", nhan: nhan! }); setLoi(l); if (!l) { ghi("tc:noi-nhan", nhan); setDoi(false); } };
+  const daToi = (chu: string, lop: string) => <button type="button" className={lop} disabled={dot.dangGui} onClick={async () => setLoiToi(await dot.gui({ t: "da-toi" }))}>{chu}</button>;
   const khung = <>
     <ONhan gia={g} chu={x.ten} doi={(n) => { setG(n); setLoi(null); }} />
     {loi && <p className="lx-loi" role="alert">{loi}</p>}
@@ -249,17 +263,17 @@ function DaMo({ x, dot, lui, taoMoi, toi }: P & { toi: XemNguoi }) {
         <div className="lx-giay">
           <p className="lx-tu"><MatNguoi ai={x.mat} /><span><b>{x.ten} lì xì {toi.ten}</b>{x.loi}</span></p>
           <strong aria-live="polite">{tien(toi.so!)}</strong>
-          {toi.chuyen ? <p className="lx-roi">{x.ten} chuyển rồi. Mở app coi tiền vô chưa nhé!</p> : toi.noi ? <>
+          {toi.daToi ? <p className="lx-roi">Tiền tới tay rồi. {x.ten} cũng biết rồi nha!</p> : toi.chuyen ? <><p className="lx-roi">{x.ten} chuyển rồi. Mở app coi tiền vô chưa nhé!</p>{daToi("Tôi nhận được tiền rồi", "nut nut-chinh lx-toi")}</> : toi.noi ? <>
             {toi.qr ? <><MaQR chu={toi.qr} nhan={`Mã nhận ${tien(toi.so!)} của ${toi.ten}`} le={3} /><p className="lx-dua">Đưa mã này cho {x.ten} quét để chuyển tiền</p></>
               : <p className="lx-dua lx-dua-so">{x.ten} sẽ chuyển vào {toi.noi}</p>}
-            <button type="button" className="chu-nut" onClick={() => setDoi(true)}>{toi.qr ? "Đổi chỗ nhận tiền" : "Đưa mã MoMo cho lẹ"}</button>
+            <div className="lx-hai"><button type="button" className="chu-nut" onClick={() => setDoi(true)}>{toi.qr ? "Đổi mã" : "Đưa mã QR"}</button>{daToi("Tiền vô rồi", "chu-nut")}</div>
           </> : <div className="lx-dien"><p><b>Nhận tiền về đâu?</b> Chỉ {x.ten} thấy.</p>{khung}</div>}
           {nhat && toi.noi && <p className="lx-nhat">Hên nhất: {nhat.id === toi.id ? "chính bạn" : nhat.ten}, {tien(nhat.so!)}</p>}
         </div>
         {(toi.noi || toi.chuyen) && <BaoLiXi mau={x.mau} />}
       </div>
       {doi && <BangTrong ten="Nhận tiền về đâu?" dong={() => setDoi(false)}>{khung}</BangTrong>}
-      <Nhac chu={dot.loi} />
+      <Nhac chu={loiToi ?? dot.loi} />
     </ManHinh>
   );
 }
