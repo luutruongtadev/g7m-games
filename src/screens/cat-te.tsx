@@ -5,6 +5,7 @@ import { MatNguoi } from "@/art/nguoi";
 import { usePhong } from "@/client/phong-ctx";
 import { deDuoc, GIAY_CT, lonNhat, SO_LA, soTung, VONG_TUNG } from "@/game/cat-te";
 import type { XemCT } from "@/game/phong";
+import { ChungBai, DoiCanh } from "./chung-bai";
 import { DongHo, Ghe, ManHinh, Nut, SoHat, Thanh, VanMoi } from "@/ui/bits";
 
 const O_VONG = Array.from({ length: SO_LA }, (_, i) => i);
@@ -18,18 +19,20 @@ export function CatTe({ b }: { b: XemCT }) {
   const luotToi = b.luot === toi.id && !het;
   useEffect(() => { if (luotToi) navigator.vibrate?.(60); }, [luotToi]);
 
+  // Hết bốn vòng tùng mà còn ít nhất hai người thì đổi sang cảnh chưng bài.
+  const chung = b.an.length >= VONG_TUNG && b.ghe.length - b.chet.length > 1;
   const lon = lonNhat(b.ra), dangChon = chon && tay.includes(chon) ? chon : null;
   const chanDuoc = (l: string) => !lon || deDuoc(l, lon.la), bi = luotToi && !tay.some(chanDuoc);
   const danh = async (up: boolean) => { if (dangChon && (await gui({ t: "ct-danh", la: dangChon, up }))) setChon(null); };
-  const chung = vong > VONG_TUNG;
   // Vòng vừa đánh xong thì tính luôn, khỏi chờ gom bài.
-  const tung = soTung(b, toi.id) + (gom && !chung && lon?.ai === toi.id ? 1 : 0), con = VONG_TUNG + 1 - vong - (gom ? 1 : 0);
-  const loi = gom ? `${ten(lon!.ai)} ăn ${vong === SO_LA ? "lá cuối" : `vòng ${vong}`}`
-    : luotToi ? (bi ? "Đành úp một lá" : !lon ? (chung ? "Bạn chưng bài" : "Bạn đi đầu") : "Chặn hay úp?") : b.luot ? `Chờ ${ten(b.luot)}` : "";
+  const tung = soTung(b, toi.id) + (gom && lon?.ai === toi.id ? 1 : 0), con = VONG_TUNG + 1 - vong - (gom ? 1 : 0);
+  const loi = gom ? `${ten(lon!.ai)} ăn vòng ${vong}`
+    : luotToi ? (bi ? "Đành úp một lá" : !lon ? "Bạn đi đầu" : "Chặn hay úp?") : b.luot ? `Chờ ${ten(b.luot)}` : "";
   const phu = (id: string) => { const n = soTung(b, id); return b.chet.includes(id) ? <strong>Chết tùng</strong> : n ? `${n} tùng` : "chưa tùng"; };
   return (
-    <ManHinh ten="Cát tê" className="chieu chieu-man ct">
+    <ManHinh ten="Cát tê" className={`chieu chieu-man ct ${chung ? "ct-chung" : ""}`}>
       <Thanh tro="Cát tê" />
+      {chung ? <><ChungBai b={b} khac={khac} /><DoiCanh b={b} /></> : <>
       <ol className="ct-vong" aria-label="Người ăn từng vòng">
         {O_VONG.map((i) => (
           <li key={i} className={`${i === b.an.length && !het ? "dang" : ""} ${i >= VONG_TUNG ? "chung" : ""}`} aria-label={b.an[i] ? `Vòng ${i + 1}, ${ten(b.an[i])} ăn` : `Vòng ${i + 1}`}>
@@ -48,7 +51,7 @@ export function CatTe({ b }: { b: XemCT }) {
             {r.la && !r.up ? <LaBai la={doc(r.la)} /> : <LaBai up />}
             <MatNguoi ai={ai(r.ai).mat} />
           </figure>
-        )) : !het && <p>{b.luot === toi.id ? (chung ? "Đánh lá muốn chưng" : "Đánh lá nào cũng được") : `${b.luot ? ten(b.luot) : ""} đi đầu`}</p>}
+        )) : !het && <p>{b.luot === toi.id ? "Đánh lá nào cũng được" : `${b.luot ? ten(b.luot) : ""} đi đầu`}</p>}
       </div>
       <div className="ct-toi">
         <div className="ct-nhac">
@@ -62,10 +65,11 @@ export function CatTe({ b }: { b: XemCT }) {
           </div>
           <div className="hai-nut">
             <Nut kieu="phu" disabled={!luotToi || !lon || !dangChon || dangGui} onClick={() => danh(true)}>Úp bài</Nut>
-            <Nut disabled={!luotToi || !dangChon || !chanDuoc(dangChon) || dangGui} onClick={() => danh(false)}>{!luotToi ? "Chờ tới lượt" : !dangChon ? "Chọn một lá" : !chanDuoc(dangChon) ? "Không chặn được" : lon ? "Chặn!" : chung ? "Chưng lá này" : "Đánh lá này"}</Nut>
+            <Nut disabled={!luotToi || !dangChon || !chanDuoc(dangChon) || dangGui} onClick={() => danh(false)}>{!luotToi ? "Chờ tới lượt" : !dangChon ? "Chọn một lá" : !chanDuoc(dangChon) ? "Không chặn được" : lon ? "Chặn!" : "Đánh lá này"}</Nut>
           </div>
         </>}
       </div>
+      </>}
       {het && b.ket && (
         <div className="phu-kin ct-ket" role="dialog" aria-label="Kết quả ván">
           <MatNguoi ai={ai(b.ket.hang[0]).mat} />

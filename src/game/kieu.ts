@@ -37,7 +37,8 @@ export type BanCatTe = {
   /** Người ăn từng vòng, vòng đang đánh là `an.length + 1`. */ an: string[];
   /** Bài đã ra trong vòng này, theo thứ tự đánh. */ ra: LuotCatTe[];
   luot: string | null; luotTu: number; chet: string[];
-  giaiDoan: "danh" | "gom" | "het"; ket?: KetCatTe; hetLuc?: number;
+  /** Lá mỗi người đưa ra ở vòng 5, để ngửa trên chiếu tới lúc sổ. */ chung?: LuotCatTe[];
+  /** `gom`: cho cả nhà coi ai ăn. `chung`: đổi cảnh sang chưng bài. */ giaiDoan: "danh" | "gom" | "chung" | "het"; ket?: KetCatTe; hetLuc?: number;
 };
 
 /* ---------- Xì dách ---------- */

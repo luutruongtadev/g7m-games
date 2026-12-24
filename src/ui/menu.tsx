@@ -14,7 +14,8 @@ export const LUAT: Record<Tro, string[]> = {
   "cat-te": [
     "Mỗi người 6 lá. Át lớn nhất, 2 nhỏ nhất, không có chất chủ. Muốn chặn thì ra lá cùng chất lớn hơn, không thì úp một lá.",
     "Ai ăn vòng nào thì có một tùng và đi đầu vòng sau. Hết 4 vòng mà chưa có tùng là chết tùng, nghỉ luôn.",
-    "Vòng 5 và 6 là chưng bài. Người ăn vòng 5 lật lá cuối, ai có lá cùng chất lớn hơn thì ăn ván, không ai có thì người đó ăn.",
+    "Còn 2 lá thì chưng. Người ăn vòng 4 đưa ra một lá ngửa, lần lượt theo chiều kim đồng hồ, ai ra lá cùng chất lớn hơn thì giành quyền chưng. Không giành cũng phải đưa ra một lá ngửa.",
+    "Lá cuối thì sổ. Người giữ quyền chưng lật trước, ai có lá cùng chất lớn hơn thì ăn ván, không ai có thì người đó ăn.",
     "Thua chưng trả 1 lần cược, chết tùng trả 2 lần. Tới trắng ăn mỗi nhà 3 lần: tứ quý, 6 lá cùng chất, 6 lá đều dưới 6.",
   ],
   "xi-dach": [

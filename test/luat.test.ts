@@ -217,14 +217,36 @@ test("cát tê: chặn phải cùng chất và lớn hơn, đi đầu không đ�
   danh(2, "2h"); danh(0, "2c", true); danh(1, "10h", true); gom(); assert.equal(x.luot, id[2], "lá úp không ăn được, dù cùng chất lớn hơn");
 });
 
-test("cát tê: chết tùng nghỉ hai vòng cuối, lá cuối lật ăn ván", () => {
-  const { x, id, danh, gom, lai } = chiaCT(["Ab Kb 2c 3c Ar 5h", "Ac Kc 2b 3b 4r 9h", "2r 3r 5r 6r 7r Kh"]);
+/** Ba người đánh xong bốn vòng: người 0 và 1 có tùng, người 2 chết tùng, người 1 ăn vòng 4. */
+function toiChung() {
+  const v = chiaCT(["Ab Kb 2c 3c Kr 5h", "Ac Kc 2b 3b 4r 9h", "2r 3r 5r 6r 7r Kh"]), { danh, gom, x, p } = v;
   danh(0, "Ab"); danh(1, "2b", true); danh(2, "2r", true); gom(); danh(0, "Kb"); danh(1, "3b", true); danh(2, "3r", true); gom();
   danh(0, "2c"); danh(1, "Kc"); danh(2, "5r", true); gom(); danh(1, "Ac"); danh(2, "6r", true); danh(0, "3c", true); gom();
-  assert.deepEqual(x.chet, [id[2]]); assert.equal(x.luot, id[1]);
-  danh(1, "4r"); danh(0, "Ar"); gom();
-  assert.equal(x.giaiDoan, "gom"); assert.deepEqual(x.ra.map((r) => r.la), ["5h", "9h"], "người chết tùng không lật, người ăn vòng 5 lật trước"); gom();
-  assert.equal(x.giaiDoan, "het"); assert.equal(x.ket!.hang[0], id[1]); assert.deepEqual(lai(), [-10, 30, -20]);
+  const canh = () => { const t = x.luotTu; assert.equal(x.giaiDoan, "chung"); assert.equal(x.luot, null); assert.equal(nhipCatTe(p, x, t + 1_000), false, "chưa đổi cảnh xong"); assert.ok(nhipCatTe(p, x, t + 3_000)); };
+  return { ...v, canh };
+}
+
+test("cát tê: chưng bài, giành quyền chưng rồi sổ", () => {
+  const { x, p, id, danh, gom, canh, lai } = toiChung();
+  assert.deepEqual(x.chet, [id[2]]); assert.throws(() => danh(1, "4r"), /lượt/, "đang đổi cảnh"); canh();
+  assert.equal(x.luot, id[1], "người ăn vòng 4 chưng trước"); assert.throws(() => danh(1, "4r", true), /đưa ngửa/);
+  danh(1, "4r"); assert.throws(() => danh(0, "5h", true), /đưa ngửa/); danh(0, "Kr"); assert.equal(lonNhat(x.ra)!.ai, id[0], "rô lớn hơn thì giành quyền chưng"); gom();
+  assert.deepEqual(x.chung!.map((r) => r.la), ["4r", "Kr"], "bài chưng còn nằm trên chiếu"); assert.equal(x.giaiDoan, "danh"); assert.equal(x.luot, id[0], "người giữ chưng sổ trước");
+  const thay = JSON.stringify(xem(p, id[2], 0).ban); assert.ok(thay.includes('"Kr"') && thay.includes('"4r"')); assert.ok(!thay.includes('"9h"') && !thay.includes('"5h"'), "lá cuối chưa sổ thì chưa ai biết");
+  danh(0, "5h"); danh(1, "9h"); gom();
+  assert.equal(x.giaiDoan, "het"); assert.equal(x.ket!.hang[0], id[1], "9 cơ lớn hơn 5 cơ"); assert.deepEqual(lai(), [-10, 30, -20]);
+});
+
+test("cát tê: không giành được vẫn phải đưa ra một lá ngửa", () => {
+  const { x, p, id, danh, gom, canh } = toiChung(); canh();
+  danh(1, "4r"); danh(0, "5h"); assert.equal(lonNhat(x.ra)!.ai, id[1], "khác chất thì không giành được, có rô lớn hơn mà không ra thì thôi");
+  assert.ok(JSON.stringify(xem(p, id[1], 0).ban).includes('"5h"'), "lá đưa ra ai cũng thấy"); gom();
+  assert.equal(x.luot, id[1]); danh(1, "9h"); danh(0, "Kr"); gom(); assert.equal(x.ket!.hang[0], id[1], "không ai có lá cơ lớn hơn thì người chưng ăn");
+});
+
+test("cát tê: tới lúc sổ mà không bấm thì tự lật", () => {
+  const { x, p, id, danh, gom, canh } = toiChung(); canh(); danh(1, "4r"); danh(0, "Kr"); gom();
+  p.nguoi[0].luc = x.luotTu; assert.equal(nhipCatTe(p, x, x.luotTu + 7_000), false); assert.ok(nhipCatTe(p, x, x.luotTu + 8_000)); assert.deepEqual(x.ra.map((r) => [r.ai, r.la, r.up]), [[id[0], "5h", false]]);
 });
 
 test("cát tê: ăn hết bốn vòng thì khỏi chưng", () => {
