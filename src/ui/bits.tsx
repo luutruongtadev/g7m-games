@@ -2,7 +2,8 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { BaoLiXi, HatDua, LaBai } from "@/art/do";
 import { MatNguoi } from "@/art/nguoi";
-import type { NguoiXem } from "@/game/phong";
+import type { NguoiXem, XemPhong } from "@/game/phong";
+import { docDauDot } from "@/client/li-xi";
 import { useConLai, usePhong, usePhongNeu } from "@/client/phong-ctx";
 import { Menu } from "./menu";
 
@@ -33,16 +34,20 @@ export function SoHat({ so, dau }: { so: number; dau?: boolean }) {
 }
 
 /** Bảng trượt lên từ dưới, bấm ra ngoài thì đóng. */
-export function Bang({ ten, children }: { ten: string; children: ReactNode }) {
-  const { setBang } = usePhong();
+export function BangTrong({ ten, dong, children }: { ten: string; dong: () => void; children: ReactNode }) {
   return (
-    <div className="bang-nen" onClick={(e) => { if (e.target === e.currentTarget) setBang(null); }}>
-      <div className="bang" role="dialog" aria-modal="true" aria-label={ten} onKeyDown={(e) => { if (e.key === "Escape") setBang(null); }}>
-        <header><h2>{ten}</h2><button type="button" className="dong" autoFocus onClick={() => setBang(null)} aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" strokeWidth="3.400" strokeLinecap="round" /></svg></button></header>
+    <div className="bang-nen" onClick={(e) => { if (e.target === e.currentTarget) dong(); }}>
+      <div className="bang" role="dialog" aria-modal="true" aria-label={ten} onKeyDown={(e) => { if (e.key === "Escape") dong(); }}>
+        <header><h2>{ten}</h2><button type="button" className="dong" autoFocus onClick={dong} aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" strokeWidth="3.400" strokeLinecap="round" /></svg></button></header>
         {children}
       </div>
     </div>
   );
+}
+/** Bảng mở từ trong chiếu. */
+export function Bang({ ten, children }: { ten: string; children: ReactNode }) {
+  const { setBang } = usePhong();
+  return <BangTrong ten={ten} dong={() => setBang(null)}>{children}</BangTrong>;
 }
 
 export function NutMenu() {
@@ -66,16 +71,19 @@ export function VanMoi({ chu }: { chu: string }) {
   return laChu ? <div className="hai-nut"><Nut kieu="phu" disabled={dangGui} onClick={() => gui({ t: "ve-phong" })}>Đổi trò</Nut>{nut}</div> : nut;
 }
 
+/** Số đợt lì xì trong chiếu mà máy này chưa hái. */
+export const lxCho = (x: XemPhong) => x.liXi.filter((l) => !docDauDot(l.ma)).length;
+
 /** Thanh trên của mọi bàn chơi: bảng chọn, túi hạt, và bao lì xì luôn nằm trong tầm tay. */
 export function Thanh({ tro, giu = 0 }: { tro: string; /** Hạt đang đặt trên chiếu, chưa trừ ở máy chủ. */ giu?: number }) {
   const { x, toi, setNhin, cucBo } = usePhong();
-  const cho = x.bao.filter((b) => b.moDuoc).length;
+  const cho = lxCho(x);
   return (
     <header className="thanh">
       <NutMenu />
       <div className="thanh-ten"><h1>{tro}</h1><span>{cucBo ? "Chơi với máy" : `Chiếu ${x.ma}`}</span></div>
       <span className="tui" aria-label={`Túi còn ${toi.hat - giu} hạt`}><SoHat so={toi.hat - giu} /></span>
-      <button type="button" className="mo-bao" onClick={() => setNhin("hai")} aria-label={cho ? `Lì xì, ${cho} bao chờ bạn` : "Lì xì"}><BaoLiXi mau="hen" />{cho > 0 && <em>{cho}</em>}</button>
+      {!cucBo && <button type="button" className="mo-bao" onClick={() => setNhin("hai")} aria-label={cho ? `Lì xì, ${cho} đợt chờ bạn hái` : "Lì xì"}><BaoLiXi mau="hen" />{cho > 0 && <em>{cho}</em>}</button>}
     </header>
   );
 }

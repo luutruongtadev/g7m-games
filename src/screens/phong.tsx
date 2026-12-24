@@ -1,21 +1,10 @@
 "use client";
-import { useMemo } from "react";
-import qrcode from "qrcode-generator";
 import { Dep, MatNguoi } from "@/art/nguoi";
 import { usePhong } from "@/client/phong-ctx";
 import type { NguoiXem } from "@/game/phong";
-import { Bang, ManHinh, Nut, NutMenu, SoHat } from "@/ui/bits";
+import { Bang, lxCho, ManHinh, Nut, NutMenu, SoHat } from "@/ui/bits";
+import { guiLink, MaQR } from "@/ui/qr";
 import { DoTro, TRO } from "@/ui/tro";
-
-function MaQR({ chu }: { chu: string }) {
-  const { d, n } = useMemo(() => {
-    const q = qrcode(0, "M"); q.addData(chu); q.make();
-    const n = q.getModuleCount(); let d = "";
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
-    return { d, n };
-  }, [chu]);
-  return <svg viewBox={`0 0 ${n} ${n}`} className="qr" role="img" aria-label="Mã QR vào chiếu" shapeRendering="crispEdges"><path d={d} fill="#2A1030" /></svg>;
-}
 
 const T = [50, 2], TT = [22, 8], TP = [78, 8], L = [5, 50], R = [95, 50], DT = [18, 86], DP = [82, 86];
 const CHO: number[][][] = [[], [T], [TT, TP], [TT, T, TP], [L, TT, TP, R], [L, TT, T, TP, R], [DT, L, TT, TP, R, DP], [DT, L, TT, T, TP, R, DP]];
@@ -25,23 +14,18 @@ export function Phong() {
   const con = x.nguoi.filter((n) => !n.roi);
   const khac = con.filter((n) => n.id !== toi.id);
   const link = `${goc ?? location.origin}/vao/${x.ma}`;
-  const guiLink = async () => {
-    try {
-      if (navigator.share) await navigator.share({ title: "Trải Chiếu", text: `Vào ${x.ten} chơi nè, mã ${x.ma}`, url: link });
-      else { await navigator.clipboard.writeText(link); nhacNho("Chép link rồi, dán gửi cả nhà nhé"); }
-    } catch (e) { if ((e as Error).name !== "AbortError") nhacNho(`Gửi cả nhà mã ${x.ma} nhé`); }
-  };
+  const gui1 = async () => { const l = await guiLink("Trải Chiếu", `Vào ${x.ten} chơi nè, mã ${x.ma}`, link); if (l) nhacNho(l); };
   const moiRa = (n: NguoiXem) => setBang(
     <Bang ten={n.ten}><p>{n.may ? "Người chơi máy." : n.xa ? "Đang chơi từ xa." : "Đang ở cùng Wi-Fi."}</p>
       <div className="bang-nut"><Nut kieu="phu" className="nut-do" onClick={() => { setBang(null); void gui({ t: "duoi", ai: n.id }); }}>Mời {n.ten} ra khỏi chiếu</Nut></div></Bang>);
   return (
     <ManHinh ten="Phòng chờ" className="gach phong">
-      <header className="phong-dau"><NutMenu /><h1>{x.ten}</h1><button type="button" className="chu-nut" onClick={() => setNhin("hai")}>Lì xì{x.bao.some((b) => b.moDuoc) ? ` (${x.bao.filter((b) => b.moDuoc).length})` : ""}</button></header>
+      <header className="phong-dau"><NutMenu /><h1>{x.ten}</h1>{!cucBo && <button type="button" className="chu-nut" onClick={() => setNhin("hai")}>Lì xì{lxCho(x) ? ` (${lxCho(x)})` : ""}</button>}</header>
       {!cucBo && (
         <div className="ma-phong">
-          <MaQR chu={link} />
+          <MaQR chu={link} nhan="Mã QR vào chiếu" />
           <div><span>{x.khoa ? "Chiếu đang khoá" : "Quét, hoặc nhập mã"}</span><b>{x.ma}</b></div>
-          <button type="button" className="gui-link" onClick={guiLink} aria-label="Gửi link cho cả nhà"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M12 3.500L7.500 8M12 3.500L16.500 8M4.500 13V18.500C4.500 19.600 5.400 20.500 6.500 20.500H17.500C18.600 20.500 19.500 19.600 19.500 18.500V13" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round" /></svg>Gửi link</button>
+          <button type="button" className="gui-link" onClick={gui1} aria-label="Gửi link cho cả nhà"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M12 3.500L7.500 8M12 3.500L16.500 8M4.500 13V18.500C4.500 19.600 5.400 20.500 6.500 20.500H17.500C18.600 20.500 19.500 19.600 19.500 18.500V13" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round" /></svg>Gửi link</button>
         </div>
       )}
       <div className="phong-san">

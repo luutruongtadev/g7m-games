@@ -7,7 +7,7 @@ import type { XemBC, XemLT, XemTL, XemXD } from "@/game/phong";
 import { ManHinh, Nut } from "@/ui/bits";
 import { BauCua } from "./bau-cua";
 import { KetSo } from "./ket-so";
-import { GuiLiXi, HaiLoc } from "./li-xi";
+import { LiXiTrongChieu } from "./li-xi";
 import { LoTo } from "./lo-to";
 import { Phong } from "./phong";
 import { TienLen } from "./tien-len";
@@ -31,8 +31,7 @@ export function Chieu({ kenh, cucBo, roi, boGhe, ma }: { kenh: Kenh; cucBo: bool
 function TrongChieu() {
   const { x, nhin } = usePhong();
   if (x.dong || nhin === "so") return <KetSo />;
-  if (nhin === "hai") return <HaiLoc />;
-  if (nhin === "gui") return <GuiLiXi />;
+  if (nhin === "hai") return <LiXiTrongChieu />;
   const b = x.ban;
   if (!b) return <Phong />;
   // `key` theo ván để mỗi ván mới là một màn sạch.

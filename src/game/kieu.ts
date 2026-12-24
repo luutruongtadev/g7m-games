@@ -9,8 +9,8 @@ export type ThongKe = { nhat: number; chat: number; biChat: number; cong: number
 
 export type NguoiChoi = HoSo & {
   id: string; mau: string;
-  /** Hạt đang có, gồm cả lì xì. */ hat: number;
-  /** Lời lỗ từ các ván, không tính lì xì. Cộng cả phòng luôn bằng 0. */ lai: number;
+  /** Hạt đang có. */ hat: number;
+  /** Lời lỗ từ các ván. Cộng cả phòng luôn bằng 0. */ lai: number;
   khoa: string; may?: boolean; luc: number; mang?: string; roi?: boolean; vanCuoi: number; dem: ThongKe;
 };
 
@@ -54,14 +54,14 @@ export type BanBauCua = {
 
 export type Ban = BanTienLen | BanXiDach | BanLoTo | BanBauCua;
 
-/* ---------- Lì xì ---------- */
-export type Bao = { id: string; dot: string; tu: string; mau: MauBao; loi: string; so: number; /** Những người được mở bao này. */ cho: string[]; nguoi?: string; luc: number };
+/** Một đợt lì xì được treo trong chiếu. Tiền và người nhận nằm ở `li-xi.ts`, phòng chỉ nhớ mã. */
+export type TreoLiXi = { ma: string; ai: string };
 
 export type Tin = { id: number; chu: string; ai?: string; luc: number };
 
 export type Phong = {
   ma: string; v: number; ten: string; chu: string; nguoi: NguoiChoi[]; tro: Tro; cuoc: number; khoa: boolean; dong: boolean;
-  ban: Ban | null; bao: Bao[]; tin: Tin[]; soTin: number; soVan: number;
+  ban: Ban | null; liXi?: TreoLiXi[]; tin: Tin[]; soTin: number; soVan: number;
   nho: { tl?: { ghe: string[]; nhat?: string; bet?: string }; cai?: string; datXD: Record<string, number> };
   tao: number;
 };
@@ -73,7 +73,7 @@ export type Hanh =
   | { t: "xd-dat"; so: number } | { t: "xd-chia" } | { t: "xd-rut" } | { t: "xd-dan" } | { t: "xd-xet"; ai: string | null }
   | { t: "lt-doi-ve" } | { t: "lt-keu" } | { t: "lt-cho" } | { t: "lt-kinh" }
   | { t: "bc-dat"; con: LinhVat; so: number } | { t: "bc-gom" } | { t: "bc-xong" } | { t: "bc-xoc" }
-  | { t: "lx-gui"; mau: MauBao; cho: string[]; so: number; loi: string; henXui: boolean } | { t: "lx-hai"; bao: string };
+  | { t: "lx-treo"; ma: string };
 
 /** Lỗi do người chơi làm sai luật, chữ hiện thẳng lên màn hình. */
 export class LoiLuat extends Error {}

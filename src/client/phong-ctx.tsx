@@ -4,7 +4,7 @@ import type { Hanh } from "@/game/kieu";
 import type { NguoiXem, XemPhong } from "@/game/phong";
 import type { Kenh, TrangThai } from "./kenh";
 
-export type Nhin = "ban" | "hai" | "gui" | "so";
+export type Nhin = "ban" | "hai" | "so";
 type PhongCtx = {
   x: XemPhong; toi: NguoiXem; goc: string | null; matMang: boolean; cucBo: boolean; laChu: boolean;
   ai: (id: string) => NguoiXem; ten: (id: string) => string;

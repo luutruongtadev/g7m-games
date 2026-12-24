@@ -3,9 +3,8 @@ import { chiaTienLen, boTienLen, danhTienLen, hanTienLen, nhipTienLen } from "./
 import { chiaXiDach, danXiDach, datXiDach, diem, GIAY, loai, moXiDach, nhipXiDach, rutXiDach, xetXiDach } from "./xi-dach";
 import { choLoTo, doiVe, keuLoTo, kinhLoTo, moLoTo, nhipLoTo, traVe } from "./lo-to";
 import { datBauCua, GIAY_DAT, gomBauCua, moBauCua, nhipBauCua, xocBauCua, xongBauCua } from "./bau-cua";
-import { guiLiXi, haiLiXi, moDuoc, thuHoi } from "./li-xi";
 import { bao, conChoi, maNgau, nhuongCai, tim, vang } from "./chung";
-import { LoiLuat, sai, type BanBauCua, type BanLoTo, type BanTienLen, type BanXiDach, type Hanh, type HoSo, type KetXD, type NguoiChoi, type Phong, type ThongKe, type Tro } from "./kieu";
+import { LoiLuat, sai, type BanBauCua, type BanLoTo, type BanTienLen, type BanXiDach, type Hanh, type HoSo, type KetXD, type NguoiChoi, type Phong, type ThongKe, type TreoLiXi, type Tro } from "./kieu";
 
 export const HAT_DAU = 300, TOI_DA = 8;
 export const DS_MAT: Mat[] = ["ong", "ba", "bo", "me", "chi", "anh", "ti", "na"];
@@ -21,10 +20,10 @@ export function docHoSo(x: unknown): HoSo {
   if (!DS_MAT.includes(h.mat!) || !DS_DEP.includes(h.dep!)) sai("Chọn mặt và dép đã.");
   return { ten, mat: h.mat!, dep: h.dep! };
 }
-/** Bỏ tên người đã về mà không dính tới ván, bao lì xì hay sổ nợ nào, để phòng không phình ra mãi. */
+/** Bỏ tên người đã về mà không dính tới ván, lì xì hay sổ nợ nào, để phòng không phình ra mãi. */
 function donNguoi(p: Phong) {
   if (p.nguoi.length < 16) return;
-  const con = JSON.stringify([p.ban, p.bao]);
+  const con = JSON.stringify([p.ban, p.liXi]);
   p.nguoi = p.nguoi.filter((n) => !n.roi || n.lai || con.includes(n.id));
 }
 const demMoi = (): ThongKe => ({ nhat: 0, chat: 0, biChat: 0, cong: 0, nguLinh: 0, xiDach: 0, quac: 0, kinh: 0, bauCua: 0 });
@@ -35,7 +34,7 @@ function taoNguoi(p: Phong | null, h: HoSo, now: number, mang?: string, may?: bo
 
 export function taoPhong(ma: string, hoSo: HoSo, tro: Tro, now: number, mang?: string): { p: Phong; toi: NguoiChoi } {
   const toi = taoNguoi(null, hoSo, now, mang);
-  return { toi, p: { ma, v: 1, ten: `Chiếu ${toi.ten}`, chu: toi.id, nguoi: [toi], tro: DS_TRO.includes(tro) ? tro : "tien-len", cuoc: 10, khoa: false, dong: false, ban: null, bao: [], tin: [], soTin: 0, soVan: 0, nho: { datXD: {} }, tao: now } };
+  return { toi, p: { ma, v: 1, ten: `Chiếu ${toi.ten}`, chu: toi.id, nguoi: [toi], tro: DS_TRO.includes(tro) ? tro : "tien-len", cuoc: 10, khoa: false, dong: false, ban: null, tin: [], soTin: 0, soVan: 0, nho: { datXD: {} }, tao: now } };
 }
 export function vaoPhong(p: Phong, hoSo: HoSo, now: number, mang?: string): NguoiChoi {
   if (p.dong) sai("Chiếu này cuốn rồi.");
@@ -58,7 +57,7 @@ const lucXong = (p: Phong) => (p.ban?.tro === "bau-cua" ? p.ban.tu : p.ban?.hetL
 function roiPhong(p: Phong, id: string, now: number) {
   const n = tim(p, id);
   if (n.roi) return;
-  n.roi = true; thuHoi(p);
+  n.roi = true;
   if (p.nho.cai === id) nhuongCai(p, now);
   if (p.chu === id) doiChu(p, now);
 }
@@ -111,8 +110,12 @@ export function xuLy(p: Phong, ai: string, h: Hanh, now: number) {
     case "bc-gom": return gomBauCua(lay(p, "bau-cua"), ai);
     case "bc-xong": return xongBauCua(p, lay(p, "bau-cua"), ai, now);
     case "bc-xoc": return xocBauCua(lay(p, "bau-cua"), ai, now);
-    case "lx-gui": return guiLiXi(p, ai, h, now);
-    case "lx-hai": return haiLiXi(p, ai, String(h.bao));
+    case "lx-treo": {
+      if (!/^[a-z0-9]{10}$/.test(String(h.ma))) sai("Đợt lì xì này không treo được.");
+      const cu = p.liXi ?? [];
+      if (cu.some((x) => x.ma === h.ma)) return;
+      p.liXi = [...cu, { ma: h.ma, ai }].slice(-5); bao(p, `${n.ten} treo lì xì, vô hái lẹ!`, now, ai); return;
+    }
     default: sai("Không hiểu thao tác này.");
   }
 }
@@ -122,8 +125,6 @@ export function nhip(p: Phong, now: number): boolean {
   if (p.dong) return false;
   const chu = p.nguoi.find((n) => n.id === p.chu);
   if (!chu || chu.roi || (now - chu.luc > 90_000 && !chu.may)) { const cu = p.chu; doiChu(p, now); if (p.chu !== cu) return true; }
-  // Máy mở bao lì xì được tặng, sau vài giây.
-  for (const n of conChoi(p)) if (n.may) { const b = moDuoc(p, n.id).find((x) => now - x.luc > 2_500); if (b) { haiLiXi(p, n.id, b.id); return true; } }
   const b = p.ban;
   if (!b) return false;
   return b.tro === "tien-len" ? nhipTienLen(p, b, now) : b.tro === "xi-dach" ? nhipXiDach(p, b, now) : b.tro === "lo-to" ? nhipLoTo(p, b, now) : nhipBauCua(p, b, now);
@@ -145,20 +146,17 @@ export type XemXD = Omit<BanXiDach, "tay" | "bo" | "mayLuc" | "tu"> & { tay: Rec
 export type XemLT = Omit<BanLoTo, "tui" | "ve" | "luc" | "mau"> & { ve: number[][] | null; mau: number; con: number };
 export type XemBC = Omit<BanBauCua, "tu"> & { han: number };
 export type XemBan = XemTL | XemXD | XemLT | XemBC;
-export type XemBao = { id: string; tu: string; mau: Phong["bao"][number]["mau"]; loi: string; so: number | null; nguoi?: string; moDuoc: boolean };
 export type XemPhong = {
   v: number; luc: number; ma: string; ten: string; chu: string; toi: string; nguoi: NguoiXem[]; tro: Tro; cuoc: number; khoa: boolean; dong: boolean; soVan: number;
-  cai: string | null; ban: XemBan | null; bao: XemBao[]; tin: Phong["tin"];
+  cai: string | null; ban: XemBan | null; liXi: TreoLiXi[]; tin: Phong["tin"];
 };
 
 export function xem(p: Phong, toi: string, now: number): XemPhong {
   const mangChu = p.nguoi.find((n) => n.id === p.chu)?.mang;
-  const bao = [...p.bao].sort((a, b) => Number(!!a.nguoi) - Number(!!b.nguoi) || b.luc - a.luc);
-  const cuaToi = new Set(moDuoc(p, toi).map((b) => b.id));
   return {
     v: p.v, luc: now, ma: p.ma, ten: p.ten, chu: p.chu, toi, tro: p.tro, cuoc: p.cuoc, khoa: p.khoa, dong: p.dong, soVan: p.soVan, cai: p.nho.cai ?? null, tin: p.tin,
     nguoi: p.nguoi.map((n) => ({ id: n.id, ten: n.ten, mat: n.mat, dep: n.dep, mau: n.mau, hat: n.hat, lai: n.lai, may: !!n.may, vang: vang(n, now), roi: !!n.roi, xa: !!mangChu && !!n.mang && n.mang !== mangChu, dem: n.dem })),
-    bao: bao.filter((b) => b.cho.includes(toi) || b.tu === toi || b.nguoi).slice(0, 24).map((b) => ({ id: b.id, tu: b.tu, mau: b.mau, loi: b.loi, so: b.nguoi ? b.so : null, nguoi: b.nguoi, moDuoc: cuaToi.has(b.id) })),
+    liXi: p.liXi ?? [],
     ban: p.ban && xemBan(p, toi, now),
   };
 }

@@ -1,6 +1,6 @@
 # Trải Chiếu
 
-Trò chơi Tết cho cả nhà: tiến lên miền Nam, xì dách, lô tô, bầu cua và lì xì. Chơi bằng hạt dưa, không dính tới tiền thật. Mỗi người một điện thoại, vào chung chiếu bằng mã 4 số hoặc mã QR.
+Trò chơi Tết cho cả nhà: tiến lên miền Nam, xì dách, lô tô, bầu cua và lì xì. Các ván chơi bằng hạt dưa, không dính tới tiền thật. Mỗi người một điện thoại, vào chung chiếu bằng mã 4 số hoặc mã QR.
 
 ## Chơi online, đưa lên Vercel
 
@@ -51,7 +51,11 @@ Mỗi người vào chiếu có 300 hạt. Hết hạt vẫn chơi tiếp đư�
 
 **Bầu cua**, cả nhà. Ra bao nhiêu hột trùng thì cái trả bấy nhiêu lần.
 
-**Lì xì.** Chọn bao, người nhận, số hạt và lời chúc. Có thể chia đều hoặc hên xui. Bao gửi cho người đã rời chiếu thì trả lại người gửi. Lì xì không tính vào kết sổ thắng thua.
+**Lì xì (tiền thật, qua MoMo).** Đặt tổng tiền và số bao, chọn chia đều hoặc hên xui. Cả nhà quét chung một mã QR, mỗi người mở một bao, thấy số tiền kèm mã nhận tiền của mình để người lì xì quét và chuyển. App không giữ và không tự chuyển tiền.
+
+- Mã nhận tiền theo chuẩn VietQR, có sẵn số tiền. Người nhận gõ số MoMo, hoặc đưa ảnh mã QR tải từ mục Nhận tiền trong MoMo.
+- Số điện thoại chỉ người lì xì và chính chủ thấy. Dữ liệu tự xoá sau 7 ngày kể từ lần thay đổi cuối.
+- Mỗi số nhận một bao. Mỗi bao ít nhất 2.000đ, chẵn nghìn, tối đa 50 bao và 50 triệu một đợt.
 
 ## Trong repo có gì
 

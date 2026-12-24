@@ -1,51 +1,126 @@
-import { bao, conChoi, maNgau, ngau, tim } from "./chung";
-import { sai, type MauBao, type Phong } from "./kieu";
+import { maNgau, ngau, xao } from "./chung";
+import { sai, type MauBao } from "./kieu";
+import type { Mat } from "@/art/nguoi";
+import { docSdt, ganTien, laVietQR, qrMomo, taiKhoan } from "./vietqr";
 
-export const MAU: MauBao[] = ["hen", "lon", "luong", "loc"];
+/* Lì xì tiền thật: người lì xì gói sẵn các bao, cả nhà quét chung một mã, mỗi người mở một bao
+   và đưa mã nhận tiền của mình cho người lì xì chuyển. App không giữ và không chuyển tiền. */
 
-/** Chia ngẫu nhiên `tong` hạt cho `n` bao, bao nào cũng có ít nhất một phần năm mức trung bình. */
-export function henXui(tong: number, n: number): number[] {
-  const san = Math.max(1, Math.floor(tong / n / 5));
-  let con = tong - san * n;
+export const MAU: MauBao[] = ["lon", "hen", "luong", "loc"];
+export const TOI_THIEU = 2_000, TOI_DA_TONG = 50_000_000, TOI_DA_BAO = 50;
+
+export type Nhan = { kieu: "sdt"; sdt: string } | { kieu: "qr"; qr: string };
+export type NguoiNhan = { id: string; khoa: string; ten: string; mat: Mat; so: number; nhan: Nhan; luc: number; chuyen?: number };
+export type DotLiXi = {
+  ma: string; v: number; khoa: string; ten: string; mat: Mat; mau: MauBao; loi: string;
+  tong: number; so: number; hen: boolean; /** Các bao chưa mở, đã xáo. */ con: number[]; nguoi: NguoiNhan[]; dong: boolean; tao: number;
+};
+export type HanhLiXi =
+  | { t: "mo"; ten: string; mat: Mat; nhan: Nhan; khoa: string } | { t: "doi-nhan"; nhan: Nhan }
+  | { t: "chuyen"; ai: string; roi: boolean } | { t: "thu"; ai: string } | { t: "dong"; dong: boolean };
+
+/** Chia ngẫu nhiên `tong` phần cho `n` bao. Bao nào cũng có ít nhất `itNhat` và ít nhất một phần năm mức trung bình. */
+export function henXui(tong: number, n: number, itNhat = 1): number[] {
+  const san = Math.max(itNhat, Math.floor(tong / n / 5)), con = tong - san * n;
   const can = Array.from({ length: n }, () => 1 + ngau(100)), t = can.reduce((a, b) => a + b, 0);
-  const ra = can.map((c) => { const x = Math.floor((con * c) / t); return san + x; });
-  con = tong - ra.reduce((a, b) => a + b, 0);
-  ra[ngau(n)] += con;
+  const ra = can.map((c) => san + Math.floor((con * c) / t));
+  ra[ngau(n)] += tong - ra.reduce((a, b) => a + b, 0);
   return ra;
 }
-
-export function guiLiXi(p: Phong, tu: string, h: { mau: MauBao; cho: string[]; so: number; loi: string; henXui: boolean }, now: number) {
-  const nguoi = tim(p, tu);
-  const cho = [...new Set(h.cho)].filter((id) => id !== tu && conChoi(p).some((n) => n.id === id));
-  if (!cho.length) sai("Chọn người nhận đã.");
-  if (!MAU.includes(h.mau) || !Number.isInteger(h.so) || h.so < 1 || h.so > 500) sai("Bao lì xì này không gửi được.");
-  const tong = h.so * cho.length;
-  if (tong > nguoi.hat) sai(`Bạn còn ${nguoi.hat} hạt, không đủ ${tong} hạt.`);
-  const loi = String(h.loi ?? "").trim().slice(0, 48) || "Chúc mừng năm mới";
-  nguoi.hat -= tong;
-  const dot = maNgau(6), chia = h.henXui ? henXui(tong, cho.length) : cho.map(() => h.so);
-  cho.forEach((id, i) => p.bao.push({ id: maNgau(8), dot, tu, mau: h.mau, loi, so: chia[i], cho: h.henXui ? cho : [id], luc: now }));
-  // Giữ tối đa 60 bao: bỏ bớt bao đã mở lâu nhất, không bao giờ bỏ bao chưa mở.
-  while (p.bao.length > 60) { const i = p.bao.findIndex((b) => b.nguoi); if (i < 0) break; p.bao.splice(i, 1); }
-  bao(p, `${nguoi.ten} lì xì ${cho.length === 1 ? tim(p, cho[0]).ten : `${cho.length} người`}!`, now, tu);
+/** Chia theo nghìn đồng cho dễ chuyển. Chia đều mà lẻ thì vài bao hơn một nghìn. */
+export function chiaTien(tong: number, so: number, hen: boolean): number[] {
+  const k = tong / 1_000;
+  const ra = hen ? henXui(k, so, TOI_THIEU / 1_000) : Array.from({ length: so }, (_, i) => Math.floor(k / so) + (i < k % so ? 1 : 0));
+  return xao(ra).map((x) => x * 1_000);
+}
+/** Lý do chưa gói được, hoặc null nếu ổn. Dùng chung cho màn hình và máy chủ. */
+export function loiGoi(tong: number, so: number): string | null {
+  if (!Number.isInteger(so) || so < 1 || so > TOI_DA_BAO) return `Từ 1 tới ${TOI_DA_BAO} bao`;
+  if (!Number.isInteger(tong) || tong <= 0) return "Nhập số tiền";
+  if (tong % 1_000) return "Tiền chẵn nghìn giúp nhé";
+  if (tong > TOI_DA_TONG) return "Tối đa 50 triệu một đợt";
+  return tong < so * TOI_THIEU ? "Mỗi bao ít nhất 2.000đ" : null;
 }
 
-export const moDuoc = (p: Pick<Phong, "bao">, id: string) =>
-  p.bao.filter((b) => !b.nguoi && b.cho.includes(id) && !p.bao.some((x) => x.dot === b.dot && x.nguoi === id));
+const chu = (x: unknown, dai: number) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, dai);
+const MAT: Mat[] = ["ong", "ba", "bo", "me", "chi", "anh", "ti", "na"];
+const docMat = (x: unknown): Mat => (MAT.includes(x as Mat) ? (x as Mat) : "anh");
 
-export function haiLiXi(p: Phong, ai: string, id: string) {
-  const b = p.bao.find((x) => x.id === id) ?? sai("Bao này không còn trên cành.");
-  if (b.nguoi) sai("Có người hái mất rồi!");
-  if (!moDuoc(p, ai).includes(b)) sai(b.cho.includes(ai) ? "Đợt này bạn hái rồi." : "Bao này không phải của bạn.");
-  b.nguoi = ai; tim(p, ai).hat += b.so;
+export function taoDot(h: Record<string, unknown>, now: number): DotLiXi {
+  const ten = chu(h.ten, 14) || sai("Cho cả nhà biết ai lì xì đã."), tong = Number(h.tong), so = Number(h.so), hen = !!h.hen;
+  const loi = loiGoi(tong, so); if (loi) sai(`${loi}.`);
+  return {
+    ma: maNgau(10), v: 1, khoa: maNgau(24), ten, mat: docMat(h.mat), mau: MAU.includes(h.mau as MauBao) ? (h.mau as MauBao) : "lon", loi: chu(h.loi, 48) || "Chúc mừng năm mới",
+    tong, so, hen, con: chiaTien(tong, so, hen), nguoi: [], dong: false, tao: now,
+  };
 }
 
-/** Bao gửi cho người đã rời chiếu thì trả lại người gửi. */
-export function thuHoi(p: Phong) {
-  const con = new Set(conChoi(p).map((n) => n.id));
-  p.bao = p.bao.filter((b) => {
-    if (b.nguoi || b.cho.some((id) => con.has(id) && moDuoc(p, id).includes(b))) return true;
-    const n = p.nguoi.find((x) => x.id === b.tu); if (n) n.hat += b.so;
-    return false;
-  });
+function docNhan(x: unknown): Nhan {
+  const n = (x ?? {}) as { kieu?: string; sdt?: unknown; qr?: unknown };
+  if (n.kieu === "qr") { const qr = String(n.qr ?? ""); if (!laVietQR(qr)) sai("Ảnh này không phải mã nhận tiền MoMo hay ngân hàng."); return { kieu: "qr", qr }; }
+  return { kieu: "sdt", sdt: docSdt(n.sdt) ?? sai("Số MoMo chưa đúng, gồm 10 số.") };
 }
+/** Cùng một nơi nhận tiền thì chỉ được một bao. */
+const noiNhan = (n: Nhan) => taiKhoan(n.kieu === "sdt" ? qrMomo(n.sdt) : n.qr);
+function trung(d: DotLiXi, n: Nhan, tru?: string) {
+  const k = noiNhan(n);
+  return d.nguoi.find((x) => x.id !== tru && noiNhan(x.nhan) === k);
+}
+
+/** Mở một bao. Gửi lại cùng `khoa` (mạng chập chờn) thì trả đúng bao đã mở, không tốn bao mới. */
+export function moBao(d: DotLiXi, h: Extract<HanhLiXi, { t: "mo" }>, now: number): { nguoi: NguoiNhan; moi: boolean } {
+  const khoa = String(h.khoa ?? ""); if (!/^[a-z0-9]{24}$/.test(khoa)) sai("Tải lại trang rồi mở lại nhé.");
+  const cu = d.nguoi.find((n) => n.khoa === khoa); if (cu) return { nguoi: cu, moi: false };
+  const ten = chu(h.ten, 14) || sai("Ghi tên để người lì xì biết ai."), nhan = docNhan(h.nhan);
+  if (trung(d, nhan)) sai("Số này nhận bao rồi, mỗi người một bao thôi.");
+  if (d.dong) sai(`${d.ten} ngưng phát rồi.`);
+  if (!d.con.length) sai("Hết bao mất rồi!");
+  const nguoi: NguoiNhan = { id: maNgau(8), khoa, ten, mat: docMat(h.mat), so: d.con.shift()!, nhan, luc: now };
+  d.nguoi.push(nguoi);
+  return { nguoi, moi: true };
+}
+
+export type Vai = { t: "chu" } | { t: "nhan"; id: string } | { t: "khach" };
+export function timVai(d: DotLiXi, dau: string): Vai {
+  const [id, khoa] = dau.split(".");
+  if (!khoa) return { t: "khach" };
+  if (id === "chu") return khoa === d.khoa ? { t: "chu" } : { t: "khach" };
+  return d.nguoi.some((n) => n.id === id && n.khoa === khoa) ? { t: "nhan", id } : { t: "khach" };
+}
+
+export function xuLyLiXi(d: DotLiXi, vai: Vai, h: Exclude<HanhLiXi, { t: "mo" }>, now: number) {
+  const tim = (id: string) => d.nguoi.find((n) => n.id === id) ?? sai("Không thấy người này.");
+  if (h.t === "doi-nhan") {
+    if (vai.t !== "nhan") return sai("Bạn chưa mở bao nào.");
+    const n = tim(vai.id), nhan = docNhan(h.nhan);
+    if (n.chuyen) sai("Tiền chuyển rồi, không đổi được nữa.");
+    if (trung(d, nhan, n.id)) sai("Số này nhận bao rồi.");
+    n.nhan = nhan; return;
+  }
+  if (vai.t !== "chu") return sai("Chỉ người lì xì làm được việc này.");
+  if (h.t === "chuyen") { tim(h.ai).chuyen = h.roi ? now : undefined; return; }
+  if (h.t === "dong") { d.dong = !!h.dong; return; }
+  if (h.t === "thu") {
+    const n = tim(h.ai); if (n.chuyen) sai("Tiền chuyển rồi, không thu lại được.");
+    d.nguoi = d.nguoi.filter((x) => x !== n); d.con = xao([...d.con, n.so]); return;
+  }
+  sai("Không hiểu thao tác này.");
+}
+
+export type XemNguoi = { id: string; ten: string; mat: Mat; so: number | null; chuyen: boolean; sdt?: string; qr?: string };
+export type XemDot = {
+  v: number; ma: string; ten: string; mat: Mat; mau: MauBao; loi: string; so: number; con: number; hen: boolean; dong: boolean;
+  vai: Vai["t"]; toi: XemNguoi | null; nguoi: XemNguoi[]; tong: number | null; daChuyen: number | null;
+};
+/** Số điện thoại và mã nhận tiền chỉ người lì xì và chính người đó thấy. Số tiền của nhau thì mở bao xong mới thấy. */
+export function xemDot(d: DotLiXi, vai: Vai): XemDot {
+  const laChu = vai.t === "chu";
+  const kin = (n: NguoiNhan): XemNguoi => ({ id: n.id, ten: n.ten, mat: n.mat, so: n.so, chuyen: !!n.chuyen, sdt: n.nhan.kieu === "sdt" ? n.nhan.sdt : undefined, qr: ganTien(n.nhan.kieu === "sdt" ? qrMomo(n.nhan.sdt) : n.nhan.qr, n.so, `Li xi ${d.ten}`) });
+  const toi = vai.t === "nhan" ? d.nguoi.find((n) => n.id === vai.id) : undefined;
+  return {
+    v: d.v, ma: d.ma, ten: d.ten, mat: d.mat, mau: d.mau, loi: d.loi, so: d.so, con: d.con.length, hen: d.hen, dong: d.dong, vai: vai.t, toi: toi ? kin(toi) : null,
+    nguoi: d.nguoi.map((n) => (laChu ? kin(n) : { id: n.id, ten: n.ten, mat: n.mat, so: toi ? n.so : null, chuyen: !!n.chuyen })),
+    tong: laChu ? d.tong : null, daChuyen: laChu ? d.nguoi.reduce((t, n) => t + (n.chuyen ? n.so : 0), 0) : null,
+  };
+}
+export const tien = (n: number) => `${String(n).replace(/\B(?=(\d{3})+$)/g, ".")}đ`;

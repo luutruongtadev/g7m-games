@@ -3,11 +3,13 @@ import { createHash } from "node:crypto";
 /* Kho giữ các phòng đang chơi. Trên Vercel dùng Upstash Redis (REST), ở nhà hay lúc dev thì để trong bộ nhớ. */
 
 export const SONG = 12 * 3600;
+/** Lì xì giữ lâu hơn, vì có khi mấy hôm sau mới chuyển hết. */
+export const SONG_LI_XI = 7 * 24 * 3600;
 export interface Kho {
   doc(ma: string): Promise<string | null>;
-  tao(ma: string, v: number, json: string): Promise<boolean>;
+  tao(ma: string, v: number, json: string, song?: number): Promise<boolean>;
   /** Chỉ ghi khi bản trong kho còn đúng phiên bản `cu`. */
-  ghi(ma: string, cu: number, v: number, json: string): Promise<boolean>;
+  ghi(ma: string, cu: number, v: number, json: string, song?: number): Promise<boolean>;
   ghiMang(mang: string, ma: string): Promise<void>;
   docMang(mang: string): Promise<string[]>;
   /** Đếm số lần trong cửa sổ `giay`, để chặn dò mã. */
@@ -20,8 +22,8 @@ class KhoNho implements Kho {
   private so = new Map<string, { n: number; het: number }>();
   private don() { const now = Date.now(); for (const [k, x] of this.phong) if (x.het < now) this.phong.delete(k); for (const [k, x] of this.so) if (x.het < now) this.so.delete(k); }
   async doc(ma: string) { const x = this.phong.get(ma); return x && x.het > Date.now() ? x.json : null; }
-  async tao(ma: string, v: number, json: string) { this.don(); if (this.phong.has(ma)) return false; this.phong.set(ma, { v, json, het: Date.now() + SONG * 1000 }); return true; }
-  async ghi(ma: string, cu: number, v: number, json: string) { const x = this.phong.get(ma); if (!x || x.v !== cu) return false; this.phong.set(ma, { v, json, het: Date.now() + SONG * 1000 }); return true; }
+  async tao(ma: string, v: number, json: string, song = SONG) { this.don(); if (this.phong.has(ma)) return false; this.phong.set(ma, { v, json, het: Date.now() + song * 1000 }); return true; }
+  async ghi(ma: string, cu: number, v: number, json: string, song = SONG) { const x = this.phong.get(ma); if (!x || x.v !== cu) return false; this.phong.set(ma, { v, json, het: Date.now() + song * 1000 }); return true; }
   async ghiMang(mang: string, ma: string) { const m = this.mang.get(mang) ?? new Map(); m.set(ma, Date.now()); this.mang.set(mang, m); }
   async docMang(mang: string) { return [...(this.mang.get(mang) ?? [])].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([ma]) => ma); }
   async dem(khoa: string, giay: number) { const now = Date.now(), x = this.so.get(khoa); if (!x || x.het < now) { this.so.set(khoa, { n: 1, het: now + giay * 1000 }); return 1; } return ++x.n; }
@@ -38,8 +40,8 @@ export class KhoRedis implements Kho {
     return d.result as T;
   }
   async doc(ma: string) { const s = await this.goi<string | null>("GET", `tc:p:${ma}`); return s ? s.slice(s.indexOf("|") + 1) : null; }
-  async tao(ma: string, v: number, json: string) { return (await this.goi<string | null>("SET", `tc:p:${ma}`, `${v}|${json}`, "EX", SONG, "NX")) === "OK"; }
-  async ghi(ma: string, cu: number, v: number, json: string) { return (await this.goi<number>("EVAL", GHI, 1, `tc:p:${ma}`, cu, `${v}|${json}`, SONG)) === 1; }
+  async tao(ma: string, v: number, json: string, song = SONG) { return (await this.goi<string | null>("SET", `tc:p:${ma}`, `${v}|${json}`, "EX", song, "NX")) === "OK"; }
+  async ghi(ma: string, cu: number, v: number, json: string, song = SONG) { return (await this.goi<number>("EVAL", GHI, 1, `tc:p:${ma}`, cu, `${v}|${json}`, song)) === 1; }
   async ghiMang(mang: string, ma: string) { await this.goi("ZADD", `tc:m:${mang}`, Date.now(), ma); await this.goi("EXPIRE", `tc:m:${mang}`, SONG); }
   async docMang(mang: string) { return this.goi<string[]>("ZRANGE", `tc:m:${mang}`, 0, 5, "REV"); }
   async dem(khoa: string, giay: number) { return this.goi<number>("EVAL", DEM, 1, `tc:d:${khoa}`, giay); }

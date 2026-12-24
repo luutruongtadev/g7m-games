@@ -9,6 +9,7 @@ import { UngDung, type Trang } from "./ung-dung";
 export function duong(t: Trang): string {
   if (t.t === "nha") return "/";
   if (t.t === "chieu") return `/chieu/${t.ma}`;
+  if (t.t === "li-xi") return t.ma ? `/li-xi/${t.ma}` : "/li-xi";
   const x = t.may ? "may" : t.sua ? "sua" : t.ma !== undefined ? t.ma || "ma" : t.tro;
   return x ? `/vao/${x}` : "/vao";
 }
@@ -17,6 +18,7 @@ export function docDuong(d: string): Trang | null {
   if (c) return null;
   if (!a) return { t: "nha" };
   if (a === "chieu") return /^\d{4}$/.test(b) || b === "may" ? { t: "chieu", ma: b } : null;
+  if (a === "li-xi") return !b ? { t: "li-xi" } : /^[a-z0-9]{10}$/.test(b) ? { t: "li-xi", ma: b } : null;
   if (a !== "vao") return null;
   if (!b) return { t: "vao" };
   if (b === "may") return { t: "vao", may: true };

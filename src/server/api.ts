@@ -1,7 +1,8 @@
 import { conChoi, ngau, vang } from "@/game/chung";
 import { LoiLuat, type Hanh, type Phong, type Tro } from "@/game/kieu";
 import { diemDanh, docHoSo, nhip, taoPhong, vaoPhong, xem, xuLy } from "@/game/phong";
-import { ChuaCoKho, dauMang, layKho } from "./kho";
+import { moBao, taoDot, timVai, xemDot, xuLyLiXi, type DotLiXi, type HanhLiXi } from "@/game/li-xi";
+import { ChuaCoKho, dauMang, layKho, SONG, SONG_LI_XI } from "./kho";
 
 class Loi extends Error { constructor(public ma: number, chu: string) { super(chu); } }
 export const tra = (d: unknown, status = 200) => Response.json(d, { status, headers: { "Cache-Control": "no-store" } });
@@ -41,17 +42,18 @@ function docGop(ma: string): Promise<string | null> {
 }
 
 /** Đọc, sửa trên bản nháp, ghi lại nếu chưa ai ghi trước; đụng nhau thì làm lại từ đầu. */
-async function capNhat<T>(ma: string, sua: (p: Phong, now: number) => { doi: boolean; ra: T }, thieu = khongCo): Promise<T> {
+const capNhat = <T>(ma: string, sua: (p: Phong, now: number) => { doi: boolean; ra: T }, thieu = khongCo) => capNhatKho<Phong, T>(maHopLe(ma), sua, thieu, SONG);
+async function capNhatKho<P extends { v: number }, T>(ma: string, sua: (p: P, now: number) => { doi: boolean; ra: T }, thieu: () => Loi, song: number): Promise<T> {
   const kho = layKho();
   for (let i = 0; i < 12; i++) {
-    const s = await kho.doc(maHopLe(ma));
+    const s = await kho.doc(ma);
     if (!s) throw thieu();
-    const p = JSON.parse(s) as Phong, cu = p.v;
+    const p = JSON.parse(s) as P, cu = p.v;
     p.v = cu + 1;
     const { doi, ra } = sua(p, Date.now());
     if (!doi) return ra;
     const moi = JSON.stringify(p);
-    if (await kho.ghi(ma, cu, p.v, moi)) { vuaDoc.set(ma, { luc: Date.now(), s: Promise.resolve(moi) }); return ra; }
+    if (await kho.ghi(ma, cu, p.v, moi, song)) { vuaDoc.set(ma, { luc: Date.now(), s: Promise.resolve(moi) }); return ra; }
     await new Promise((r) => setTimeout(r, 10 + Math.random() * 40 * (i + 1)));
   }
   throw new Loi(503, "Đông quá, bấm lại giúp nhé.");
@@ -120,4 +122,33 @@ export async function apiGanDay(r: Request) {
     if (p.dong || p.khoa || con.length >= 8 || !con.some((n) => !n.may)) return [];
     return [{ ma: p.ma, ten: p.ten, mat: con.slice(0, 4).map((n) => n.mat), so: con.length }];
   }).slice(0, 2));
+}
+
+/* ---------- Lì xì ---------- */
+const khongDot = () => new Loi(404, "Không thấy đợt lì xì này. Quá 7 ngày thì nó tự xoá.");
+const khoaDot = (ma: string) => { if (!/^[a-z0-9]{10}$/.test(ma)) throw khongDot(); return `lx:${ma}`; };
+const dauDot = (r: Request) => r.headers.get("x-lx") ?? "";
+
+export async function apiTaoLiXi(r: Request) {
+  await gioiHan(`lx-tao:${dauMang(r.headers)}`, process.env.VERCEL ? 20 : 500, 3600);
+  const d = taoDot(await docThan(r), Date.now());
+  if (!(await layKho().tao(khoaDot(d.ma), d.v, JSON.stringify(d), SONG_LI_XI))) throw new Loi(503, "Bấm lại giúp nhé.");
+  return tra({ ma: d.ma, id: "chu", khoa: d.khoa });
+}
+export async function apiXemLiXi(r: Request, ma: string) {
+  const s = await docGop(khoaDot(ma)); if (!s) throw khongDot();
+  const d = JSON.parse(s) as DotLiXi, coV = Number(new URL(r.url).searchParams.get("v") ?? -1);
+  return tra(d.v === coV ? { v: d.v } : { xem: xemDot(d, timVai(d, dauDot(r))), goc: goc() });
+}
+export async function apiHanhLiXi(r: Request, ma: string) {
+  const h = (await docThan(r)).hanh as HanhLiXi, k = khoaDot(ma);
+  if (!h || typeof h.t !== "string") throw new Loi(400, "Không hiểu thao tác này.");
+  if (h.t === "mo") {
+    await gioiHan(`lx-mo:${dauMang(r.headers)}`, process.env.VERCEL ? 60 : 2_000, 60);
+    return tra(await capNhatKho<DotLiXi, unknown>(k, (d, now) => {
+      const { nguoi, moi } = moBao(d, h, now); if (!moi) d.v--;
+      return { doi: moi, ra: { id: nguoi.id, khoa: nguoi.khoa, xem: xemDot(d, { t: "nhan", id: nguoi.id }), goc: goc() } };
+    }, khongDot, SONG_LI_XI));
+  }
+  return tra(await capNhatKho<DotLiXi, unknown>(k, (d, now) => { const vai = timVai(d, dauDot(r)); xuLyLiXi(d, vai, h, now); return { doi: true, ra: { xem: xemDot(d, vai), goc: goc() } }; }, khongDot, SONG_LI_XI));
 }

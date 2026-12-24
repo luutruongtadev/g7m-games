@@ -3,9 +3,11 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { connect } from "node:net";
 import { after, before, describe, test } from "node:test";
-import { apiGanDay, apiHanh, apiTao, apiVao, apiXem, chay } from "@/server/api";
+import { apiGanDay, apiHanh, apiHanhLiXi, apiTao, apiTaoLiXi, apiVao, apiXem, apiXemLiXi, chay } from "@/server/api";
 import { ChuaCoKho, dauMang, layKho } from "@/server/kho";
+import { maNgau } from "@/game/chung";
 import type { Hanh } from "@/game/kieu";
+import type { XemDot } from "@/game/li-xi";
 import type { XemPhong } from "@/game/phong";
 
 const G = globalThis as unknown as { __khoTraiChieu?: unknown };
@@ -70,15 +72,22 @@ function bo(ten: string) {
     assert.deepEqual(con.map((g) => b.dat[g.id].cua), con.map(() => 20));
   });
 
-  test(`${ten}: hai người tranh một bao lì xì, chỉ một người được`, async () => {
-    const ut = await tao(), [a, c] = [(await vao(ut.ma, "A")).d, (await vao(ut.ma, "C")).d];
-    const x = (await lam(ut, { t: "lx-gui", mau: "hen", cho: [a.id, c.id], so: 50, loi: "", henXui: true })).d.xem;
-    const r = await Promise.all([a, c].map((g) => lam(g, { t: "lx-hai", bao: x.bao[0].id })));
-    assert.deepEqual(r.map((k) => k.s).sort(), [200, 400]);
-    const n = (await xem(ut)).d.xem!;
-    const daMo = n.bao.filter((k) => k.nguoi);
-    assert.equal(daMo.length, 1);
-    assert.equal(n.nguoi.reduce((t, k) => t + k.hat, 0), 900 - 100 + daMo[0].so!);
+  test(`${ten}: tám người cùng quét một mã, năm bao, không ai được hai và không mất đồng nào`, async () => {
+    const d = (await goi<Ghe>(() => apiTaoLiXi(yc({ ten: "Út", mat: "anh", tong: 100_000, so: 5, hen: true })))).d;
+    const mo = (i: number, khoa = maNgau(24)) => goi<Ghe & { xem: XemDot; loi?: string }>(() => apiHanhLiXi(yc({ hanh: { t: "mo", ten: `N${i}`, mat: "ti", khoa, nhan: { kieu: "sdt", sdt: `090000000${i}` } } }), d.ma));
+    const r = await Promise.all([...Array(8).keys()].map((i) => mo(i)));
+    assert.equal(r.filter((x) => x.s === 200).length, 5); assert.ok(r.filter((x) => x.s !== 200).every((x) => /Hết bao/.test(x.d.loi!)));
+    const coi = (g: { id: string; khoa: string }) => goi<{ xem: XemDot }>(() => apiXemLiXi(yc(undefined, { "x-lx": `${g.id}.${g.khoa}` }), d.ma));
+    const x = (await coi(d)).d.xem; assert.equal(x.vai, "chu"); assert.equal(x.con, 0); assert.equal(x.nguoi.reduce((t, n) => t + n.so!, 0), 100_000);
+    const a = r.find((k) => k.s === 200)!.d; assert.equal((await coi(a)).d.xem.toi!.so, a.xem.toi!.so); assert.equal((await coi({ id: "chu", khoa: a.khoa })).d.xem.vai, "khach");
+    assert.equal((await goi(() => apiHanhLiXi(yc({ hanh: { t: "chuyen", ai: a.id, roi: true } }, { "x-lx": `${a.id}.${a.khoa}` }), d.ma))).s, 400);
+    assert.equal((await goi(() => apiXemLiXi(yc(), "aaaaaaaaaa"))).s, 404); assert.equal((await goi(() => apiXemLiXi(yc(), "1234"))).s, 404);
+  });
+
+  test(`${ten}: rớt mạng lúc mở bao, gửi lại không tốn bao thứ hai`, async () => {
+    const d = (await goi<Ghe>(() => apiTaoLiXi(yc({ ten: "Út", tong: 50_000, so: 2 })))).d, khoa = maNgau(24);
+    const mo = () => goi<Ghe & { xem: XemDot }>(() => apiHanhLiXi(yc({ hanh: { t: "mo", ten: "Bà", mat: "ba", khoa, nhan: { kieu: "sdt", sdt: "0901234567" } } }), d.ma));
+    const [a, b] = await Promise.all([mo(), mo()]); assert.equal(a.d.id, b.d.id); assert.equal((await mo()).d.xem.con, 1);
   });
 
   test(`${ten}: rời chiếu thì mất ghế, cuốn chiếu thì hết vào`, async () => {

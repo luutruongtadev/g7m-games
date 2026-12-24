@@ -6,8 +6,8 @@ export type TrangThai = { x: XemPhong | null; goc: string | null; /** Lỗi khô
 export interface Kenh { nghe(cb: (t: TrangThai) => void): () => void; gui(h: Hanh): Promise<void> }
 
 /* ---------- Nhớ trên máy ---------- */
-const doc = <T,>(k: string): T | null => { try { return JSON.parse(localStorage.getItem(k) ?? "null"); } catch { return null; } };
-const ghi = (k: string, v: unknown) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* chế độ ẩn danh */ } };
+export const doc = <T,>(k: string): T | null => { try { return JSON.parse(localStorage.getItem(k) ?? "null"); } catch { return null; } };
+export const ghi = (k: string, v: unknown) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* chế độ ẩn danh */ } };
 export const docHoSoMay = () => doc<HoSo>("tc:ho-so");
 export const ghiHoSoMay = (h: HoSo) => ghi("tc:ho-so", h);
 type GheMay = { id: string; khoa: string };
@@ -15,14 +15,14 @@ export const docGhe = (ma: string) => doc<GheMay>(`tc:ghe:${ma}`);
 export const boGhe = (ma: string) => ghi(`tc:ghe:${ma}`, null);
 
 export class LoiMang extends Error { constructor(chu: string, public status = 0, public ma?: string) { super(chu); } }
-async function goi<T>(url: string, o: RequestInit = {}): Promise<T> {
+export async function goi<T>(url: string, o: RequestInit = {}): Promise<T> {
   let r: Response;
   try { r = await fetch(url, { ...o, cache: "no-store", signal: AbortSignal.timeout(12_000) }); } catch { throw new LoiMang("Mất mạng rồi, thử lại nhé."); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new LoiMang(d.loi ?? "Máy chủ trục trặc, thử lại nhé.", r.status, d.ma);
   return d as T;
 }
-const guiJson = (d: unknown, them: Record<string, string> = {}): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json", ...them }, body: JSON.stringify(d) });
+export const guiJson = (d: unknown, them: Record<string, string> = {}): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json", ...them }, body: JSON.stringify(d) });
 
 export async function taoOnline(hoSo: HoSo, tro: Tro): Promise<string> {
   const d = await goi<{ ma: string } & GheMay>("/api/phong", guiJson({ hoSo, tro }));

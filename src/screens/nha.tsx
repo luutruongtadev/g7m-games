@@ -37,6 +37,7 @@ const DEP_NGOAI: [KieuDep, string][] = [["guoc", "#D6202A"], ["toong", "#E9D3A0"
 export function Nha() {
   const { di, hoSo, trai, dangTrai, loi, cucBo } = useUngDung();
   const tet = useTet();
+  const [nhac, setNhac] = useState<string | null>(null);
   const [gan, setGan] = useState<GanDay | null>(null);
   useEffect(() => {
     if (cucBo) return;
@@ -61,11 +62,12 @@ export function Nha() {
           {TRO.map((t) => (
             <button key={t.id} type="button" disabled={dangTrai} aria-label={t.ten} className={`vat vat-${t.id}`} onClick={() => mo(t.id)}><DoTro tro={t.id} /><b>{t.ten}</b></button>
           ))}
-          <button type="button" disabled={dangTrai} aria-label="Lì xì" className="vat vat-li-xi" onClick={() => mo()}><BaoLiXi mau="lon" /><BaoLiXi mau="hen" /><b>Lì xì</b></button>
+          <button type="button" disabled={dangTrai} aria-label="Lì xì" className="vat vat-li-xi" onClick={() => (cucBo ? setNhac("Lì xì qua MoMo chỉ có ở bản online") : di({ t: "li-xi" }))}><BaoLiXi mau="lon" /><BaoLiXi mau="hen" /><b>Lì xì</b></button>
         </div>
         <div className="nha-dep">{DEP_NGOAI.map(([k, m]) => <Dep key={k} kieu={k} mau={m} />)}</div>
       </div>
       <footer className="nha-chan">
+        {nhac && <p className="gan-day" role="status"><b>{nhac}</b></p>}
         {loi ? (
           <div className="gan-day loi-nha" role="alert"><span><b>{loi}</b></span><button type="button" onClick={() => (hoSo ? di({ t: "chieu", ma: "may" }) : di({ t: "vao", may: true }))}><em>Chơi với máy</em></button></div>
         ) : gan && (

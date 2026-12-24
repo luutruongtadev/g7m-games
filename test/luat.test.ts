@@ -6,7 +6,6 @@ import { boTienLen, chanDuoc, chiaTienLen, danhTienLen, lietKe, nhanBo, tenBo, t
 import { chiaXiDach, diem, loai, soBai } from "@/game/xi-dach";
 import { hangDu, taoVe } from "@/game/lo-to";
 import { loiBauCua, moTo } from "@/game/bau-cua";
-import { henXui } from "@/game/li-xi";
 import { nhip, taoPhong, vaoPhong, xem, xuLy } from "@/game/phong";
 
 const b = (s: string) => s.split(" ");
@@ -214,16 +213,10 @@ test("bầu cua: cái có mặt thì tự tay xốc, cái là máy hay vắng th
   const d = dat(); d.p.nguoi[0].may = true; xuLy(d.p, d.con, { t: "bc-xong" }, 2); assert.equal(d.p.ban!.giaiDoan, "xoc", "cái là máy");
 });
 
-test("lì xì: chia đủ, mỗi người một bao, không hái bao người khác", () => {
-  for (let i = 0; i < 300; i++) { const c = henXui(137, 6); assert.equal(c.reduce((a, z) => a + z, 0), 137); assert.ok(c.every((x) => x >= 1)); }
-  const { p, toi } = phong(0); const vao = (ten: string) => { p.nguoi.push({ ...p.nguoi[0], id: ten, ten, hat: 300 }); return ten; };
-  const [a, c] = [vao("a"), vao("c")];
-  xuLy(p, toi, { t: "lx-gui", mau: "hen", cho: [a, c], so: 50, loi: " Mau lớn ", henXui: true }, 1);
-  assert.equal(p.nguoi[0].hat, 200); const [x, y] = p.bao;
-  assert.equal(xem(p, a, 1).bao[0].so, null, "chưa mở thì không thấy số");
-  xuLy(p, a, { t: "lx-hai", bao: x.id }, 2); assert.throws(() => xuLy(p, a, { t: "lx-hai", bao: y.id }, 2), /hái rồi/); assert.throws(() => xuLy(p, c, { t: "lx-hai", bao: x.id }, 2), /hái mất/);
-  xuLy(p, c, { t: "roi" }, 3); assert.equal(p.nguoi.reduce((t, n) => t + n.hat, 0), 900, "bao không ai hái thì trả lại");
-  assert.throws(() => xuLy(p, toi, { t: "lx-gui", mau: "hen", cho: [a], so: 500, loi: "", henXui: false }, 4), /không đủ/);
+test("treo lì xì trong chiếu: cả nhà thấy mã, không nhận mã bậy", () => {
+  const { p, toi } = phong(1); xuLy(p, toi, { t: "lx-treo", ma: "abcdefghij" }, 1); xuLy(p, toi, { t: "lx-treo", ma: "abcdefghij" }, 2);
+  assert.deepEqual(xem(p, p.nguoi[1].id, 2).liXi, [{ ma: "abcdefghij", ai: toi }]); assert.throws(() => xuLy(p, toi, { t: "lx-treo", ma: "../../x" }, 3));
+  delete p.liXi; assert.deepEqual(xem(p, toi, 4).liXi, [], "phòng tạo trước bản này");
 });
 
 test("khoá chiếu, mời ra, đổi chủ", () => {
