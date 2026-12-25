@@ -30,6 +30,8 @@ Chạy một lần, nhớ thay tên miền của mình. Từ đó VPS khởi đ�
 docker run -d --name redis-trai-chieu --restart unless-stopped -p 80:80 -p 443:443 -v redis-trai-chieu:/data -e TEN_MIEN=redis.example.com redis-trai-chieu
 ```
 
+Không muốn build trên VPS thì lấy image từ Docker Hub: thêm hai secret `DOCKERHUB_USERNAME` và `DOCKERHUB_TOKEN` vào repo (**Settings → Secrets and variables → Actions**), GitHub sẽ tự build và đẩy lên mỗi khi `vps/Dockerfile` trên `main` thay đổi, hoặc khi bấm **Run workflow** trong tab **Actions**. Rồi bỏ bước build, và thay chữ `redis-trai-chieu` cuối lệnh chạy bằng `<tên Docker Hub>/redis-trai-chieu`.
+
 Token tự tạo ở lần chạy đầu và giữ nguyên về sau (muốn tự đặt thì thêm `-e SRH_TOKEN=...`). Xem token:
 
 ```bash
