@@ -12,7 +12,7 @@ Chưa làm bước 2 thì trang vẫn mở được nhưng báo "Máy chủ chư
 
 `vercel.json` đặt máy chủ ở Singapore (`sin1`) cho gần Việt Nam. Nhà ở nơi khác thì đổi vùng, và đặt Redis cùng vùng đó.
 
-## Tự dựng Redis trên VPS (thay Upstash)
+## Tự dựng Redis trên VPS (Upstash làm dự phòng)
 
 Không cần sửa code. App gọi Redis qua REST kiểu Upstash, nên `vps/Dockerfile` gói chung Redis, cổng REST [serverless-redis-http](https://github.com/hiett/serverless-redis-http) và Caddy lo HTTPS vào một container.
 
@@ -44,13 +44,19 @@ Thử, thấy `{"result":"PONG"}` là được:
 curl https://redis.example.com -H "Authorization: Bearer $(docker exec redis-trai-chieu cat /data/token)" -H "Content-Type: application/json" -d '["PING"]'
 ```
 
-Rồi sang Vercel:
+Rồi sang Vercel. Giữ nguyên Upstash làm kho dự phòng, chỉ thêm hai biến trong **Settings → Environment Variables** rồi bấm **Redeploy**:
 
-1. Mở **Storage**, ngắt Upstash khỏi project nếu đang nối, để gỡ hai biến cũ.
-2. Trong **Settings → Environment Variables**, thêm `KV_REST_API_URL` là `https://` cộng tên miền, và `KV_REST_API_TOKEN` là token vừa xem.
-3. Bấm **Redeploy**.
+| Biến | Giá trị |
+| --- | --- |
+| `REDIS_CHINH_URL` | `https://` cộng tên miền |
+| `REDIS_CHINH_TOKEN` | token vừa xem |
 
-Dữ liệu ở Upstash không tự chuyển sang. Chiếu giữ 12 giờ, lì xì giữ 7 ngày, nên đổi lúc không ai chơi và không còn đợt lì xì dang dở. Dữ liệu và token nằm trong volume `redis-trai-chieu`: xoá container không mất, xoá volume mới mất.
+Có đủ hai kho thì:
+
+- Chiếu và lì xì mới vào kho chính (VPS). Kho chính lỗi hay quá 2,5 giây không trả lời thì chiếu mới vào Upstash, khoảng 15 giây sau mới thử lại kho chính.
+- Mỗi chiếu ở hẳn kho nó được tạo ra, không chép qua lại. Chiếu cũ trên Upstash vẫn chơi tiếp được. Còn chiếu đang ở VPS mà VPS sập thì phải chờ VPS sống lại, hoặc trải chiếu mới.
+
+Không có Upstash thì chỉ cần hai biến trên. Dữ liệu và token nằm trong volume `redis-trai-chieu`: xoá container không mất, xoá volume mới mất.
 
 ## Chơi trong nhà, không cần internet
 

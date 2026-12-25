@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { connect } from "node:net";
-import { after, before, describe, test } from "node:test";
+import { after, before, beforeEach, describe, test } from "node:test";
 import { apiGanDay, apiHanh, apiHanhLiXi, apiTao, apiTaoLiXi, apiVao, apiXem, apiXemLiXi, apiXemTV, chay } from "@/server/api";
-import { ChuaCoKho, dauMang, layKho } from "@/server/kho";
+import { ChuaCoKho, dauMang, KhoDuPhong, layKho, type Kho } from "@/server/kho";
 import { maNgau } from "@/game/chung";
 import type { ChieuMo, Hanh } from "@/game/kieu";
 import type { XemDot } from "@/game/li-xi";
@@ -273,6 +273,67 @@ describe("kho Redis", { skip: !coRedis && "máy này không có redis-server" },
       assert.equal((await vao("0000", "Lạ", { "x-real-ip": "203.0.113.10" })).s, 404, "mạng khác không bị vạ lây");
     } finally { process.env.VERCEL = ""; }
   });
+});
+
+/* Kho giả bật tắt được. `treo`: ghi xong rồi mới báo lỗi, như lúc hết hạn chờ. */
+function khoThu() {
+  const p = new Map<string, { v: number; json: string }>(), m = new Map<string, Set<string>>(), so = new Map<string, number>();
+  const t = { sap: false, treo: false, lenh: 0, p, kho: null as unknown as Kho };
+  const goc: Kho = {
+    doc: async (ma) => p.get(ma)?.json ?? null, docNhieu: async (ds) => ds.map((ma) => p.get(ma)?.json ?? null),
+    tao: async (ma, v, json) => { if (p.has(ma)) return false; p.set(ma, { v, json }); return true; },
+    ghi: async (ma, cu, v, json) => { if (p.get(ma)?.v !== cu) return false; p.set(ma, { v, json }); return true; },
+    ghiMang: async (k, ma) => { m.set(k, (m.get(k) ?? new Set()).add(ma)); }, docMang: async (k) => [...(m.get(k) ?? [])], boMang: async (k, ds) => { ds.forEach((x) => m.get(k)?.delete(x)); },
+    dem: async (k) => { so.set(k, (so.get(k) ?? 0) + 1); return so.get(k)!; },
+  };
+  t.kho = new Proxy(goc, { get: (g, k) => async (...a: unknown[]) => { t.lenh++; if (t.sap) throw new Error("sập"); const x = await (g[k as keyof Kho] as (...a: unknown[]) => unknown)(...a); if (t.treo) throw new Error("hết hạn"); return x; } });
+  return t;
+}
+describe("đủ hai kho", () => {
+  before(() => { G.__khoTraiChieu = new KhoDuPhong(khoThu().kho, khoThu().kho); });
+  after(() => { G.__khoTraiChieu = undefined; });
+  bo("hai kho");
+});
+describe("kho chính và kho phụ", () => {
+  let c: ReturnType<typeof khoThu>, d: typeof c;
+  const may = () => new KhoDuPhong(c.kho, d.kho), log = console.error;
+  before(() => { console.error = () => {}; });
+  after(() => { console.error = log; G.__khoTraiChieu = undefined; });
+  beforeEach(() => { c = khoThu(); d = khoThu(); G.__khoTraiChieu = may(); });
+  const nghiXong = () => { G.__khoTraiChieu = may(); }; // máy mới, chưa biết kho chính từng hỏng
+
+  test("bình thường thì chơi trên kho chính, kho phụ không giữ gì", async () => {
+    const ut = await tao(); await vao(ut.ma, "Mẹ"); const dau = d.lenh;
+    for (let i = 0; i < 5; i++) assert.equal((await lam(ut, { t: "khoa", bat: i % 2 === 0 })).s, 200);
+    assert.ok(c.p.has(ut.ma)); assert.equal(d.p.size, 0); assert.equal(d.lenh, dau, "đang chơi thì không tốn lệnh kho phụ");
+  });
+  test("kho chính sập: chiếu mới chạy trên kho phụ, kho chính sống lại vẫn chơi tiếp", async () => {
+    c.sap = true;
+    const ut = await tao(); assert.ok(d.p.has(ut.ma)); assert.equal((await vao(ut.ma, "Mẹ")).s, 200);
+    c.sap = false; nghiXong();
+    assert.equal((await vao(ut.ma, "Ba")).s, 200); assert.equal((await lam(ut, { t: "khoa", bat: true })).s, 200);
+    assert.ok(!c.p.has(ut.ma), "không chép qua kho chính"); assert.equal(JSON.parse(d.p.get(ut.ma)!.json).nguoi.length, 3);
+    assert.ok(c.p.has((await tao()).ma), "chiếu mới về lại kho chính");
+  });
+  test("chiếu đang ở kho chính mà kho đó sập thì báo trục trặc chứ không báo mất chiếu, sống lại là chơi tiếp", async () => {
+    const ut = await tao(); c.sap = true;
+    for (let i = 0; i < 3; i++) assert.equal((await lam(ut, { t: "khoa", bat: true })).s, 500);
+    c.sap = false; assert.equal((await lam(ut, { t: "khoa", bat: true })).s, 200, "sống lại là vào được ngay"); assert.equal(d.p.size, 0);
+  });
+  test("tạo chiếu bị hết hạn chờ thì bỏ mã đó, không để hai kho cùng một chiếu", async () => {
+    c.treo = true; const ut = await tao();
+    assert.ok(d.p.has(ut.ma)); assert.ok(!c.p.has(ut.ma));
+  });
+  test("lì xì cũng qua kho phụ được, và đợt cũ trên kho phụ vẫn mở được", async () => {
+    c.sap = true;
+    const r = await goi<{ ma: string }>(() => apiTaoLiXi(yc({ ten: "Út", tong: 50_000, so: 2 }))); assert.equal(r.s, 200, JSON.stringify(r.d));
+    c.sap = false; nghiXong(); assert.equal((await goi(() => apiXemLiXi(yc(), r.d.ma))).s, 200);
+  });
+  test("kho phụ sập thì không ảnh hưởng gì", async () => {
+    d.sap = true; const ut = await tao();
+    assert.equal((await vao(ut.ma, "Mẹ")).s, 200); assert.equal((await vao("0000", "Mẹ")).s, 404); assert.equal((await goi(() => apiGanDay(yc()))).s, 200);
+  });
+  test("cả hai sập thì báo trục trặc", async () => { const ut = await tao(); c.sap = d.sap = true; assert.equal((await vao(ut.ma, "Mẹ")).s, 500); });
 });
 
 test("trên Vercel mà chưa nối kho thì báo rõ", async () => {

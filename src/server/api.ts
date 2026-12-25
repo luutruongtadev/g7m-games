@@ -162,9 +162,12 @@ const dauDot = (r: Request) => r.headers.get("x-lx") ?? "";
 
 export async function apiTaoLiXi(r: Request) {
   await gioiHan(`lx-tao:${dauMang(r.headers)}`, process.env.VERCEL ? 20 : 500, 3600);
-  const d = taoDot(await docThan(r), Date.now());
-  if (!(await layKho().tao(khoaDot(d.ma), d.v, JSON.stringify(d), SONG_LI_XI))) throw new Loi(503, "Bấm lại giúp nhé.");
-  return tra({ ma: d.ma, id: "chu", khoa: d.khoa });
+  const than = await docThan(r);
+  for (let i = 0; i < 3; i++) {
+    const d = taoDot(than, Date.now());
+    if (await layKho().tao(khoaDot(d.ma), d.v, JSON.stringify(d), SONG_LI_XI)) return tra({ ma: d.ma, id: "chu", khoa: d.khoa });
+  }
+  throw new Loi(503, "Bấm lại giúp nhé.");
 }
 export async function apiXemLiXi(r: Request, ma: string) {
   const s = await docGop(khoaDot(ma)); if (!s) throw khongDot();
