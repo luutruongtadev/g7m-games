@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-/* Kho giữ các phòng đang chơi. Trên Vercel dùng Upstash Redis (REST), ở nhà hay lúc dev thì để trong bộ nhớ. */
+/* Kho giữ các phòng đang chơi. Trên Vercel dùng Redis qua REST kiểu Upstash (của Upstash, hoặc tự dựng bằng thư mục vps), ở nhà hay lúc dev thì để trong bộ nhớ. */
 
 export const SONG = 12 * 3600;
 /** Lì xì giữ lâu hơn, vì có khi mấy hôm sau mới chuyển hết. */

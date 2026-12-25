@@ -12,6 +12,36 @@ Chưa làm bước 2 thì trang vẫn mở được nhưng báo "Máy chủ chư
 
 `vercel.json` đặt máy chủ ở Singapore (`sin1`) cho gần Việt Nam. Nhà ở nơi khác thì đổi vùng, và đặt Redis cùng vùng đó.
 
+## Tự dựng Redis trên VPS (thay Upstash)
+
+Không cần sửa code. App gọi Redis qua REST kiểu Upstash, nên thư mục `vps` có sẵn Redis, cổng REST [serverless-redis-http](https://github.com/hiett/serverless-redis-http) và Caddy lo HTTPS.
+
+Cần một VPS có Docker (nên ở Singapore, cùng vùng với Vercel) và một tên miền trỏ về VPS. Tường lửa chỉ mở cổng 80, 443 và SSH.
+
+Chép thư mục `vps` lên VPS, vào thư mục đó rồi tạo `.env`, nhớ thay tên miền của mình:
+
+```bash
+printf 'TEN_MIEN=%s\nSRH_TOKEN=%s\n' redis.example.com "$(openssl rand -hex 32)" > .env
+```
+
+```bash
+docker compose up -d
+```
+
+Thử, thấy `{"result":"PONG"}` là được:
+
+```bash
+. ./.env && curl "https://$TEN_MIEN" -H "Authorization: Bearer $SRH_TOKEN" -H "Content-Type: application/json" -d '["PING"]'
+```
+
+Rồi sang Vercel:
+
+1. Mở **Storage**, ngắt Upstash khỏi project nếu đang nối, để gỡ hai biến cũ.
+2. Trong **Settings → Environment Variables**, thêm `KV_REST_API_URL` là `https://` cộng tên miền, và `KV_REST_API_TOKEN` là `SRH_TOKEN` trong `.env`.
+3. Bấm **Redeploy**.
+
+Dữ liệu ở Upstash không tự chuyển sang. Chiếu giữ 12 giờ, lì xì giữ 7 ngày, nên đổi lúc không ai chơi và không còn đợt lì xì dang dở. `docker compose down` vẫn giữ dữ liệu, thêm `-v` là xoá sạch.
+
 ## Chơi trong nhà, không cần internet
 
 Cần một máy tính có Node 20.9 trở lên, nối cùng Wi-Fi với điện thoại. Cài một lần lúc còn mạng:
