@@ -7,4 +7,3 @@ next-env.d.ts
 .vercel
 preview/
 .test-build/
-!.env.example

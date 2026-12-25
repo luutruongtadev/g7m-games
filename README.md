@@ -14,33 +14,41 @@ Chưa làm bước 2 thì trang vẫn mở được nhưng báo "Máy chủ chư
 
 ## Tự dựng Redis trên VPS (thay Upstash)
 
-Không cần sửa code. App gọi Redis qua REST kiểu Upstash, nên thư mục `vps` có sẵn Redis, cổng REST [serverless-redis-http](https://github.com/hiett/serverless-redis-http) và Caddy lo HTTPS.
+Không cần sửa code. App gọi Redis qua REST kiểu Upstash, nên `vps/Dockerfile` gói chung Redis, cổng REST [serverless-redis-http](https://github.com/hiett/serverless-redis-http) và Caddy lo HTTPS vào một container.
 
 Cần một VPS có Docker (nên ở Singapore, cùng vùng với Vercel) và một tên miền trỏ về VPS. Tường lửa chỉ mở cổng 80, 443 và SSH.
 
-Chép thư mục `vps` lên VPS, vào thư mục đó rồi tạo `.env`, nhớ thay tên miền của mình:
+Chép file `vps/Dockerfile` lên VPS, đứng cùng thư mục với nó rồi build:
 
 ```bash
-printf 'TEN_MIEN=%s\nSRH_TOKEN=%s\n' redis.example.com "$(openssl rand -hex 32)" > .env
+docker build -t redis-trai-chieu - < Dockerfile
 ```
 
+Chạy một lần, nhớ thay tên miền của mình. Từ đó VPS khởi động lại thì nó cũng tự lên:
+
 ```bash
-docker compose up -d
+docker run -d --name redis-trai-chieu --restart unless-stopped -p 80:80 -p 443:443 -v redis-trai-chieu:/data -e TEN_MIEN=redis.example.com redis-trai-chieu
+```
+
+Token tự tạo ở lần chạy đầu và giữ nguyên về sau (muốn tự đặt thì thêm `-e SRH_TOKEN=...`). Xem token:
+
+```bash
+docker exec redis-trai-chieu cat /data/token
 ```
 
 Thử, thấy `{"result":"PONG"}` là được:
 
 ```bash
-. ./.env && curl "https://$TEN_MIEN" -H "Authorization: Bearer $SRH_TOKEN" -H "Content-Type: application/json" -d '["PING"]'
+curl https://redis.example.com -H "Authorization: Bearer $(docker exec redis-trai-chieu cat /data/token)" -H "Content-Type: application/json" -d '["PING"]'
 ```
 
 Rồi sang Vercel:
 
 1. Mở **Storage**, ngắt Upstash khỏi project nếu đang nối, để gỡ hai biến cũ.
-2. Trong **Settings → Environment Variables**, thêm `KV_REST_API_URL` là `https://` cộng tên miền, và `KV_REST_API_TOKEN` là `SRH_TOKEN` trong `.env`.
+2. Trong **Settings → Environment Variables**, thêm `KV_REST_API_URL` là `https://` cộng tên miền, và `KV_REST_API_TOKEN` là token vừa xem.
 3. Bấm **Redeploy**.
 
-Dữ liệu ở Upstash không tự chuyển sang. Chiếu giữ 12 giờ, lì xì giữ 7 ngày, nên đổi lúc không ai chơi và không còn đợt lì xì dang dở. `docker compose down` vẫn giữ dữ liệu, thêm `-v` là xoá sạch.
+Dữ liệu ở Upstash không tự chuyển sang. Chiếu giữ 12 giờ, lì xì giữ 7 ngày, nên đổi lúc không ai chơi và không còn đợt lì xì dang dở. Dữ liệu và token nằm trong volume `redis-trai-chieu`: xoá container không mất, xoá volume mới mất.
 
 ## Chơi trong nhà, không cần internet
 
