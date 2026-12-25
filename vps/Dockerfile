@@ -2,7 +2,9 @@
 # Cách cài: xem README, mục "Tự dựng Redis trên VPS".
 FROM hiett/serverless-redis-http:latest AS srh
 # Cổng REST viết bằng Erlang, cần mấy thư viện này. Gom riêng để chép sang.
-RUN mkdir /thu-vien && cp -L /usr/lib/libncursesw.so.6 /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /thu-vien/
+# Bản ARM không dùng (và không có) libstdc++, libgcc_s, nên có cái nào chép cái đó.
+RUN mkdir /thu-vien && cp -L /usr/lib/libncursesw.so.6 /thu-vien/ && \
+  for f in libstdc++.so.6 libgcc_s.so.1; do if [ -e /usr/lib/$f ]; then cp -L /usr/lib/$f /thu-vien/; fi; done
 
 FROM caddy:2-alpine AS caddy
 
@@ -36,7 +38,9 @@ trap 'ma=0; tat' TERM INT
 # Tiến trình nền của Erlang cũng làm wait -n trả về, nên phải xem lại đúng ba cái này.
 while kill -0 "$redis" && kill -0 "$srh" && kill -0 "$caddy"; do wait -n || true; done 2>/dev/null
 tat
-wait
+# Erlang đang khởi động dở có thể bỏ qua lệnh dừng, nên quá 5 giây thì ép. Redis thì để nó ghi xong dữ liệu.
+{ sleep 5; kill -9 "$caddy" "$srh" 2>/dev/null; } &
+wait "$redis" "$srh" "$caddy" || true
 exit "$ma"
 SH
 ENV LANG=C.UTF-8
